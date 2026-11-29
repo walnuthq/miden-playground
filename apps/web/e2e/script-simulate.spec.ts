@@ -177,6 +177,11 @@ pub proc combine
     swap push.10 mul add
 end
 
+#! Exported but unmarked: a helper no account built from the package has.
+pub proc helper
+    push.1 add
+end
+
 `;
 
 const editorConsole = (page: Page) =>
@@ -906,6 +911,8 @@ test("script: the arguments of every type", async ({ page }) => {
     await expect(
       procedureRow(page, "combine").getByText("proc combine", { exact: true }),
     ).toBeVisible();
+    // An unmarked procedure isn't the account's: it isn't listed.
+    await expect(invoke(page, "helper")).toHaveCount(0);
     const args = procedureArguments(page, "combine");
     const stack = args.getByLabel(/^stack/);
     await expect(args.getByText("0 felts, top first")).toBeVisible();

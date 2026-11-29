@@ -1,19 +1,34 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { analyzedExports } from "./package-exports.ts";
-import type { Manifest, ProcedureExport } from "./types.ts";
+import type {
+  Manifest,
+  ManifestExport,
+  ProcedureAttribute,
+  ProcedureExport,
+} from "./types.ts";
 
 const DEPOSIT = "::bank_account::deposit";
 const INITIALIZE = "::bank_account::initialize";
+
+const ACCOUNT_PROCEDURE: ProcedureAttribute = { Marker: "account_procedure" };
 
 const procedure = (path: string, abi = 3): { Procedure: ProcedureExport } => ({
   Procedure: {
     path,
     digest: "0x00",
     signature: { abi, params: [], results: [] },
-    attributes: { attrs: [] },
+    attributes: { attrs: abi === 3 ? [ACCOUNT_PROCEDURE] : [] },
   },
 });
+
+const signature = { abi: 3, params: ["Felt"], results: ["Felt"] };
+
+const paths = (manifestExports: ManifestExport[]) =>
+  analyzedExports(
+    { exports: manifestExports, dependencies: [] },
+    { readOnly: {} },
+  ).map(({ Procedure: { path } }) => path);
 
 const manifest: Manifest = {
   exports: [procedure(DEPOSIT), procedure(INITIALIZE), procedure("init", 0)],
@@ -68,7 +83,7 @@ describe("analyzedExports", () => {
               path: ADD,
               digest: "0x00",
               signature: null,
-              attributes: { attrs: [] },
+              attributes: { attrs: [ACCOUNT_PROCEDURE] },
             },
           },
         ],
@@ -109,6 +124,97 @@ describe("analyzedExports", () => {
     assert.deepEqual(
       exports.map(({ Procedure: { path } }) => path),
       [DEPOSIT],
+    );
+  });
+
+  it("keeps the procedures an account has, by attribute", () => {
+    // As api-compile prints them (miden-assembly 0.36.5): a marked
+    // procedure gets abi 3 when it declares a signature, an unmarked one 0,
+    // and one that declares none a null signature.
+    const exportOf = (
+      path: string,
+      procedureSignature: ProcedureExport["signature"],
+      attrs: ProcedureAttribute[],
+    ) => ({
+      Procedure: {
+        path,
+        digest: "0x00",
+        signature: procedureSignature,
+        attributes: { attrs },
+      },
+    });
+    assert.deepEqual(
+      paths([
+        // `@account_procedure pub proc a(x: felt) -> felt`
+        exportOf("::c::a", signature, [ACCOUNT_PROCEDURE]),
+        // `@account_procedure pub proc b`
+        exportOf("::c::b", null, [ACCOUNT_PROCEDURE]),
+        // `pub proc c(x: felt) -> felt`: a helper no account has.
+        exportOf("::c::c", { ...signature, abi: 0 }, []),
+        // `pub proc d`: another one.
+        exportOf("::c::d", null, []),
+        // `@auth_script pub proc auth`
+        exportOf("::c::auth", null, [{ Marker: "auth_script" }]),
+        // The attribute in its other forms.
+        exportOf("::c::e", null, [
+          { List: { name: "account_procedure", items: [] } },
+        ]),
+        exportOf("::c::f", null, [
+          { KeyValue: { name: "account_procedure", items: {} } },
+        ]),
+        // Another attribute doesn't make an account procedure.
+        exportOf("::c::g", signature, [{ Marker: "inline" }]),
+      ]),
+      ["::c::a", "::c::b", "::c::auth", "::c::e", "::c::f"],
+    );
+  });
+
+  it("keeps a script's entry without a signature", () => {
+    for (const marker of ["note_script", "transaction_script"]) {
+      const [entry] = analyzedExports(
+        {
+          exports: [
+            {
+              Procedure: {
+                path: "::script::main",
+                digest: "0x00",
+                signature: null,
+                attributes: { attrs: [{ Marker: marker }] },
+              },
+            },
+            {
+              Procedure: {
+                path: "::script::helper",
+                digest: "0x00",
+                signature: null,
+                attributes: { attrs: [] },
+              },
+            },
+          ],
+          dependencies: [],
+        },
+        { readOnly: {} },
+      );
+      assert.equal(entry?.Procedure.path, "::script::main");
+      assert.equal(entry?.Procedure.untyped, true);
+    }
+  });
+
+  it("falls back on the calling convention without attributes", () => {
+    // A manifest an api-compile older than the attributes printed.
+    const unmarked = (
+      path: string,
+      procedureSignature: ProcedureExport["signature"],
+    ) => ({
+      Procedure: { path, digest: "0x00", signature: procedureSignature },
+    });
+    assert.deepEqual(
+      paths([
+        unmarked("::c::a", signature),
+        unmarked("::c::c", { ...signature, abi: 0 }),
+        unmarked("::c::d", null),
+      ]),
+      ["::c::a"],
     );
   });
 });

@@ -132,7 +132,11 @@ export type ProcedureExport = {
   // Set by `analyzedExports` on a procedure whose source declares no
   // signature, which it stores with an empty one.
   untyped?: boolean;
-  attributes: { attrs: string[] };
+  // The source's attributes (`@account_procedure`, `@note_script`…), which
+  // decide what the package's code is made of: the manifest serializes
+  // miden-assembly's `Attribute` enum externally tagged. Missing from a
+  // manifest an api-compile older than them printed.
+  attributes?: { attrs: ProcedureAttribute[] };
   // Whether the procedure is read-only, as api-compile reads it from the MAST
   // (`readOnly` next to the manifest, which doesn't record it): `null` when it
   // can't be told. Missing from packages compiled before api-compile reported
@@ -151,6 +155,13 @@ export type ProcedureExport = {
 };
 
 export type ProcedureParameter = { name: string; type: string };
+
+// miden-assembly-syntax's `Attribute`: `@name`, `@name(items…)` or
+// `@name(key = value…)`.
+export type ProcedureAttribute =
+  | { Marker: string }
+  | { List: { name: string; items: unknown[] } }
+  | { KeyValue: { name: string; items: Record<string, unknown> } };
 
 export const defaultProcedureExport = (): ProcedureExport => ({
   path: "",

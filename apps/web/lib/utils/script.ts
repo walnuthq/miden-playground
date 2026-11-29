@@ -12,6 +12,11 @@ import type {
   Signature,
 } from "@/lib/types/script";
 import {
+  ENTRY_PROCEDURE_ATTRIBUTES,
+  hasAttribute,
+  isInterfaceProcedure,
+} from "@/lib/utils/procedure-attributes";
+import {
   formatProcedureExportPath,
   formatProcedureInputs,
 } from "@/lib/utils/procedure-inputs";
@@ -128,11 +133,6 @@ export const isReadOnlyProcedure = ({
 }: Pick<ProcedureExport, "path" | "readOnly">) =>
   readOnly ?? formatProcedureExportPath(path).startsWith("get");
 
-const hasMarker = ({ attributes }: ProcedureExport, marker: string) =>
-  attributes.attrs.some(
-    (attribute) => "Marker" in attribute && attribute.Marker === marker,
-  );
-
 // The export a note or transaction script runs from, whose digest is the
 // compiled script's root (checked with `NoteScript.fromPackage`): the one
 // marked `note_script` or `transaction_script`, else `run` (packages compiled
@@ -141,10 +141,8 @@ const hasMarker = ({ attributes }: ProcedureExport, marker: string) =>
 export const entryPointExport = ({
   procedureExports,
 }: Pick<Script, "procedureExports">) =>
-  procedureExports.find(
-    (procedureExport) =>
-      hasMarker(procedureExport, "note_script") ||
-      hasMarker(procedureExport, "transaction_script"),
+  procedureExports.find((procedureExport) =>
+    hasAttribute(procedureExport, ENTRY_PROCEDURE_ATTRIBUTES),
   ) ??
   procedureExports.find(
     ({ path }) => formatProcedureExportPath(path) === "run",
@@ -277,6 +275,12 @@ export const fileListToPackageSources = async (
   };
 };
 
+const interfaceExports = (manifestExports: Package["manifest"]["exports"]) =>
+  manifestExports.filter(
+    ({ Procedure }) =>
+      Procedure !== undefined && isInterfaceProcedure(Procedure),
+  );
+
 export const packageToScript = ({
   id,
   name,
@@ -305,14 +309,15 @@ export const packageToScript = ({
   warnings: "",
   commitment,
   masp,
-  // A type the source exports (`{ Type: … }`) has no signature: not kept.
-  exports: manifest.exports
-    .filter(({ Procedure }) => Procedure !== undefined)
-    .map(({ Procedure }) => ({ Procedure: typedProcedureExport(Procedure) })),
-  procedureExports: manifest.exports
+  // The registry serves the manifest as it is: a type the source exports
+  // (`{ Type: … }`) and a helper no account or script has aren't kept, as
+  // the API keeps neither for the packages it compiles (`analyzedExports`).
+  exports: interfaceExports(manifest.exports).map(({ Procedure }) => ({
+    Procedure: typedProcedureExport(Procedure),
+  })),
+  procedureExports: interfaceExports(manifest.exports)
     .filter(
       ({ Procedure: procedureExport }) =>
-        procedureExport !== undefined &&
         formatProcedureExportPath(procedureExport.path) !== "init",
     )
     .map(({ Procedure: procedureExport }) => ({
