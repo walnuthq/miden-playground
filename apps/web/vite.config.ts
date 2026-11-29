@@ -14,8 +14,9 @@ const brotliCompress = promisify(brotliCompressCallback);
 
 // The Miden and Para Vite plugins (@miden-sdk/vite-plugin, paraVitePlugin from
 // @miden-sdk/para-react/vite) are replicated here instead of registered: the
-// Miden one forces resolve.preserveSymlinks (breaks pnpm), and Para's stubs
-// only 12 of the packages below. docs/claude/vite-build.md says when to switch
+// Miden one peers on Vite <= 6 and externalizes @miden-sdk/react through an
+// esbuild plugin, which Vite 8's optimizer doesn't run, and Para's stubs only
+// 12 of the packages below. docs/claude/vite-build.md says when to switch
 // to them.
 
 const stubPackages = [

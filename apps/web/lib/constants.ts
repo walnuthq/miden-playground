@@ -36,11 +36,9 @@ export const BASIC_WALLET_CODE =
 export const GUARDIAN_WALLET_CODE =
   "0x062fa269af71775aaf1231cd543294390c6df661447a0037d236371eb7e9876e";
 
-// Partner Mainnet: invite-only, real funds. The SDK has no "mainnet" shorthand,
-// so these are passed as full URLs. No faucet API: accounts are funded from the
-// connected Bread Wallet.
+// Partner Mainnet: invite-only, real funds. No faucet API: accounts are funded
+// from the connected Bread Wallet.
 export const MAINNET_RPC_URL = "https://rpc.mainnet.miden.io";
-export const MAINNET_PROVER_URL = "https://tx-prover.mainnet.miden.io";
 export const MAINNET_NOTE_TRANSPORT_URL = "https://transport.mainnet.miden.io";
 export const MAINNET_EXPLORER_URL = "https://explorer.mainnet.miden.io";
 // What Bread Wallet sends a new mainnet (network) account, in USDCX base units

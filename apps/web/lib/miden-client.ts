@@ -9,20 +9,12 @@ import {
   DEVNET_RPC_URL,
   LOCAL_RPC_URL,
   MAINNET_NOTE_TRANSPORT_URL,
-  MAINNET_PROVER_URL,
   MAINNET_RPC_URL,
   TESTNET_NOTE_TRANSPORT_URL,
   TESTNET_RPC_URL,
 } from "@/lib/constants";
 import { MOCK_RPC_URL, mockAwareCreateClient } from "@/lib/mock-chain";
 import type { NetworkId } from "@/lib/types/network";
-
-// "auto" picks the classic worker on Safari/WebKit, which can't find the WASM
-// in our Vite build: it resolves `assets/miden_client_web.wasm` against its
-// own URL (/assets/assets/…, unhashed) and gets the SPA's HTML. "module" works
-// in Safari too.
-// `workerMode` is missing from the SDK's types.
-(WasmWebClient as unknown as { workerMode: string }).workerMode = "module";
 
 // The React SDK's MidenProvider takes no client: it builds its own with this
 // static. Replaced so that the MockChain's sentinel URL gets a mock client
@@ -40,9 +32,8 @@ const sdkCreateClient = WasmWebClient.createClient.bind(WasmWebClient);
     MockWasmWebClient.createClient(chain, transport),
 });
 
-// The SDK has shorthands for testnet and devnet only: mainnet takes full URLs.
 export const networks = {
-  mm: MAINNET_RPC_URL,
+  mm: "mainnet",
   mtst: "testnet",
   mdev: "devnet",
   mlcl: "local",
@@ -50,7 +41,7 @@ export const networks = {
 } as const;
 
 export const provers = {
-  mm: MAINNET_PROVER_URL,
+  mm: "mainnet",
   mtst: "testnet",
   mdev: "devnet",
   mlcl: "local",
@@ -68,6 +59,8 @@ export const rpcUrls = {
   mmck: LOCAL_RPC_URL,
 } as const;
 
+// Full URLs: `MidenClient.create` takes the network's name here too, but the
+// React SDK's MidenProvider hands this to the client as it is.
 export const noteTransportUrls = {
   mm: MAINNET_NOTE_TRANSPORT_URL,
   mtst: TESTNET_NOTE_TRANSPORT_URL,
@@ -76,10 +69,9 @@ export const noteTransportUrls = {
   mmck: undefined,
 } as const;
 
-// The network Bread Wallet connects to. The adapter's enum has no mainnet yet,
-// but the extension's network ids include it.
+// The network Bread Wallet connects to.
 export const walletAdapterNetworks = {
-  mm: "mainnet" as WalletAdapterNetwork,
+  mm: WalletAdapterNetwork.Mainnet,
   mtst: WalletAdapterNetwork.Testnet,
   mdev: WalletAdapterNetwork.Devnet,
   mlcl: WalletAdapterNetwork.Localnet,
