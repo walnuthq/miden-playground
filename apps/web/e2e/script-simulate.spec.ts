@@ -567,7 +567,7 @@ test("script: simulate a foreign call", async ({ page }) => {
       exact: true,
     });
     await expect(simulated).toBeEnabled();
-    await simulated.click();
+    await pickMenuItem(page, "counter-account");
     await expect(copyCountAccountDropdown(page)).toHaveText("counter-account");
   });
 
@@ -579,9 +579,7 @@ test("script: simulate a foreign call", async ({ page }) => {
     await expect(page.getByRole("menu").getByText(SANDBOX_REASON)).toHaveCount(
       0,
     );
-    await page
-      .getByRole("menuitemradio", { name: "Other Counter", exact: true })
-      .click();
+    await pickMenuItem(page, "Other Counter");
     await invoke(page, "copy_count").click();
     // The worker's crash is caught at once, well before the run's timeout. A
     // failed run shows the log.
@@ -750,9 +748,7 @@ const procedureResult = (page: Page, procedure: string) =>
 // Picks the SIM asset's faucet for a procedure's only `AccountId` argument.
 const pickSimFaucet = async (page: Page, procedure: string) => {
   await procedureArguments(page, procedure).getByRole("button").first().click();
-  await page
-    .getByRole("menuitemradio", { name: "SIM faucet", exact: true })
-    .click();
+  await pickMenuItem(page, "SIM faucet");
 };
 
 test("script: a Count Reader alone simulates its foreign call", async ({
@@ -937,9 +933,7 @@ const receiveSimulatedAsset = async (page: Page) => {
     .filter({ hasText: "target-account-id" })
     .last();
   await field.getByRole("button", { name: "Select account" }).click();
-  await page
-    .getByRole("menuitemradio", { name: "Simulated account", exact: true })
-    .click();
+  await pickMenuItem(page, "Simulated account");
   // A seeded vault too, kept across the crash (in memory, no page load): the
   // new client makes the faucet and the seed again.
   if (
@@ -972,7 +966,7 @@ const setAssetArgument = async (
 ) => {
   const args = procedureArguments(page, procedure);
   await args.getByRole("button").first().click();
-  await page.getByRole("menuitemradio", { name: symbol, exact: true }).click();
+  await pickMenuItem(page, symbol);
   await args.getByPlaceholder("Amount").fill(amount);
 };
 
@@ -989,7 +983,7 @@ const copyCountAccountDropdown = (page: Page) =>
 // Picks the account `copy_count` reads.
 const selectCopyCountAccount = async (page: Page, name: string) => {
   await copyCountAccountDropdown(page).click();
-  await page.getByRole("menuitemradio", { name, exact: true }).click();
+  await pickMenuItem(page, name);
 };
 
 // Compiles the open script with a key stripped from the response's exports,
@@ -1049,10 +1043,17 @@ const targetDropdown = (page: Page) =>
     .last()
     .getByRole("button");
 
+// Picks a dropdown's item, then waits for its menu to go: the menu fades out,
+// and a dropdown opened meanwhile would show both menus' items at once.
+const pickMenuItem = async (page: Page, name: string) => {
+  await page.getByRole("menuitemradio", { name, exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+};
+
 // Picks the Simulate tab's target account.
 const selectTarget = async (page: Page, name: string) => {
   await targetDropdown(page).click();
-  await page.getByRole("menuitemradio", { name, exact: true }).click();
+  await pickMenuItem(page, name);
   await expect(targetDropdown(page)).toHaveText(name);
 };
 
@@ -1126,9 +1127,7 @@ const addAsset = async (
   const dropdown = row.getByRole("button").first();
   if ((await dropdown.textContent())?.trim() !== symbol) {
     await dropdown.click();
-    await page
-      .getByRole("menuitemradio", { name: symbol, exact: true })
-      .click();
+    await pickMenuItem(page, symbol);
   }
   await expect(dropdown).toHaveText(symbol);
   await amountField.fill(amount);
@@ -1376,9 +1375,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
         page.getByRole("menuitemradio", { name, exact: true }),
       ).toBeVisible();
     }
-    await page
-      .getByRole("menuitemradio", { name: "Counter Contract", exact: true })
-      .click();
+    await pickMenuItem(page, "Counter Contract");
   });
 
   await test.step("the simulated account is the P2ID note's target", async () => {
@@ -1395,15 +1392,13 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
       .filter({ hasText: "target-account-id" })
       .last();
     await field.getByRole("button", { name: "Counter Contract" }).click();
-    await page
-      .getByRole("menuitemradio", { name: "Simulated account", exact: true })
-      .click();
+    await pickMenuItem(page, "Simulated account");
     // Only the simulated assets: a sandbox faucet would crash the mock
     // client.
     await addAsset(page, "Note", "SIM", "100");
     await assetRows(page, "Note").getByRole("button", { name: "SIM" }).click();
     await expect(page.getByRole("menuitemradio")).toHaveCount(1);
-    await page.getByRole("menuitemradio", { name: "SIM", exact: true }).click();
+    await pickMenuItem(page, "SIM");
     const dialog = await simulateOnThrowaway(page, "p2id-note");
     await expect(dialog.getByText("Vault changes:")).toBeVisible();
     // The simulated asset has no decimals: the amount, as typed.
@@ -1415,9 +1410,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     await dialog.getByRole("button", { name: "Close" }).first().click();
     // Another account named in the note: its assertion fails.
     await field.getByRole("button", { name: "Simulated account" }).click();
-    await page
-      .getByRole("menuitemradio", { name: "Other Counter", exact: true })
-      .click();
+    await pickMenuItem(page, "Other Counter");
     await simulateButton(page).click();
     // A failed run shows the log.
     await expect(
@@ -1440,9 +1433,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
       .filter({ hasText: "target-account-id" })
       .last();
     await field.getByRole("button", { name: "Other Counter" }).click();
-    await page
-      .getByRole("menuitemradio", { name: "Simulated account", exact: true })
-      .click();
+    await pickMenuItem(page, "Simulated account");
     // The note carries 100 SIM (the row above) and 50 of another simulated
     // asset; the vault starts with 1000 SIM.
     await newAsset(page, "Note", "USDC");
