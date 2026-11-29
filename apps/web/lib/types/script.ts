@@ -83,11 +83,16 @@ export type Signature = {
   results: MidenTypeLayout[];
 };
 
-// A procedure's attributes, as the package manifest serializes its externally
-// tagged `Attribute` enum: a marker for `@note_script`,
-// `@transaction_script` or `@account_procedure`. The built-in scripts have
-// none.
-export type ProcedureAttribute = { Marker: string } | Record<string, unknown>;
+// A procedure's attribute, as the package manifest serializes miden-assembly's
+// externally tagged `Attribute` enum: `@name` (a marker such as
+// `@account_procedure`, `@auth_script`, `@note_script` or
+// `@transaction_script`), `@name(items…)` or `@name(key = value…)`. They
+// decide which exports an account or a script has (`isInterfaceProcedure`).
+// The built-in scripts have none.
+export type ProcedureAttribute =
+  | { Marker: string }
+  | { List: { name: string; items: unknown[] } }
+  | { KeyValue: { name: string; items: Record<string, unknown> } };
 
 export type ProcedureExport = {
   path: string;
