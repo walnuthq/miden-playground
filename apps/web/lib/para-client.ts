@@ -3,7 +3,7 @@ import {
   AccountBuilder,
   AccountComponent,
   AccountStorageMode,
-  getWasmOrThrow,
+  AuthScheme,
   MidenClient,
 } from "@miden-sdk/miden-sdk";
 import {
@@ -27,12 +27,9 @@ export type ParaClient = {
 // A MidenClient signing through Para, with the public Miden account derived
 // from the EVM wallet's key set up in it. Same account as @miden-sdk/para's
 // createParaMidenClient (all-zero seed, so the id is the same for a given
-// wallet), but built here to control the client:
-// - useWorker: false, from when the worker relayed the sign callback with a
-//   30s timeout, shorter than the Para confirmation modal can take. Since SDK
-//   0.18 the worker waits for `sign` without a limit, so the worker mode may
-//   work here too (untested);
-// - proverUrl, to prove on the network's remote prover rather than locally.
+// wallet), but built here to set proverUrl, which proves on the network's
+// remote prover rather than locally. The worker relays the sign callback and
+// waits for it without a limit, so Para's confirmation modal can take its time.
 // No storeName: it shares MidenProvider's store (MidenClientDB_<network>), so
 // the app's own client reads the account and transactions it writes, and
 // keeps that store synced: this client doesn't sync itself, as its syncs would
@@ -54,7 +51,6 @@ export const createParaClient = async ({
     rpcUrl: networks[networkId],
     noteTransportUrl: noteTransportUrls[networkId],
     proverUrl: provers[networkId],
-    useWorker: false,
     keystore: {
       getKey: async () => undefined,
       insertKey: async () => {},
@@ -69,15 +65,11 @@ export const createParaClient = async ({
     },
   });
   const commitment = await evmPkToCommitment(publicKey);
-  // The package's `AuthScheme` export is the friendly string const, which
-  // only the account creation methods resolve; the auth component takes the
-  // numeric enum, so read it from the wasm module.
-  const { AuthScheme } = await getWasmOrThrow();
   const { account } = new AccountBuilder(new Uint8Array(32))
     .withAuthComponent(
       AccountComponent.createAuthComponentFromCommitment(
         commitment,
-        AuthScheme.AuthEcdsaK256Keccak,
+        AuthScheme.ECDSA,
       ),
     )
     .storageMode(AccountStorageMode.public())

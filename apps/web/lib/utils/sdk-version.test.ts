@@ -9,8 +9,9 @@ import { test } from "node:test";
 const web = join(import.meta.dirname, "../..");
 const read = (path: string) => readFileSync(join(web, path), "utf-8");
 
-const { dependencies } = JSON.parse(read("package.json")) as {
+const { dependencies, devDependencies } = JSON.parse(read("package.json")) as {
   dependencies: Record<string, string>;
+  devDependencies: Record<string, string>;
 };
 const sdkVersion = dependencies["@miden-sdk/miden-sdk"];
 
@@ -23,6 +24,11 @@ test("the @miden-sdk packages of the web app share one version", () => {
   ]) {
     assert.equal(dependencies[name], sdkVersion, name);
   }
+  assert.equal(
+    devDependencies["@miden-sdk/vite-plugin"],
+    sdkVersion,
+    "@miden-sdk/vite-plugin",
+  );
 });
 
 test("the workspace overrides pin the same version", () => {

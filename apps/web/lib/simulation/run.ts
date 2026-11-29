@@ -1,5 +1,5 @@
 import {
-  getWasmOrThrow,
+  AuthScheme,
   type MockWasmWebClient,
   AccountBuilder as WasmAccountBuilder,
   AccountId as WasmAccountId,
@@ -195,10 +195,6 @@ export const mockFaucet = (client: MockWasmWebClient, symbol: string) => {
   let faucetId = faucets.get(symbol);
   if (!faucetId) {
     faucetId = (async () => {
-      // The package's `AuthScheme` export is the friendly string const; the
-      // raw client takes the wasm module's numeric enum, which only the wasm
-      // module exports (as in lib/para-client.ts).
-      const { AuthScheme } = await getWasmOrThrow();
       const faucet = await client.newFaucet(
         WasmAccountStorageMode.public(),
         false,
@@ -206,7 +202,7 @@ export const mockFaucet = (client: MockWasmWebClient, symbol: string) => {
         symbol,
         mockFaucetLabel(symbol).decimals,
         MOCK_FAUCET_MAX_SUPPLY,
-        AuthScheme.AuthRpoFalcon512,
+        AuthScheme.Falcon,
       );
       return faucet.id().toString();
     })();
