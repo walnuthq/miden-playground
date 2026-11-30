@@ -85,17 +85,10 @@ const VERCEL_CHALLENGE_TITLE = "Vercel Security Checkpoint";
 const VERCEL_MITIGATION_HEADER = "x-vercel-mitigated";
 
 // Aborts are routine (React cleanup, the Miden client tearing down streams) and
-// analytics (a proxied third party, Cloudflare's beacon, our own /ingest) can
-// fail without the playground being unhealthy, so neither says anything about
-// its health.
+// analytics (Cloudflare's beacon, our own /ingest) can fail without the
+// playground being unhealthy, so neither says anything about its health.
 const IGNORED_REQUEST_FAILURE = "net::ERR_ABORTED";
-const IGNORED_REQUEST_PATHS = [
-  "/proxy.js",
-  "/proxy.dev.js",
-  "/simple/",
-  "/ingest",
-  "cloudflareinsights.com",
-];
+const IGNORED_REQUEST_PATHS = ["/ingest", "cloudflareinsights.com"];
 
 type CheckDefinition = {
   id: string;

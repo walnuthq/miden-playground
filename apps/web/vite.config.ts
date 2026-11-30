@@ -72,20 +72,6 @@ const externalizeMidenReact = {
       : undefined,
 };
 
-// Simple Analytics, proxied through our domain by the Worker (worker/index.ts).
-// Production builds only: nothing serves /proxy.js under `vite`.
-const simpleAnalytics = {
-  name: "simple-analytics",
-  apply: "build",
-  transformIndexHtml: () => [
-    {
-      tag: "script",
-      attrs: { async: true, src: "/proxy.js" },
-      injectTo: "body",
-    },
-  ],
-} satisfies Plugin;
-
 // Cloudflare Web Analytics' beacon, when its site token is set (.env.production
 // only, so no other build reports). Inserted as text: transformIndexHtml's tag
 // attributes would escape the JSON's quotes with backslashes, which HTML doesn't
@@ -273,7 +259,6 @@ export default defineConfig({
     tailwindcss(),
     // Para needs these Node builtins (what paraVitePlugin adds).
     nodePolyfills({ include: ["buffer", "crypto", "stream", "util"] }),
-    simpleAnalytics,
     cloudflareBeacon(),
     shellIsSdkFree,
     preloadLazyLayouts,

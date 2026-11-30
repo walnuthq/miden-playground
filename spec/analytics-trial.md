@@ -1,15 +1,20 @@
 # Analytics trial: Cloudflare next to Simple Analytics
 
-Status: running since 2026-11-06 (PR #770). All three sources were verified on
-production that day, and in Brave and in Chrome with uBlock Origin Lite `/ingest`
-got through while the beacon was blocked.
+Status: concluded 2026-11-30. The Playground moved to Cloudflare (AE for page
+views and events, the beacon for the Web Analytics dashboard) and Simple
+Analytics was removed from the code: the list under "After the trial" is done.
+The rest of this file is the trial as it ran, from 2026-11-06 (PR #770). All
+three sources were verified on production that day, and in Brave and in Chrome
+with uBlock Origin Lite `/ingest` got through while the beacon was blocked.
 
 Can Cloudflare replace Simple Analytics (SA)? Web Analytics, the free product,
 has page views and visits but no custom events ("Not yet", in its FAQ), so events
 would go to Workers Analytics Engine (AE) through our Worker. The trial runs all
 of them side by side in production, then we decide: see the schedule below.
 
-## What runs
+## What ran
+
+Simple Analytics' row is gone since 2026-11-30; the other two still run.
 
 | Source            | Measures                   | Route                                        | Blockable                    |
 | ----------------- | -------------------------- | -------------------------------------------- | ---------------------------- |
@@ -96,7 +101,8 @@ scheduled export, since AE keeps data for three months.
 **Staying on SA:** remove the beacon plugin, `/ingest`, the dataset binding, the
 report and `lib/analytics-events.ts`.
 
-**Moving to Cloudflare**, after exporting SA's history:
+**Moving to Cloudflare** (chosen, removed 2026-11-30), after exporting SA's
+history:
 
 - the SA proxy in `worker/index.ts`, `SIMPLE_ANALYTICS_HOSTNAME` and `.dev.vars`;
 - the client hints in `public/_headers`;

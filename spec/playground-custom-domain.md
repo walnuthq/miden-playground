@@ -30,7 +30,7 @@ Costs of the hack:
 - two edge hops (Vercel, then Cloudflare) for every request, including the
   big WASM and asset downloads, which also count as Vercel bandwidth;
 - two cache layers (responses carry both `x-vercel-cache` and `cf-cache-status`);
-- the Worker sees Vercel's IPs instead of the client's (Simple Analytics proxy);
+- the Worker sees Vercel's IPs instead of the client's;
 - a Next.js app to keep patched, and `workers_dev` must stay on;
 - Vercel Attack Challenge Mode sits in front of the app, which is why
   `apps/status-page` has Vercel challenge handling.
@@ -52,7 +52,7 @@ Costs of the hack:
    with personal logins.
 4. Stopgaps, not real fixes: a proxy Worker in Miden's zone (still a double
    hop); a 301 to `miden-playground.walnut.dev` (the visible URL changes,
-   Para allowed origins and `SIMPLE_ANALYTICS_HOSTNAME` need updating);
+   Para allowed origins and `ANALYTICS_HOSTNAME` need updating);
    subdomain zone delegation (Enterprise only).
 
 Reference: <https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/worker-as-origin/>

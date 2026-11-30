@@ -132,12 +132,11 @@ Second audit:
   practice.
 - 024 copies the workflow setup steps from `checks.yml`: run it after 021 if
   021 is going to land, so it copies the pinned action references.
-- 020 is rejected: the maintainer is phasing out Simple Analytics. When it
-  goes, remove its three proxy targets in `apps/web/worker/index.ts`
+- 020 is rejected: the maintainer is phasing out Simple Analytics. It went on
+  2026-11-30, with its three proxy targets in `apps/web/worker/index.ts`
   (`/proxy.js`, `/auto-events.js`, `/simple/*`), along with `proxy` itself,
   and the `Accept-CH` client hints that `apps/web/public/_headers` requests
-  for it. Until then, IP and location headers added by Vercel or Cloudflare
-  can reach SA. The implementation was done and reviewed (`1ab9690`), then
+  for it. The implementation was done and reviewed (`1ab9690`), then
   discarded.
 - 019 is report-only on purpose. Enforcing the policy is a later decision
   for the maintainer and has no plan yet.

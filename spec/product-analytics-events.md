@@ -41,8 +41,7 @@ no dependency, no route and no dashboard.
   `tutorial_step`, `visit`. **They are positional: never reorder or reuse
   one.** New fields are appended.
 - `trackEvent(name, metadata)` in `apps/web/lib/analytics.ts` sends an event
-  to Simple Analytics (`window.sa_event`) and to `/ingest`. It only sends in
-  the built app. It adds `automated: navigator.webdriver`.
+  to `/ingest`. It only sends in the built app. It adds `automated: navigator.webdriver`.
 - Call sites today, to copy the style from: `hooks/use-tutorials.ts:195`
   and `hooks/use-saved-projects.ts:53`:
 
@@ -171,8 +170,8 @@ From the repo root:
 - Verification, exports, note creation, wallet connection.
 - Durations, error texts, any per-user or per-session identifier, funnels
   (they need an identifier).
-- Simple Analytics: the new events reach it through `trackEvent` like the
-  others, and go away with it. Nothing is added for it.
+- Simple Analytics: removed 2026-11-30. Until then the new events reached it
+  through `trackEvent` like the others.
 - A dashboard or the scheduled export for management: decided with the trial.
 
 ## Decisions for the maintainer
