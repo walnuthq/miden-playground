@@ -4,8 +4,8 @@
 //
 // Needs ANALYTICS_ACCOUNT_ID and ANALYTICS_API_TOKEN (Account Analytics Read) in
 // the environment or .env.local. `people` leaves out automated traffic (e2e, the
-// status page's probe, QA). Compare it with Simple Analytics' and Web Analytics'
-// dashboards over the same dates, in UTC.
+// status page's probe, QA). Compare it with Web Analytics'
+// dashboard over the same dates, in UTC.
 //
 // A second table breaks the product events (spec/product-analytics-events.md)
 // down by their fields, over the whole period. Rows written before those

@@ -56,9 +56,10 @@ Two details that are easy to get wrong and hard to debug:
 - **The viewport must be desktop-sized.** At Chrome's default 800×600
   `useIsMobile` swaps the sidebar for a closed `Sheet` and the nav links are
   absent from the DOM entirely.
-- **Aborted requests and the analytics proxy are ignored** by the third check.
-  Aborts are routine (React cleanup, the Miden client tearing down streams) and
-  `/proxy.js` is a third party behind a same-origin path.
+- **Aborted requests and analytics are ignored** by the third check. Aborts are
+  routine (React cleanup, the Miden client tearing down streams), and
+  Cloudflare's beacon or `/ingest` can fail without the playground being
+  unhealthy.
 
 ### When the challenge wins: `blocked`, not `unhealthy`
 

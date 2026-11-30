@@ -5,8 +5,8 @@ import type {
   AnalyticsMetadata,
 } from "@/lib/analytics-events";
 
-// Analytics Engine, through the Worker's /ingest route, next to Simple Analytics
-// for the trial in spec/analytics-trial.md. Only the built app has a Worker.
+// Analytics Engine, through the Worker's /ingest route
+// (spec/analytics-trial.md). Only the built app has a Worker.
 const ingest = (event: AnalyticsEvent) => {
   if (import.meta.env.PROD) {
     navigator.sendBeacon(
@@ -16,19 +16,16 @@ const ingest = (event: AnalyticsEvent) => {
   }
 };
 
-// Custom events, to both. sa_event is undefined when Simple Analytics' script
-// (/proxy.js, served by the Worker) isn't loaded, e.g. under `vite`.
+// Custom events.
 export const trackEvent = (
   name: Exclude<AnalyticsEventName, "page_view">,
   metadata?: AnalyticsMetadata,
 ) => {
-  window.sa_event?.(name, metadata);
   ingest({ name, ...metadata });
 };
 
-// Simple Analytics' rule for a unique page view (docs.simpleanalytics.com/
-// explained/unique-visits): direct traffic or another site's referrer, and no
-// reload or back/forward. Later page views of a document are internal.
+// A visit: direct traffic or another site's referrer, and no reload or
+// back/forward. Later page views of a document are internal.
 const startsVisit = () => {
   const [navigation] = performance.getEntriesByType(
     "navigation",
@@ -50,8 +47,8 @@ const routePattern = ({ matches }: Router["state"]) =>
     .filter(Boolean)
     .join("/")}`;
 
-// Page views for Analytics Engine (Simple Analytics' script and Cloudflare's
-// beacon count their own). From the router rather than a component, so a visitor
+// Page views for Analytics Engine (Cloudflare's beacon counts its own). From
+// the router rather than a component, so a visitor
 // who leaves before the WASM loads still counts.
 export const trackPageViews = (router: Router) => {
   ingest({
