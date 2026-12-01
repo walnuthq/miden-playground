@@ -11,12 +11,15 @@ import {
   Word as WasmWord,
 } from "@miden-sdk/miden-sdk";
 import {
+  PrivateNoteDeliveryError,
   useExecuteProgram,
   useMiden,
+  useResendPrivateNotes,
   useSyncControl,
   useSyncState,
   useTransaction,
 } from "@miden-sdk/react";
+import { toast } from "sonner";
 import useGlobalContext from "@/components/global-context/hook";
 import { useParaWallet } from "@/components/providers/para-wallet-context";
 import { asMockClient, proveMockBlock } from "@/lib/mock-chain";
@@ -26,7 +29,10 @@ import type {
   CreateTransactionDialogStep,
   TransactionType,
 } from "@/lib/types/transaction";
+import { privateNoteTarget } from "@/lib/utils/private-note-target";
 import {
+  outputNoteSummaries,
+  p2idScriptRoot,
   procedureCallScript,
   wasmAccountToAccount,
   wasmTransactionToTransaction,
@@ -55,6 +61,7 @@ const useTransactions = () => {
   const { lastSyncTime } = useSyncState();
   const { execute: executeProgram } = useExecuteProgram();
   const { execute } = useTransaction();
+  const { resend } = useResendPrivateNotes();
   const { pauseSync, resumeSync } = useSyncControl();
   const paraWallet = useParaWallet();
   const openCreateTransactionDialog = ({
@@ -221,6 +228,96 @@ const useTransactions = () => {
     });
     return new WasmWord(new BigUint64Array(stack.slice(0, 4)));
   };
+  // A transaction went through, but private notes it created didn't reach
+  // their recipient, whose assets are in them. Nothing sends them again by
+  // itself, and only this browser's store holds them: the toast stays until
+  // it's closed, and sends them again.
+  const privateNotesUndelivered = (error: PrivateNoteDeliveryError) => {
+    const { transactionId, undelivered } = error;
+    console.error("Private notes not delivered", {
+      transactionId,
+      undelivered,
+      cause: error.cause,
+    });
+    toast.error("A private note wasn't delivered.", {
+      description:
+        undelivered.length > 0
+          ? "The transaction went through, but the private note it created didn't reach its recipient's wallet, and its assets are in it. Send it again before closing this tab."
+          : "The transaction went through, but the private notes it created couldn't be read to send them to their recipient.",
+      duration: Number.POSITIVE_INFINITY,
+      closeButton: true,
+      action:
+        undelivered.length > 0
+          ? {
+              label: "Resend",
+              onClick: async () => {
+                try {
+                  await resend({ transactionId, notes: undelivered });
+                  toast.success("Private note delivered.");
+                } catch (resendError) {
+                  if (resendError instanceof PrivateNoteDeliveryError) {
+                    privateNotesUndelivered(resendError);
+                  } else {
+                    console.error(resendError);
+                    toast.error("The private note couldn't be sent.", {
+                      description:
+                        resendError instanceof Error
+                          ? resendError.message
+                          : String(resendError),
+                    });
+                  }
+                }
+              },
+            }
+          : undefined,
+    });
+  };
+  // Executes a request, and sends the private notes it creates to their
+  // recipient when all of them are P2ID notes to one account, read from the
+  // preview. Returns the transaction's id, also when it went through without
+  // its notes being delivered.
+  const executeAndDeliver = async ({
+    accountId,
+    transactionRequest,
+    transactionResult,
+    mock,
+  }: {
+    accountId: string;
+    transactionRequest: WasmTransactionRequestType;
+    transactionResult: WasmTransactionResultType;
+    mock: boolean;
+  }) => {
+    const target = privateNoteTarget(
+      outputNoteSummaries(transactionResult),
+      p2idScriptRoot(),
+    );
+    if (target.kind === "undeliverable") {
+      console.warn(
+        `This transaction's private notes aren't sent to their recipient: ${target.reason}.`,
+      );
+    }
+    // Not on the mock chain: it has no wallet to deliver to, and the SDK
+    // would wait for a commit that only comes with the block proven below.
+    const deliverTo =
+      target.kind === "target" && !mock ? target.accountId : null;
+    try {
+      const { transactionId } = await execute({
+        accountId,
+        request: transactionRequest,
+        ...(deliverTo ? { privateNoteTarget: deliverTo } : {}),
+      });
+      return transactionId;
+    } catch (error) {
+      if (!(error instanceof PrivateNoteDeliveryError)) {
+        throw error;
+      }
+      privateNotesUndelivered(error);
+      // `execute` syncs once it's done, which the store's readers below
+      // count on: it didn't get that far.
+      await sync().catch(console.error);
+      return error.transactionId;
+    }
+  };
   const submitNewTransaction = async ({
     accountId,
     transactionRequest,
@@ -235,14 +332,16 @@ const useTransactions = () => {
     }
     dispatch({ type: "SUBMITTING_TRANSACTION" });
     try {
-      const { transactionId } = await execute({
+      const mockClient = await asMockClient(client);
+      const transactionId = await executeAndDeliver({
         accountId,
-        request: transactionRequest,
+        transactionRequest,
+        transactionResult,
+        mock: mockClient !== null,
       });
       // Nothing produces blocks on the mock chain: the transaction stays
       // pending until one is proven, and the store learns of it by a sync.
       // `useTransaction` already synced, before the block existed.
-      const mockClient = await asMockClient(client);
       if (mockClient) {
         await proveMockBlock(mockClient);
         await sync();

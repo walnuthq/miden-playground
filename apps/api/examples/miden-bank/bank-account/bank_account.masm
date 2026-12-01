@@ -1,12 +1,14 @@
 # A bank: an account component that holds its depositors' assets in its vault
 # and keeps each depositor's balance of each asset in its storage. Deposits
 # come in deposit notes, withdrawals are asked for in withdraw request notes:
-# the bank pays them back in a P2ID note to the depositor. Deposits are
+# the bank pays them back in a P2ID note to the depositor, public or private
+# as the request asks. Deposits are
 # refused until the bank is initialized, by the init-tx-script transaction
 # script.
 
-use {AccountId, Asset} from miden::protocol::types
+use {AccountId, Asset, NoteType} from miden::protocol::types
 use {FUNGIBLE_ASSET_MAX_AMOUNT} from miden::protocol::asset
+use {NOTE_TYPE_PRIVATE, NOTE_TYPE_PUBLIC} from miden::protocol::note
 use miden::protocol::active_account
 use miden::protocol::active_note
 use miden::protocol::asset
@@ -30,6 +32,8 @@ const ERR_BALANCE_TOO_LARGE = "the balance would exceed the maximum allowed"
 
 const ERR_INSUFFICIENT_BALANCE = "the withdrawal exceeds the depositor's balance"
 
+const ERR_UNKNOWN_NOTE_TYPE = "the note type must be private (0) or public (1)"
+
 # STORAGE
 # =================================================================================================
 
@@ -50,12 +54,10 @@ const BALANCES_SLOT = word("bank_account::balances")
 # (6 decimals). An arbitrary limit, for the example.
 const MAX_DEPOSIT_AMOUNT = 1000000
 
-# A public note: stored on chain, so the depositor's wallet finds it.
-const NOTE_TYPE_PUBLIC = 1
-
-# Where `withdraw` keeps the depositor's id and the asset.
+# Where `withdraw` keeps the depositor's id, the note type and the asset.
 const DEPOSITOR_ID_SUFFIX_LOC = 0
 const DEPOSITOR_ID_PREFIX_LOC = 1
+const NOTE_TYPE_LOC = 2
 const ASSET_LOC = 4
 
 # PROCEDURES
@@ -147,23 +149,35 @@ pub proc deposit(depositor: AccountId, asset: Asset)
 end
 
 #! Pays an asset back to the depositor: takes its amount from their balance,
-#! and moves it from the bank's vault to a public P2ID note to them. The
-#! depositor is the sender of the note being consumed, which no one else can
-#! pose as. The P2ID note's serial number is derived from that note's.
+#! and moves it from the bank's vault to a P2ID note to them. The depositor is
+#! the sender of the note being consumed, which no one else can pose as. The
+#! P2ID note's serial number is derived from that note's.
 #!
-#! Inputs:  [ASSET_ID, ASSET_VALUE, pad(8)]
+#! The P2ID note is of the given type. A public note (1) is stored on chain,
+#! so the depositor's wallet finds it. A private note (0) leaves only its
+#! commitment there: whoever runs the bank's transaction must send the note
+#! itself to the depositor, off chain.
+#!
+#! Inputs:  [ASSET_ID, ASSET_VALUE, note_type, pad(7)]
 #! Outputs: [pad(16)]
 #!
 #! Panics if:
 #! - the bank isn't initialized.
 #! - it isn't called from a note.
 #! - the asset isn't a fungible asset.
+#! - the note type is neither private nor public.
 #! - the amount exceeds the depositor's balance.
 @account_procedure
 @locals(12)
-pub proc withdraw(asset: Asset)
+pub proc withdraw(asset: Asset, note_type: NoteType)
     exec.require_initialized
     exec.fungible_asset::validate
+    # => [ASSET_ID, ASSET_VALUE, note_type, pad(7)]
+
+    movup.8 dup eq.NOTE_TYPE_PRIVATE dup.1 eq.NOTE_TYPE_PUBLIC or
+    assert.err=ERR_UNKNOWN_NOTE_TYPE
+    loc_store.NOTE_TYPE_LOC
+    # => [ASSET_ID, ASSET_VALUE, pad(8)]
 
     # keep the asset for the note
     dupw.1 dupw.1 locaddr.ASSET_LOC exec.asset::store
@@ -196,7 +210,7 @@ pub proc withdraw(asset: Asset)
     exec.active_note::get_serial_number add.1
     # => [SERIAL_NUM, pad(8)]
 
-    push.NOTE_TYPE_PUBLIC
+    loc_load.NOTE_TYPE_LOC
     loc_load.DEPOSITOR_ID_PREFIX_LOC exec.note_tag::create_account_target
     loc_load.DEPOSITOR_ID_PREFIX_LOC loc_load.DEPOSITOR_ID_SUFFIX_LOC
     # => [depositor_id_suffix, depositor_id_prefix, tag, note_type, SERIAL_NUM, pad(8)]

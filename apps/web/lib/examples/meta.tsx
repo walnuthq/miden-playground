@@ -33,8 +33,9 @@ export const exampleMetas: ExampleMeta[] = [
         vault and their balances in its storage. Deposit with a{" "}
         <code>deposit-note</code>, withdraw with a{" "}
         <code>withdraw-request-note</code>: the bank pays the amount back in a
-        P2ID note. The example deploys a bank account for you: run the{" "}
-        <code>init-tx-script</code> transaction script on it to enable deposits.
+        P2ID note, public or private as the request asks. The example deploys a
+        bank account for you: run the <code>init-tx-script</code> transaction
+        script on it to enable deposits.
       </p>
     ),
   },

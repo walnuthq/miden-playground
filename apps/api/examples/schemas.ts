@@ -56,6 +56,13 @@ export const exampleSchemas: Record<
             description:
               "The amount to withdraw, in the asset's base units: at most your balance.",
           },
+          {
+            name: "private",
+            type: "bool",
+            width: 1,
+            description:
+              "1 for the bank to pay in a private note, 0 in a public one. A private note isn't stored on chain: the Playground sends it to your wallet through the note transport once the bank's transaction is committed.",
+          },
         ],
       },
     },
