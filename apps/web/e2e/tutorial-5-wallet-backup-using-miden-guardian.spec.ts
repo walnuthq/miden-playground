@@ -12,10 +12,12 @@ import {
 // restores it from Miden Guardian once the tutorial has deleted it. Every
 // guardian wallet action opens several "Opaque signature request" popups in
 // Bread: bread.approveAll approves them, however many there are.
-// Since 1.17.12, Bread Wallet signs a dApp's `signBytes` word under a domain
-// tag (0xMiden/wallet#2161), which @openzeppelin/miden-multisig-client 0.19.1
-// doesn't expect: the deploy fails with "the ECDSA public key does not match
-// the signer commitment" (OpenZeppelin/guardian#611). The tutorial is marked `unavailable` meanwhile
+// Bread Wallet no longer signs a raw word for a dApp: under a domain tag since
+// 1.17.12 (0xMiden/wallet#2161), refused since 1.18.1 (#2139).
+// @openzeppelin/miden-multisig-client (0.20.0) still asks for one: the deploy
+// fails with "INVALID_PARAMS: This wallet signs only arbitrary signing inputs
+// that carry their preimage", and its dialog stays open
+// (OpenZeppelin/guardian#611). The tutorial is marked `unavailable` meanwhile
 // (components/tutorials/meta.ts, tutorial-unavailable.spec.ts). After a
 // multisig client bump, remove this and run the spec.
 test.fixme(
