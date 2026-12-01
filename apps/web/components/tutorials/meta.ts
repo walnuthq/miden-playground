@@ -66,10 +66,11 @@ export const tutorialMetas: TutorialMeta[] = [
     initialRoute: "/accounts",
     stepCount: 7,
     requiresWallet: true,
-    // Since 1.17.12, Bread Wallet signs a dApp's `signBytes` word under a
-    // domain tag (0xMiden/wallet#2161), and @openzeppelin/miden-multisig-client
-    // 0.19.1 still expects the raw word signed: deploying the guardian wallet
-    // fails with "the ECDSA public key does not match the signer commitment"
+    // Bread Wallet no longer signs a raw word for a dApp: under a domain tag
+    // since 1.17.12 (0xMiden/wallet#2161), refused since 1.18.1 (#2139).
+    // @openzeppelin/miden-multisig-client (0.20.0) still asks for one, so
+    // deploying the guardian wallet fails with "INVALID_PARAMS: This wallet
+    // signs only arbitrary signing inputs that carry their preimage"
     // (OpenZeppelin/guardian#611).
     // Drop this line, and the `test.fixme` in the tutorial's e2e spec, once
     // the multisig client signs with Bread again.
