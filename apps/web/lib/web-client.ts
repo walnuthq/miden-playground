@@ -68,6 +68,7 @@ import {
   getRoutingParametersPart,
 } from "@/lib/utils/account";
 import { missingProcedures } from "@/lib/utils/account-procedures";
+import type { OutputNoteSummary } from "@/lib/utils/private-note-target";
 import {
   assembledFromMasm,
   entryPointExport,
@@ -912,6 +913,31 @@ export const wasmTransactionToTransaction = ({
     updatedAt: record.blockNum(),
   };
 };
+
+// A transaction's output notes, as `privateNoteTarget` reads them
+// (lib/utils/private-note-target.ts), without the kernel's fee note.
+export const outputNoteSummaries = (
+  result: WasmTransactionResultType,
+): OutputNoteSummary[] =>
+  result
+    .executedTransaction()
+    .userOutputNotes()
+    .map((outputNote) => {
+      const type = noteType(outputNote.metadata());
+      const recipient = outputNote.intoFull()?.recipient();
+      return recipient
+        ? {
+            type,
+            scriptRoot: recipient.script().root().toHex(),
+            storage: recipient
+              .storage()
+              .items()
+              .map((item) => item.toString()),
+          }
+        : { type };
+    });
+
+export const p2idScriptRoot = () => WasmNoteScript.p2id().root().toHex();
 
 export const wasmNoteToNote = ({
   note,

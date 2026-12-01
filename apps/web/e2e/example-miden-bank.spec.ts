@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./bread";
+import { breadUsdcxBalance, expect, test } from "./bread";
 import { componentRow, launchExample } from "./example";
 import {
   logBrowserErrors,
@@ -44,6 +44,10 @@ const expectStorageSlot = async (page: Page, name: string, value: RegExp) => {
 // row ends with its only entry's value, or with the entries' header when it
 // has none.
 const BALANCES = "bank_account::balances";
+
+// The note transport, and its request that sends a private note.
+const TRANSPORT = /transport\.miden\.io/;
+const SEND = /\/SendNote/;
 
 // The bank's consumable notes, once committed.
 const bankNotes = (page: Page) =>
@@ -129,39 +133,103 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
     await expectStorageSlot(page, BALANCES, /1000000$/);
   });
 
-  await test.step("ask for the deposit back with a withdraw request note", async () => {
-    await page.goto("/notes");
-    await page.getByRole("button", { name: "Add note" }).click();
-    await page.getByRole("menuitem", { name: "Create note" }).click();
-    const dialog = page.getByRole("dialog").filter({ hasText: "Create Note" });
-    await pickAccount(dialog, "Bank Account");
-    await selectOption(page, "Script", "withdraw-request-note");
-    // The note's storage, typed by the example's schema: the asset's faucet
-    // and the amount, in base units.
-    await dialog.getByRole("button", { name: "Select account" }).click();
-    await page.getByRole("menuitemradio", { name: "USDCx Faucet" }).click();
-    await dialog.getByLabel("Amount").fill("1000000");
-    const request = await bread.approve(
-      () => dialog.getByRole("button", { name: "Create", exact: true }).click(),
-      { timeout: TRANSACTION_TIMEOUT },
-    );
-    expect(request).toContain("Confirm Transaction");
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+  // What the Playground asks the note transport, to tell a note sent from
+  // the fetches of every sync.
+  const transportRequests: string[] = [];
+  page.on("request", (request) => {
+    if (TRANSPORT.test(request.url())) {
+      transportRequests.push(new URL(request.url()).pathname);
+    }
   });
 
-  await test.step("the bank pays it back in a P2ID note", async () => {
-    await page.goto(bankUrl);
-    await expect(bankNotes(page)).toHaveCount(1, {
-      timeout: TRANSACTION_TIMEOUT,
+  // Bread consumes the notes it receives by itself: its balance is read
+  // before the bank pays, to see it go up by what the bank paid.
+  // "private, resent": the note's first delivery fails, and the toast's
+  // Resend delivers it.
+  const withdraw = async (
+    amount: number,
+    payment: "public" | "private" | "private, resent",
+    balances: RegExp,
+  ) => {
+    await test.step(`ask for ${amount} USDCX with a withdraw request note`, async () => {
+      await page.goto("/notes");
+      await page.getByRole("button", { name: "Add note" }).click();
+      await page.getByRole("menuitem", { name: "Create note" }).click();
+      const dialog = page
+        .getByRole("dialog")
+        .filter({ hasText: "Create Note" });
+      await pickAccount(dialog, "Bank Account");
+      await selectOption(page, "Script", "withdraw-request-note");
+      // The note's storage, typed by the example's schema: the asset's
+      // faucet, the amount in base units, and whether the bank pays in a
+      // private note.
+      await dialog.getByRole("button", { name: "Select account" }).click();
+      await page.getByRole("menuitemradio", { name: "USDCx Faucet" }).click();
+      await dialog.getByLabel("Amount").fill(String(amount * 1_000_000));
+      await dialog
+        .getByLabel("Bool, 0 or 1")
+        .fill(payment === "public" ? "0" : "1");
+      const request = await bread.approve(
+        () =>
+          dialog.getByRole("button", { name: "Create", exact: true }).click(),
+        { timeout: TRANSACTION_TIMEOUT },
+      );
+      expect(request).toContain("Confirm Transaction");
+      await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
     });
-    await consumeOnlyNote(page);
-    await expect(bankNotes(page)).toHaveCount(0, {
-      timeout: TRANSACTION_TIMEOUT,
+
+    await test.step(`the bank pays it back in a P2ID note (${payment})`, async () => {
+      await page.goto(bankUrl);
+      await expect(bankNotes(page)).toHaveCount(1, {
+        timeout: TRANSACTION_TIMEOUT,
+      });
+      const before = await breadUsdcxBalance(bread.walletPage);
+      expect(before).not.toBeNull();
+      const sent = () => transportRequests.filter((path) => SEND.test(path));
+      const sentBefore = sent().length;
+      if (payment === "private, resent") {
+        await page.route(TRANSPORT, (route) =>
+          SEND.test(route.request().url()) ? route.abort() : route.continue(),
+        );
+      }
+      await consumeOnlyNote(page);
+      await expect(bankNotes(page)).toHaveCount(0, {
+        timeout: TRANSACTION_TIMEOUT,
+      });
+      await expectStorageSlot(page, BALANCES, balances);
+      const undelivered = page
+        .getByRole("listitem")
+        .filter({ hasText: "A private note wasn't delivered." });
+      if (payment === "private, resent") {
+        // The transaction went through, and the note is only in this
+        // browser's store: the toast stays, and sends it again.
+        await expect(undelivered).toBeVisible();
+        await page.unroute(TRANSPORT);
+        await undelivered.getByRole("button", { name: "Resend" }).click();
+        await expect(page.getByText("Private note delivered.")).toBeVisible();
+      }
+      // A public note is found on chain. A private one reaches Bread through
+      // the note transport, where the Playground sends it once the bank's
+      // transaction is committed.
+      await expect
+        .poll(async () => (await breadUsdcxBalance(bread.walletPage)) ?? 0, {
+          message: "Bread's USDCX balance doesn't go up by the withdrawal",
+          timeout: TRANSACTION_TIMEOUT,
+        })
+        .toBeGreaterThan((before ?? 0) + amount - 0.01);
+      await expect(undelivered).toHaveCount(0);
+      expect(sent().length > sentBefore).toBe(payment !== "public");
     });
-    // A zero balance is no entry: the map is empty again.
-    await expectStorageSlot(page, BALANCES, /KeyValue$/);
-    // The bank's vault is empty again: the asset left in the P2ID note.
+  };
+
+  await withdraw(0.5, "public", /500000$/);
+  await withdraw(0.25, "private", /250000$/);
+  // A zero balance is no entry: the map is empty again.
+  await withdraw(0.25, "private, resent", /KeyValue$/);
+
+  await test.step("the bank's vault is empty again", async () => {
+    // The assets left in the P2ID notes.
     await page.getByRole("tab", { name: "Information" }).click();
-    await expect(page.getByText("1 USDCX")).toHaveCount(0);
+    await expect(page.getByText(/[\d.]+ USDCX/)).toHaveCount(0);
   });
 });
