@@ -323,7 +323,7 @@ const useAppState = () => {
         clientGetAllTransactions(client),
         // MidenFiSignerProvider selects its only wallet up front, so `wallet`
         // is set before connecting; requestAssets throws until connected.
-        midenWalletConnected && requestAssets ? await requestAssets() : [],
+        midenWalletConnected && requestAssets ? requestAssets() : [],
       ]);
       const syncedInputNotes = syncInputNotes({
         previousInputNotes,

@@ -13,8 +13,8 @@
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",
-    "oxfmt": "0.80.0",
-    "oxlint": "1.95.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "turbo": "2.11.13",
     "typescript": "7.0.2"
   },
