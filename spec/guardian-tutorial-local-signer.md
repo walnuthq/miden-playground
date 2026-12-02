@@ -1,8 +1,8 @@
 # Tutorial 5 on a signer key the playground holds
 
-Status: PR A (guardian wallets without Bread) built on 2026-12-02, on
-`feat/guardian-local-signer`. PR B (the tutorial) follows on
-`feat/guardian-tutorial-local-signer`. Written at `d6c78240` (SDK 0.18.2,
+Status: both PRs built on 2026-12-02. PR A (guardian wallets without Bread) is
+#906 on `feat/guardian-local-signer`. PR B (the tutorial) is on
+`feat/guardian-tutorial-local-signer`, stacked on it. Neither is merged. Written at `d6c78240` (SDK 0.18.2,
 multisig client 0.20.0, Bread 1.18.3). Decisions 4, 5 and 7 were taken by the
 user on 2026-12-02; 1, 2, 3 and 6 are recommendations the plan assumes. The
 spike ran on 2026-12-02 and every check passed: "Step 0: spike results" has
@@ -391,3 +391,9 @@ Where the build differs from the plan above:
 - The `e2e/mobile` run on 2026-12-02: `mobile-chrome` and `mobile-small` pass;
   `mobile-safari` fails every test with "WebClient worker failed: the worker
   script failed to run", on `main`'s code too (local Vite on port 3010).
+- PR B: the steps from 2 to 6 show the restart alert
+  (`signer-key-alert.tsx`). The e2e for tutorial 5 copies the key in step 2,
+  checks that step 6 offers the same key, and restores with it (about 30 s on
+  Testnet). The `meta.ts` tagline says "a private wallet", not "your private
+  wallet". No e2e reaches the restart alert: it needs a state saved before the
+  change.

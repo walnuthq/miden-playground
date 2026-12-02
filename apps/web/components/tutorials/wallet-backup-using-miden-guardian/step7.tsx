@@ -23,9 +23,9 @@ const Step7: TutorialStep = {
           own, as every Transaction also requires your signature.
         </li>
         <li>
-          <strong>Recovery</strong>: as long as you control your{" "}
-          <strong>Signer</strong>, you can restore your guardian wallet on any
-          device.
+          <strong>Recovery</strong>: as long as you hold your{" "}
+          <strong>signer key</strong>, you can restore your guardian wallet on
+          any device.
         </li>
       </BulletList>
       <p>

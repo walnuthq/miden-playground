@@ -1,80 +1,66 @@
-import { Plus } from "lucide-react";
 import { useLocation } from "react-router";
 import NextStepButton from "@/components/tutorials/next-step-button";
-import { BulletList, ButtonName } from "@/components/tutorials/prose";
 import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
+import SignerKeyAlert from "@/components/tutorials/wallet-backup-using-miden-guardian/signer-key-alert";
 import useAccounts from "@/hooks/use-accounts";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
+// The Guardian tab is open: the copy itself can't be observed.
 const useCompleted = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { multisigs } = useAccounts();
   const [multisig] = multisigs;
-  return pathname === `/accounts/${multisig?.identifier}`;
+  return (
+    !!multisig &&
+    pathname === `/accounts/${multisig.identifier}` &&
+    new URLSearchParams(search).get("tab") === "guardian"
+  );
 };
 
 const Step2: TutorialStep = {
-  title: "Deploy a guardian wallet.",
+  title: "Save your signer key.",
   Content: () => {
     const completed = useCompleted();
+    const { multisigs } = useAccounts();
+    const [multisig] = multisigs;
     return (
       <>
-        <p>A wallet backed up by Miden Guardian involves two Accounts:</p>
-        <BulletList>
-          <li>
-            <strong>Guardian wallet</strong>: a new <strong>Private</strong>{" "}
-            wallet account that holds your funds. Miden Guardian stores a backup
-            of its state off-chain, and every Transaction it executes requires
-            both your signature and Miden Guardian's.
-          </li>
-          <li>
-            <strong>Signer</strong>: your private Bread Wallet. Its key is
-            registered as the only signer of the guardian wallet: it approves
-            every change to the guardian wallet, and it's what lets you restore
-            the guardian wallet if you lose its state.
-          </li>
-        </BulletList>
+        <SignerKeyAlert />
         <p>
-          Let's deploy a guardian wallet with your connected Bread Wallet as its
-          signer: on the{" "}
-          <TutorialLink href="/accounts">accounts page</TutorialLink>, click the{" "}
-          <ButtonName icon={Plus}>Create new account</ButtonName> button and
-          select the <em>"Deploy guardian wallet"</em> option.
+          Miden Guardian keeps a backup of your guardian wallet's state, but not
+          its signer key: that one is yours alone. It's the one thing Miden
+          Guardian doesn't hold and can't give back, so it's what you need to
+          keep safe.
         </p>
         <p>
-          Give your guardian wallet a name and click <em>"Deploy"</em>. This
-          registers the guardian wallet with Miden Guardian, with your Bread
-          Wallet as its signer.
+          Open the{" "}
+          {multisig ? (
+            <TutorialLink
+              href={`/accounts/${multisig.identifier}?tab=guardian`}
+            >
+              Guardian
+            </TutorialLink>
+          ) : (
+            <em>"Guardian"</em>
+          )}{" "}
+          tab of your guardian wallet. Next to its signer commitments, click{" "}
+          <em>"Copy signer key"</em> and keep the key somewhere: you'll need it
+          to restore your guardian wallet later in this tutorial.
         </p>
         <p>
-          Bread Wallet will then show several{" "}
-          <em>"Opaque signature request"</em> prompts in a row: approve each of
-          them. This is normal and expected, and it will happen again every time
-          you interact with your guardian wallet in this tutorial. The
-          Playground signs raw data, such as requests sent to Miden Guardian and
-          proposal approvals, that Bread Wallet can't decode and display to you.
-        </p>
-        <p>
-          Approving a signature you can't read is called{" "}
-          <strong>blind signing</strong>, and it's risky: a malicious app could
-          disguise an approval that moves your funds as an opaque request. Only
-          approve opaque signature requests from apps you trust, and only right
-          after an action you triggered yourself.
-        </p>
-        <p>
-          Once it's deployed, click your guardian wallet's name on the accounts
-          page to open its details page.
+          In real life, whoever has this key controls the guardian wallet, so
+          you'd keep it as carefully as a wallet's recovery phrase, never in a
+          note or a chat. Here, the guardian wallet only holds testnet tokens.
         </p>
         <TutorialStepAlert
           completed={completed}
-          title="Action required: Deploy a guardian wallet."
-          titleWhenCompleted="Your guardian wallet has been deployed."
+          title="Action required: Open the Guardian tab."
+          titleWhenCompleted="Your guardian wallet's Guardian tab is open."
           description={
             <p>
-              Click the <ButtonName icon={Plus}>Create new account</ButtonName>{" "}
-              button, select <em>"Deploy guardian wallet"</em>, then open its
-              details page.
+              Open the <em>"Guardian"</em> tab of your guardian wallet and click{" "}
+              <em>"Copy signer key"</em>.
             </p>
           }
         />

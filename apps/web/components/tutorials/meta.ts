@@ -59,23 +59,13 @@ export const tutorialMetas: TutorialMeta[] = [
     id: "wallet-backup-using-miden-guardian",
     number: 5,
     title: "Wallet backup using Miden Guardian",
-    tagline: "Back up your private wallet with Miden Guardian.",
+    tagline: "Back up a private wallet with Miden Guardian.",
     description:
       "In this tutorial, you'll back up and restore a private wallet with Miden Guardian, an off-chain service that backs up and syncs private account state across devices without being able to move your funds.",
     category: "advanced",
     initialRoute: "/accounts",
     stepCount: 7,
-    requiresWallet: true,
-    // Bread Wallet no longer signs a raw word for a dApp: under a domain tag
-    // since 1.17.12 (0xMiden/wallet#2161), refused since 1.18.1 (#2139).
-    // @openzeppelin/miden-multisig-client (0.20.0) still asks for one, so
-    // deploying the guardian wallet fails with "INVALID_PARAMS: This wallet
-    // signs only arbitrary signing inputs that carry their preimage"
-    // (OpenZeppelin/guardian#611).
-    // Drop this line, and the `test.fixme` in the tutorial's e2e spec, once
-    // the multisig client signs with Bread again.
-    unavailable:
-      "Temporarily unavailable: Bread Wallet and Miden Guardian don't sign the same way yet.",
+    requiresWallet: false,
   },
   {
     id: "interact-with-the-counter-contract",
