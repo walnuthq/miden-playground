@@ -1,6 +1,7 @@
 import { EllipsisVertical } from "lucide-react";
 import NextStepButton from "@/components/tutorials/next-step-button";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
+import SignerKeyAlert from "@/components/tutorials/wallet-backup-using-miden-guardian/signer-key-alert";
 import useAccounts from "@/hooks/use-accounts";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -19,6 +20,7 @@ const Step4: TutorialStep = {
     const completed = useCompleted();
     return (
       <>
+        <SignerKeyAlert />
         <p>
           The Note containing your tokens must now be consumed to fund your
           guardian wallet.
@@ -37,8 +39,8 @@ const Step4: TutorialStep = {
           <em>"Consume note with …"</em> to create a consume note proposal.
         </p>
         <p>
-          Approve the <em>"Opaque signature request"</em> prompts in Bread
-          Wallet to sign the request sent to Miden Guardian.
+          The Playground signs the request sent to Miden Guardian with your
+          signer key.
         </p>
         <p>
           The Note then disappears from the <em>"Consumable Notes"</em> table,

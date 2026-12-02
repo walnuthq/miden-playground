@@ -1,17 +1,25 @@
-import { Wallet } from "lucide-react";
+import { Plus } from "lucide-react";
+import { useLocation } from "react-router";
 import NextStepButton from "@/components/tutorials/next-step-button";
-import { ButtonName, ExternalLink } from "@/components/tutorials/prose";
+import {
+  BulletList,
+  ButtonName,
+  ExternalLink,
+} from "@/components/tutorials/prose";
+import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import useAccounts from "@/hooks/use-accounts";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
 const useCompleted = () => {
-  const { connectedWallet } = useAccounts();
-  return connectedWallet?.isPrivate;
+  const { pathname } = useLocation();
+  const { multisigs } = useAccounts();
+  const [multisig] = multisigs;
+  return !!multisig && pathname === `/accounts/${multisig.identifier}`;
 };
 
 const Step1: TutorialStep = {
-  title: "Connect your private Bread Wallet to the Playground.",
+  title: "Deploy a guardian wallet.",
   Content: () => {
     const completed = useCompleted();
     return (
@@ -43,30 +51,48 @@ const Step1: TutorialStep = {
             What is Miden Guardian?
           </ExternalLink>
         </p>
+        <p>A wallet backed up by Miden Guardian has two keys:</p>
+        <BulletList>
+          <li>
+            <strong>Signer key</strong>: yours. It approves every change to the
+            guardian wallet, and it's what lets you restore the guardian wallet
+            if you lose its state. The Playground generates it for you.
+          </li>
+          <li>
+            <strong>Guardian key</strong>: Miden Guardian's. It co-signs every
+            Transaction, once Miden Guardian has recorded the new state.
+          </li>
+        </BulletList>
         <p>
-          Miden Guardian can back up Accounts controlled by several signers, but
-          in this tutorial you'll set up a backup for a solo account, controlled
-          by your private Bread Wallet.
+          The guardian wallet itself is a new <strong>Private</strong> wallet
+          account that holds your funds. Miden Guardian can back up Accounts
+          controlled by several signers, but in this tutorial you'll set up a
+          backup for a solo account, with a single signer key.
         </p>
         <p>
-          Bread Wallet accounts are <strong>Private</strong> by default, so you
-          can use the account you used in the previous tutorials.
+          Let's deploy it: on the{" "}
+          <TutorialLink href="/accounts">accounts page</TutorialLink>, click the{" "}
+          <ButtonName icon={Plus}>Create new account</ButtonName> button and
+          select the <em>"Deploy guardian wallet"</em> option.
         </p>
         <p>
-          Make sure the Bread Wallet extension is pinned in your browser, then
-          click the <ButtonName icon={Wallet}>Select Wallet</ButtonName> button,
-          select <em>"Bread Wallet"</em> and accept the connection request in
-          Bread Wallet.
+          Give your guardian wallet a name and click <em>"Deploy"</em>. This
+          generates its signer key and registers the guardian wallet with Miden
+          Guardian.
+        </p>
+        <p>
+          Once it's deployed, click your guardian wallet's name on the accounts
+          page to open its details page.
         </p>
         <TutorialStepAlert
           completed={completed}
-          title="Action required: Connect your private Bread Wallet."
-          titleWhenCompleted="Your private Bread Wallet is connected."
+          title="Action required: Deploy a guardian wallet."
+          titleWhenCompleted="Your guardian wallet has been deployed."
           description={
             <p>
-              Click the <ButtonName icon={Wallet}>Select Wallet</ButtonName>{" "}
-              button in the top-right corner, select <em>"Bread Wallet"</em> and
-              connect a <strong>Private</strong> account to the Playground.
+              Click the <ButtonName icon={Plus}>Create new account</ButtonName>{" "}
+              button, select <em>"Deploy guardian wallet"</em>, then open its
+              details page.
             </p>
           }
         />

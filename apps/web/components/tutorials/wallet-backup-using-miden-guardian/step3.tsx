@@ -2,6 +2,7 @@ import NextStepButton from "@/components/tutorials/next-step-button";
 import { ExternalLink } from "@/components/tutorials/prose";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import MintButton from "@/components/tutorials/wallet-backup-using-miden-guardian/mint-button";
+import SignerKeyAlert from "@/components/tutorials/wallet-backup-using-miden-guardian/signer-key-alert";
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import useNotes from "@/hooks/use-notes";
@@ -39,6 +40,7 @@ const Step3: TutorialStep = {
     const completed = useCompleted();
     return (
       <>
+        <SignerKeyAlert />
         <p>
           Now that your guardian wallet is deployed, let's fund it by requesting
           tokens from the public{" "}

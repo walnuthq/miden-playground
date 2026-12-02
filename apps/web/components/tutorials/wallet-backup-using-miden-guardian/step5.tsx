@@ -1,9 +1,9 @@
-import { useWallet } from "@miden-sdk/miden-wallet-adapter";
 import { EllipsisVertical } from "lucide-react";
 import { useNavigate } from "react-router";
 import NextStepButton from "@/components/tutorials/next-step-button";
 import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
+import SignerKeyAlert from "@/components/tutorials/wallet-backup-using-miden-guardian/signer-key-alert";
 import useAccounts from "@/hooks/use-accounts";
 import useTutorials from "@/hooks/use-tutorials";
 import type { Account } from "@/lib/types/account";
@@ -36,8 +36,8 @@ const Step5Content = ({ account }: { account?: Account }) => (
     </p>
     <p>
       Click the <EllipsisVertical className="size-4 inline" /> icon button in
-      the <em>"Proposals"</em> table and select <em>"Sign proposal"</em>, then
-      approve the <em>"Opaque signature request"</em> prompts in Bread Wallet.
+      the <em>"Proposals"</em> table and select <em>"Sign proposal"</em>: the
+      Playground signs it with your signer key.
     </p>
     <p>
       Once signed, the proposal moves from <strong>Pending</strong> to{" "}
@@ -67,8 +67,7 @@ const Step5Content = ({ account }: { account?: Account }) => (
     </p>
     <p>
       When you click <em>"Next step"</em>, the Playground simulates losing your
-      device: it disconnects Bread Wallet and deletes the guardian wallet from
-      the Playground.
+      device: it deletes the guardian wallet from the Playground.
     </p>
   </>
 );
@@ -81,6 +80,7 @@ const Step5: TutorialStep = {
     const [multisig] = multisigs;
     return (
       <>
+        <SignerKeyAlert />
         <Step5Content account={multisig} />
         <TutorialStepAlert
           completed={completed}
@@ -100,7 +100,6 @@ const Step5: TutorialStep = {
   },
   NextStepButton: () => {
     const navigate = useNavigate();
-    const { disconnect } = useWallet();
     const { multisigs, deleteAccount } = useAccounts();
     const { nextTutorialStep } = useTutorials();
     const completed = useCompleted();
@@ -111,7 +110,6 @@ const Step5: TutorialStep = {
           nextTutorialStep();
           const [multisig] = multisigs;
           if (multisig) {
-            disconnect();
             deleteAccount(multisig.id);
             navigate("/accounts");
           }

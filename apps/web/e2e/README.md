@@ -19,11 +19,9 @@ Playwright tests for the tutorials, the examples, the script editor (`script-*.s
 | `PARA_EMAIL`                          | No       | Para test account for tutorial 4 (default `playground-e2e@test.getpara.com`).                                                                                                                                   |
 | `PLAYWRIGHT_BASE_URL`                 | No       | Deployment to test (default `http://localhost:3000`).                                                                                                                                                           |
 
-**Specs using Bread Wallet are skipped, not failed, when Bread Wallet isn't installed.** A run that reports `skipped` didn't test anything. These specs are tutorials 3, 4, 5, 8, 9 and 11, and the Miden Bank example.
+**Specs using Bread Wallet are skipped, not failed, when Bread Wallet isn't installed.** A run that reports `skipped` didn't test anything. These specs are tutorials 3, 4, 8, 9 and 11, and the Miden Bank example.
 
 Para test accounts only exist in Para's BETA environment (local dev), so tutorial 4 is also skipped against production.
-
-Tutorial 5 is skipped for now (`test.fixme`): Bread Wallet no longer signs a raw word for a dApp (under a domain tag since 1.17.12, refused since 1.18.1), and the Guardian multisig client (0.20.0) still asks for one, so a guardian wallet can't be deployed with Bread (OpenZeppelin/guardian#611). The tutorial is marked `unavailable` in `components/tutorials/meta.ts`, which `tutorial-unavailable.spec.ts` checks; `docs/claude/upgrading-miden.md` says when to bring both back.
 
 ## Running
 

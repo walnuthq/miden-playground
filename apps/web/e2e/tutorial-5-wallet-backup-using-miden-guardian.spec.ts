@@ -1,4 +1,4 @@
-import { expect, test } from "./bread";
+import { expect, test } from "@playwright/test";
 import {
   logBrowserErrors,
   nextStep,
@@ -7,40 +7,20 @@ import {
   tutorialPanel,
 } from "./tutorial";
 
-// Deploys a guardian wallet signed by a new Bread Wallet (see ./bread.ts),
-// funds it through a consume proposal co-signed by Miden Guardian, then
-// restores it from Miden Guardian once the tutorial has deleted it. Every
-// guardian wallet action opens several "Opaque signature request" popups in
-// Bread: bread.approveAll approves them, however many there are.
-// Bread Wallet no longer signs a raw word for a dApp: under a domain tag since
-// 1.17.12 (0xMiden/wallet#2161), refused since 1.18.1 (#2139).
-// @openzeppelin/miden-multisig-client (0.20.0) still asks for one: the deploy
-// fails with "INVALID_PARAMS: This wallet signs only arbitrary signing inputs
-// that carry their preimage", and its dialog stays open
-// (OpenZeppelin/guardian#611). The tutorial is marked `unavailable` meanwhile
-// (components/tutorials/meta.ts, tutorial-unavailable.spec.ts). After a
-// multisig client bump, remove this and run the spec.
-test.fixme(
-  true,
-  "Guardian's multisig client can't sign with Bread Wallet 1.17.12+ (OpenZeppelin/guardian#611)",
-);
+// Deploys a guardian wallet signed by a key the Playground generates, copies
+// that key, funds the wallet through a consume proposal co-signed by Miden
+// Guardian, then restores it from Miden Guardian with the key once the
+// tutorial has deleted it. No wallet extension: the Playground signs.
 
-test("tutorial 5: wallet backup using Miden Guardian", async ({
-  page,
-  bread,
-}) => {
+test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Wallet backup using Miden Guardian");
-  // Read before the tutorial deletes the guardian wallet, to restore it.
-  let address = "";
+  let signerKey = "";
 
-  await test.step("1. connect a private Bread Wallet", async () => {
-    await bread.connect(page);
-    await nextStep(page);
-  });
-
-  await test.step("2. deploy a guardian wallet", async () => {
+  await test.step("1. deploy a guardian wallet", async () => {
     await panel.openLink("accounts page", /\/accounts$/);
     await page.getByRole("button", { name: "Create new account" }).click();
     await page
@@ -48,10 +28,8 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({
       .click();
     const dialog = page.getByRole("dialog", { name: "Deploy Guardian Wallet" });
     await dialog.getByLabel("Name").fill("Guardian Wallet");
-    await bread.approveAll(
-      () => dialog.getByRole("button", { name: "Deploy" }).click(),
-      () => expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT }),
-    );
+    await dialog.getByRole("button", { name: "Deploy" }).click();
+    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
     await page
       .getByRole("row")
       .filter({ hasText: "Guardian Wallet" })
@@ -59,13 +37,15 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({
       .first()
       .click();
     await expect(page).toHaveURL(/\/accounts\/mtst1[0-9a-z]+$/);
-    address =
-      (await page
-        .getByRole("row", { name: /^Address/ })
-        .getByRole("cell")
-        .last()
-        .textContent()) ?? "";
-    expect(address).toMatch(/^mtst1[0-9a-z_]+$/);
+    await nextStep(page);
+  });
+
+  await test.step("2. save the signer key", async () => {
+    await panel.openLink("Guardian", /\?tab=guardian$/);
+    await page.getByRole("button", { name: "Copy signer key" }).click();
+    await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+    signerKey = await page.evaluate(() => navigator.clipboard.readText());
+    expect(signerKey).toMatch(/^[0-9a-f]{66}$/);
     await nextStep(page);
   });
 
@@ -75,22 +55,16 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({
   });
 
   await test.step("4. propose to consume the note", async () => {
-    await bread.approveAll(
-      async () => {
-        await page
-          .getByRole("row")
-          .filter({ hasText: "USDC" })
-          .getByRole("button", { name: "Open menu" })
-          .click();
-        await page
-          .getByRole("menuitem", { name: /^Consume note with / })
-          .click();
-      },
-      () =>
-        expect(panel.nextStepButton).toBeEnabled({
-          timeout: TRANSACTION_TIMEOUT,
-        }),
-    );
+    await page.getByRole("tab", { name: "Information" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: "USDC" })
+      .getByRole("button", { name: "Open menu" })
+      .click();
+    await page.getByRole("menuitem", { name: /^Consume note with / }).click();
+    await expect(panel.nextStepButton).toBeEnabled({
+      timeout: TRANSACTION_TIMEOUT,
+    });
     await nextStep(page);
   });
 
@@ -101,37 +75,25 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({
     const openMenu = () =>
       proposal.getByRole("button", { name: "Open menu" }).click();
     await expect(status).toHaveText(/pending/i);
-    await bread.approveAll(
-      async () => {
-        await openMenu();
-        await page.getByRole("menuitem", { name: "Sign proposal" }).click();
-      },
-      () =>
-        expect(status).toHaveText(/ready/i, { timeout: TRANSACTION_TIMEOUT }),
-    );
-    await bread.approveAll(
-      async () => {
-        await openMenu();
-        await page.getByRole("menuitem", { name: "Execute proposal" }).click();
-      },
-      () =>
-        expect(panel.nextStepButton).toBeEnabled({
-          timeout: TRANSACTION_TIMEOUT,
-        }),
-    );
-    // Moving on disconnects Bread Wallet and deletes the guardian wallet.
+    await openMenu();
+    await page.getByRole("menuitem", { name: "Sign proposal" }).click();
+    await expect(status).toHaveText(/ready/i, { timeout: TRANSACTION_TIMEOUT });
+    await openMenu();
+    await page.getByRole("menuitem", { name: "Execute proposal" }).click();
+    await expect(panel.nextStepButton).toBeEnabled({
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    // Moving on deletes the guardian wallet from the Playground.
     await nextStep(page);
   });
 
   await test.step("6. restore the guardian wallet", async () => {
-    await expect(
-      page.getByRole("button", { name: "Select Wallet" }),
-    ).toBeVisible();
-    await bread.connect(page);
     await panel.openLink("accounts page", /\/accounts$/);
     await expect(
       page.getByRole("row").filter({ hasText: "Guardian Wallet" }),
     ).toHaveCount(0);
+    // The step offers the key back, read from the keystore.
+    await expect(panel.root.getByText(signerKey)).toBeVisible();
     await page.getByRole("button", { name: "Create new account" }).click();
     await page
       .getByRole("menuitem", { name: "Restore guardian wallet" })
@@ -140,14 +102,11 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({
       name: "Restore Guardian Wallet",
     });
     await dialog.getByLabel("Name").fill("Guardian Wallet");
-    await dialog.getByLabel("Address").fill(address);
-    await bread.approveAll(
-      () => dialog.getByRole("button", { name: "Restore" }).click(),
-      () =>
-        expect(panel.nextStepButton).toBeEnabled({
-          timeout: TRANSACTION_TIMEOUT,
-        }),
-    );
+    await dialog.getByLabel("Signer key").fill(signerKey);
+    await dialog.getByRole("button", { name: "Restore" }).click();
+    await expect(panel.nextStepButton).toBeEnabled({
+      timeout: TRANSACTION_TIMEOUT,
+    });
     await nextStep(page);
   });
 
