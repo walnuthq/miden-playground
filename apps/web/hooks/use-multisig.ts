@@ -1,21 +1,13 @@
-import {
-  AccountId as WasmAccountId,
-  Address as WasmAddress,
-} from "@miden-sdk/miden-sdk";
-import {
-  type MessageSignerWalletAdapter,
-  useWallet,
-} from "@miden-sdk/miden-wallet-adapter";
+import { AccountId as WasmAccountId } from "@miden-sdk/miden-sdk";
 import { useMiden, useSyncState } from "@miden-sdk/react";
 import {
   AccountInspector,
-  MidenWalletSigner,
+  EcdsaSigner,
   type Multisig,
   type Proposal,
 } from "@openzeppelin/miden-multisig-client";
 import useGlobalContext from "@/components/global-context/hook";
 import useAccounts from "@/hooks/use-accounts";
-import { useMidenWallet } from "@/hooks/use-miden-wallet";
 import useNetwork from "@/hooks/use-network";
 import { GUARDIAN_ENDPOINT_URL } from "@/lib/constants";
 import createMidenClient from "@/lib/miden-client";
@@ -25,33 +17,39 @@ import {
   multisigScope,
 } from "@/lib/multisig-cache";
 import { initMultisigClient } from "@/lib/multisig-client";
+import {
+  newSigner,
+  readSignerKey,
+  SIGNER_SCHEME,
+  signerFromHex,
+  signerKeyHex,
+} from "@/lib/multisig-signer";
 import type { Account } from "@/lib/types/account";
 import { wasmAccountToAccount } from "@/lib/web-client";
 
+// Guardian wallets signed by a key the Playground holds (lib/multisig-signer.ts):
+// no wallet, no prompt. A guardian wallet from an older state was signed by
+// Bread Wallet, which no longer signs for Guardian: without
+// `signerKeyHeld`, it stays listed without actions.
 const useMultisig = () => {
   const { networkId } = useNetwork();
-  const { wallet } = useWallet();
-  const { session: midenWalletSession, signBytes } = useMidenWallet(
-    (wallet?.adapter as MessageSignerWalletAdapter) ?? null,
-  );
   const { workspaceRun, dispatch } = useGlobalContext();
   const { client } = useMiden();
   const { lastSyncTime } = useSyncState();
-  const { commitment, scheme } = midenWalletSession;
-  const scopeKey = `${workspaceRun}:${networkId}:${commitment}:${scheme}`;
+  const scopeKey = `${workspaceRun}:${networkId}`;
   const createScopedClient = async () => {
     const midenClient = await createMidenClient(networkId);
     const result = await initMultisigClient({
       midenClient,
       networkId,
       guardianEndpoint: GUARDIAN_ENDPOINT_URL,
-      scheme: scheme ?? undefined,
+      scheme: SIGNER_SCHEME,
     });
     return { midenClient, result };
   };
   const { accounts, updateAccount } = useAccounts();
-  // Pauses syncing while `run` talks to Miden Guardian and the wallet, which
-  // can fail or be rejected at any step.
+  // Pauses syncing while `run` talks to Miden Guardian, which can fail at any
+  // step.
   const whileSubmitting = async <T>(run: () => Promise<T>) => {
     dispatch({ type: "SUBMITTING_TRANSACTION" });
     try {
@@ -59,6 +57,31 @@ const useMultisig = () => {
     } finally {
       dispatch({ type: "TRANSACTION_SUBMITTED" });
     }
+  };
+  // The app's account for a guardian wallet whose signer key the keystore
+  // holds.
+  const multisigToAccount = (multisig: Multisig, name: string) => {
+    if (!multisig.account) {
+      throw new Error("Guardian wallet not found on Miden Guardian.");
+    }
+    const config = AccountInspector.fromAccount(multisig.account);
+    return wasmAccountToAccount({
+      wasmAccount: multisig.account,
+      name,
+      components: ["auth-guarded-multisig", "basic-wallet"],
+      multisig: {
+        config: {
+          ...config,
+          vaultBalances: config.vaultBalances.map((vaultBalance) => ({
+            ...vaultBalance,
+            amount: vaultBalance.amount.toString(),
+          })),
+        },
+        proposals: multisig.listProposals(),
+        signerKeyHeld: true,
+      },
+      updatedAt: lastSyncTime,
+    });
   };
   const createMultisig = async ({
     name,
@@ -70,16 +93,13 @@ const useMultisig = () => {
     if (!client) {
       throw new Error("MidenClient not ready");
     }
-    if (!commitment || !scheme) {
-      return;
-    }
     return whileSubmitting(async () => {
       const {
         client: multisigClient,
         guardianCommitment,
         guardianPublicKey,
       } = await multisigScope(scopeKey, createScopedClient);
-      const signer = new MidenWalletSigner({ signBytes }, commitment, scheme);
+      const signer = newSigner();
       const newMultisig = await multisigClient.create(
         {
           threshold,
@@ -93,26 +113,7 @@ const useMultisig = () => {
       await newMultisig.registerOnGuardian();
       cacheMultisig(scopeKey, newMultisig.accountId, newMultisig);
       await newMultisig.syncState();
-      if (!newMultisig.account) {
-        return;
-      }
-      const config = AccountInspector.fromAccount(newMultisig.account);
-      const account = wasmAccountToAccount({
-        wasmAccount: newMultisig.account,
-        name,
-        components: ["auth-guarded-multisig", "basic-wallet"],
-        multisig: {
-          config: {
-            ...config,
-            vaultBalances: config.vaultBalances.map((vaultBalance) => ({
-              ...vaultBalance,
-              amount: vaultBalance.amount.toString(),
-            })),
-          },
-          proposals: newMultisig.listProposals(),
-        },
-        updatedAt: lastSyncTime,
-      });
+      const account = multisigToAccount(newMultisig, name);
       dispatch({
         type: "NEW_ACCOUNT",
         payload: { account },
@@ -124,37 +125,38 @@ const useMultisig = () => {
     if (!client) {
       throw new Error("MidenClient not ready");
     }
-    if (!commitment || !scheme) {
-      return;
-    }
     const cached = cachedMultisig(scopeKey, accountId);
     if (cached) {
       return cached;
     }
     const { multisigClient, signer } = await whileSubmitting(async () => {
+      const secretKey = await readSignerKey(client, accountId);
+      if (!secretKey) {
+        throw new Error(
+          "The Playground doesn't hold this guardian wallet's signer key.",
+        );
+      }
       const { client: multisigClient } = await multisigScope(
         scopeKey,
         createScopedClient,
       );
-      const signer = new MidenWalletSigner({ signBytes }, commitment, scheme);
-      return { multisigClient, signer };
+      return { multisigClient, signer: new EcdsaSigner(secretKey) };
     });
     const loadedMultisig = await multisigClient.load(accountId, signer);
     cacheMultisig(scopeKey, accountId, loadedMultisig);
     return loadedMultisig;
   };
-  const isMultisigSigner = ({ multisig }: Account) => {
-    if (
-      !midenWalletSession.commitment ||
-      !midenWalletSession.scheme ||
-      !multisig
-    ) {
-      return false;
+  // The hex of a guardian wallet's signer key, read from the keystore, or null
+  // when the Playground doesn't hold it. Shown to the user only: never logged,
+  // tracked or put in the app state.
+  const readSignerKeyHex = async (accountId: string) => {
+    if (!client) {
+      return null;
     }
-    return multisig.config.signerCommitments.includes(
-      midenWalletSession.commitment,
-    );
+    const secretKey = await readSignerKey(client, accountId);
+    return secretKey ? signerKeyHex(secretKey) : null;
   };
+  const isMultisigSigner = ({ multisig }: Account) => !!multisig?.signerKeyHeld;
   // const syncMultisig = async (accountId: string) => {
   //   const previousAccount = accounts.find(({ id }) => id === accountId);
   //   const multisig = await loadMultisig(accountId);
@@ -311,55 +313,62 @@ const useMultisig = () => {
       updateAccount(account);
     });
   };
+  // Restores the guardian wallets Miden Guardian backs up for a signer key:
+  // each one not already in the workspace, named `name`, `name 2`…
   const importMultisig = async ({
     name,
-    address,
+    signerKey,
   }: {
     name: string;
-    address: string;
+    signerKey: string;
   }) => {
     if (!client) {
       throw new Error("MidenClient not ready");
     }
-    const accountId = WasmAddress.fromBech32(address).accountId();
-    const multisig = await loadMultisig(accountId.toString());
-    if (!multisig?.account) {
-      throw new Error("Guardian wallet not found on Miden Guardian.");
-    }
+    const signer = signerFromHex(signerKey);
     return whileSubmitting(async () => {
-      await multisig.syncState();
-      const { account: multisigAccount } = multisig;
-      if (!multisigAccount) {
-        throw new Error("Guardian wallet not found on Miden Guardian.");
+      const { client: multisigClient } = await multisigScope(
+        scopeKey,
+        createScopedClient,
+      );
+      const recovered = await multisigClient.recoverByKey(signer);
+      if (recovered.length === 0) {
+        throw new Error("No guardian wallet is backed up for this key.");
       }
-      const config = AccountInspector.fromAccount(multisigAccount);
-      const account = wasmAccountToAccount({
-        wasmAccount: multisigAccount,
-        name,
-        components: ["auth-guarded-multisig", "basic-wallet"],
-        multisig: {
-          config: {
-            ...config,
-            vaultBalances: config.vaultBalances.map((vaultBalance) => ({
-              ...vaultBalance,
-              amount: vaultBalance.amount.toString(),
-            })),
-          },
-          proposals: multisig.listProposals(),
-        },
-        updatedAt: lastSyncTime,
-      });
-      dispatch({
-        type: "IMPORT_ACCOUNT",
-        payload: { account },
-      });
-      return account;
+      const missing = recovered.filter(
+        ({ accountId }) =>
+          !accounts.some(
+            ({ id }) => id.toLowerCase() === accountId.toLowerCase(),
+          ),
+      );
+      if (missing.length === 0) {
+        throw new Error(
+          "This key's guardian wallet is already in the Playground.",
+        );
+      }
+      const restored: Account[] = [];
+      for (const [index, { accountId }] of missing.entries()) {
+        const multisig = await multisigClient.load(accountId, signer);
+        await multisig.syncState();
+        cacheMultisig(scopeKey, multisig.accountId, multisig);
+        const account = multisigToAccount(
+          multisig,
+          index === 0 ? name : `${name} ${index + 1}`,
+        );
+        dispatch({
+          type: "IMPORT_ACCOUNT",
+          payload: { account },
+        });
+        restored.push(account);
+      }
+      return restored;
     });
   };
   return {
     createMultisig,
     loadMultisig,
     isMultisigSigner,
+    readSignerKeyHex,
     // syncMultisig,
     createConsumeNotesProposal,
     createP2idProposal,

@@ -25,7 +25,10 @@ const AccountMultisig = ({ account }: { account: Account }) => {
           </Button>*/}
         </div>
         {account.multisig && (
-          <AccountMultisigInformationTable multisig={account.multisig} />
+          <AccountMultisigInformationTable
+            accountId={account.id}
+            multisig={account.multisig}
+          />
         )}
       </div>
       <div className="flex flex-col gap-2">

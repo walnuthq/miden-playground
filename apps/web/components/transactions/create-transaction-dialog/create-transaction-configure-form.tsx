@@ -219,16 +219,8 @@ const CreateTransactionConfigureForm = ({
                 closeCreateTransactionDialog();
               }
             } else {
-              if (!wallet) {
-                throw new Error("Bread Wallet isn't connected.");
-              }
               if (executingAccount.multisig) {
                 const multisig = await loadMultisig(executingAccount.id);
-                if (!multisig) {
-                  throw new Error(
-                    "Connect the wallet that signs for this multisig.",
-                  );
-                }
                 await createP2idProposal({
                   multisig,
                   recipientId: targetAccountId,
@@ -240,6 +232,9 @@ const CreateTransactionConfigureForm = ({
                 });
                 closeCreateTransactionDialog();
               } else {
+                if (!wallet) {
+                  throw new Error("Bread Wallet isn't connected.");
+                }
                 const transaction = new SendTransaction(
                   executingAccount.address,
                   normalizeAccountId(targetAccountId),
