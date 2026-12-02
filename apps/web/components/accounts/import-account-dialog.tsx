@@ -16,11 +16,9 @@ import { toast } from "sonner";
 import AccountAddress from "@/components/lib/account-address";
 import useAccounts from "@/hooks/use-accounts";
 import useMultisig from "@/hooks/use-multisig";
-
-// import useNetwork from "@/hooks/use-network";
+import type { Account } from "@/lib/types/account";
 
 const ImportAccountDialog = () => {
-  // const { networkId } = useNetwork();
   const {
     importAccountDialogOpen,
     importAccountDialogMultisig,
@@ -45,7 +43,7 @@ const ImportAccountDialog = () => {
           </DialogTitle>
           <DialogDescription>
             {importAccountDialogMultisig
-              ? "Restore a guardian wallet from Miden Guardian by address."
+              ? "Restore a guardian wallet from Miden Guardian with its signer key."
               : "Import account by address."}
           </DialogDescription>
         </DialogHeader>
@@ -56,22 +54,28 @@ const ImportAccountDialog = () => {
             const formData = new FormData(event.currentTarget);
             setLoading(true);
             try {
-              const address = formData.get("address")?.toString() ?? "";
-              const importAccount = importAccountDialogMultisig
-                ? importMultisig
-                : importAccountByAddress;
-              const account = await importAccount({
-                name: formData.get("name")?.toString() ?? "",
-                address,
-              });
-              toast(
-                `${account.name} has been ${importAccountDialogMultisig ? "restored" : "imported"}.`,
-                {
-                  description: (
-                    <AccountAddress account={account} withTooltip={false} />
-                  ),
-                },
-              );
+              const name = formData.get("name")?.toString() ?? "";
+              const restored: Account[] = importAccountDialogMultisig
+                ? await importMultisig({
+                    name,
+                    signerKey: formData.get("signer-key")?.toString() ?? "",
+                  })
+                : [
+                    await importAccountByAddress({
+                      name,
+                      address: formData.get("address")?.toString() ?? "",
+                    }),
+                  ];
+              for (const account of restored) {
+                toast(
+                  `${account.name} has been ${importAccountDialogMultisig ? "restored" : "imported"}.`,
+                  {
+                    description: (
+                      <AccountAddress account={account} withTooltip={false} />
+                    ),
+                  },
+                );
+              }
               closeImportAccountDialog();
             } catch (error) {
               const { message } = error as { message: string };
@@ -92,15 +96,24 @@ const ImportAccountDialog = () => {
               <Label htmlFor="name">Name</Label>
               <Input id="name" name="name" required />
             </div>
-            <div className="grid gap-3 col-span-2">
-              <Label htmlFor="address">Address</Label>
-              <Input
-                id="address"
-                name="address"
-                required
-                //pattern={`^${networkId}`}
-              />
-            </div>
+            {importAccountDialogMultisig ? (
+              <div className="grid gap-3 col-span-2">
+                <Label htmlFor="signer-key">Signer key</Label>
+                <Input
+                  id="signer-key"
+                  name="signer-key"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="font-mono"
+                />
+              </div>
+            ) : (
+              <div className="grid gap-3 col-span-2">
+                <Label htmlFor="address">Address</Label>
+                <Input id="address" name="address" required />
+              </div>
+            )}
           </div>
         </form>
         <DialogFooter>

@@ -2,8 +2,8 @@ import type { Multisig } from "@openzeppelin/miden-multisig-client";
 import type { initMultisigClient } from "@/lib/multisig-client";
 
 // The multisig client and the multisigs loaded with it, shared by every
-// useMultisig() caller. One scope at a time: a workspace, a network and a
-// signer. Entering another scope terminates the previous client, whose store
+// useMultisig() caller. One scope at a time: a workspace and a network.
+// Entering another scope terminates the previous client, whose store
 // was replaced or belongs to another chain.
 export type MultisigClientResult = Awaited<
   ReturnType<typeof initMultisigClient>

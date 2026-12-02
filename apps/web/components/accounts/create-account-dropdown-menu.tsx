@@ -24,7 +24,6 @@ import { deployableAccountComponents } from "@/lib/utils/account-components";
 const CreateAccountDropdownMenu = () => {
   const { networkId } = useNetwork();
   const {
-    connectedWallet,
     openCreateWalletDialog,
     openCreateFaucetDialog,
     openImportAccountDialog,
@@ -70,20 +69,15 @@ const CreateAccountDropdownMenu = () => {
               <Upload />
               Deploy account
             </DropdownMenuItem>
-            {/* Miden Guardian signs for real networks, with a wallet. */}
-            {networkId !== "mmck" && (
+            {/* MockChain has no Miden Guardian, and the endpoint
+                (VITE_GUARDIAN_ENDPOINT_URL) serves Testnet, not Mainnet. */}
+            {networkId !== "mmck" && networkId !== "mm" && (
               <>
-                <DropdownMenuItem
-                  onClick={openDeployMultisigDialog}
-                  disabled={!connectedWallet?.isPrivate}
-                >
+                <DropdownMenuItem onClick={openDeployMultisigDialog}>
                   <ShieldPlus />
                   Deploy guardian wallet
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => openImportAccountDialog(true)}
-                  disabled={!connectedWallet?.isPrivate}
-                >
+                <DropdownMenuItem onClick={() => openImportAccountDialog(true)}>
                   <ShieldCheck />
                   Restore guardian wallet
                 </DropdownMenuItem>

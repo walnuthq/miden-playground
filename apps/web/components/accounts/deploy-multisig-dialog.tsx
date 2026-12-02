@@ -20,11 +20,7 @@ import { formValue } from "@/lib/utils";
 
 const DeployMultisigDialog = () => {
   const { createMultisig } = useMultisig();
-  const {
-    // connectedWallet,
-    deployMultisigDialogOpen,
-    closeDeployMultisigDialog,
-  } = useAccounts();
+  const { deployMultisigDialogOpen, closeDeployMultisigDialog } = useAccounts();
   const [loading, setLoading] = useState(false);
   const onClose = () => {
     closeDeployMultisigDialog();
@@ -40,7 +36,8 @@ const DeployMultisigDialog = () => {
         <DialogHeader>
           <DialogTitle>Deploy Guardian Wallet</DialogTitle>
           <DialogDescription>
-            Deploy a new wallet backed up by Miden Guardian.
+            Deploy a new wallet backed up by Miden Guardian. The Playground
+            generates its signer key and keeps it in this workspace.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -52,7 +49,7 @@ const DeployMultisigDialog = () => {
             try {
               const account = await createMultisig({
                 name: formValue(formData, "name"),
-                threshold: 1, //Number(formData.get("threshold")!.toString()),
+                threshold: 1,
               });
               toast(`${account?.name} has been deployed.`, {
                 description: (
@@ -76,31 +73,6 @@ const DeployMultisigDialog = () => {
               <Label htmlFor="name">Name</Label>
               <Input id="name" name="name" required />
             </div>
-            {/* <div className="grid gap-3 col-span-2">
-              <Label htmlFor="threshold">Signature threshold</Label>
-              <Input
-                id="threshold"
-                name="threshold"
-                required
-                type="number"
-                defaultValue={1}
-                min={1}
-                max={1}
-              />
-            </div>
-            <div className="grid gap-3 col-span-2">
-              <Label htmlFor="signer">Signer 1 - You</Label>
-              <Input
-                id="signer"
-                name="signer"
-                required
-                disabled
-                value={connectedWallet?.name}
-              />
-              <Button type="button" variant="secondary" disabled>
-                Add signer
-              </Button>
-            </div> */}
           </div>
         </form>
         <DialogFooter>

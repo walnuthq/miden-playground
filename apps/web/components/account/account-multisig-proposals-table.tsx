@@ -53,9 +53,6 @@ const ProposalActionsCell = ({
               setLoading(true);
               try {
                 const multisig = await loadMultisig(account.id);
-                if (!multisig) {
-                  return;
-                }
                 await signProposal({ multisig, proposal });
               } catch (error) {
                 console.error(error);
@@ -77,9 +74,6 @@ const ProposalActionsCell = ({
               setLoading(true);
               try {
                 const multisig = await loadMultisig(account.id);
-                if (!multisig) {
-                  return;
-                }
                 await executeProposal({ multisig, proposal });
               } catch (error) {
                 console.error(error);

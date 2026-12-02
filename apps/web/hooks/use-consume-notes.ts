@@ -68,9 +68,6 @@ const useConsumeNotes = () => {
       }
     } else if (account.multisig) {
       const multisig = await loadMultisig(account.id);
-      if (!multisig) {
-        throw new Error("Connect the wallet that signs for this multisig.");
-      }
       await createConsumeNotesProposal({
         multisig,
         noteIds: [inputNote.id],

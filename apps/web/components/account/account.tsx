@@ -58,7 +58,9 @@ const Account = ({
           )
         }
       >
-        <div className="flex items-center justify-between">
+        {/* Wraps on the narrowest phones: a guardian wallet's three tabs and
+            the transaction button don't fit 320 px on one line. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <TabsList>
             <TabsTrigger value="information">Information</TabsTrigger>
             {account.multisig && (
