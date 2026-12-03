@@ -15,23 +15,22 @@ import {
   P2ID_NOTE_CODE,
 } from "@/lib/constants";
 import type { TutorialStep } from "@/lib/types/tutorial";
-import { accountIdFromPrefixSuffix } from "@/lib/utils/account";
+import { noteTargetId } from "@/lib/utils/note-target";
 
 const useCompleted = () => {
   const { networkId } = useNetwork();
   const { connectedWallet } = useAccounts();
   const { inputNotes } = useNotes();
   const note = inputNotes.find(
-    ({ fungibleAssets, senderId, scriptRoot, storage, state, type }) =>
-      fungibleAssets.some(
+    (inputNote) =>
+      inputNote.fungibleAssets.some(
         ({ faucetId }) => faucetId === midenFaucetAccountId(networkId),
       ) &&
-      senderId === midenFaucetFunderAccountId(networkId) &&
-      scriptRoot === P2ID_NOTE_CODE &&
-      accountIdFromPrefixSuffix(storage[1] ?? "", storage[0] ?? "") ===
-        connectedWallet?.id &&
-      state === "consumed-external" &&
-      type === "public",
+      inputNote.senderId === midenFaucetFunderAccountId(networkId) &&
+      inputNote.scriptRoot === P2ID_NOTE_CODE &&
+      noteTargetId(inputNote) === connectedWallet?.id &&
+      inputNote.state === "consumed-external" &&
+      inputNote.type === "public",
   );
   return !!note;
 };

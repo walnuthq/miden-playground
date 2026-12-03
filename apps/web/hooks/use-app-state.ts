@@ -30,16 +30,14 @@ import type { Script } from "@/lib/types/script";
 import type { State, WorkspaceStarter } from "@/lib/types/state";
 import type { Store } from "@/lib/types/store";
 import type { Transaction } from "@/lib/types/transaction";
-import {
-  accountIdFromPrefixSuffix,
-  midenFaucetAccount,
-} from "@/lib/utils/account";
+import { midenFaucetAccount } from "@/lib/utils/account";
 import {
   COUNTER_EXAMPLE_ID,
   counterExampleStarter,
 } from "@/lib/utils/counter-example";
 import { mainnetSandboxStarter } from "@/lib/utils/mainnet-sandbox";
 import { noteConsumed } from "@/lib/utils/note";
+import { noteTargetId } from "@/lib/utils/note-target";
 import { defaultState } from "@/lib/utils/state";
 import { defaultStore, storeName } from "@/lib/utils/store";
 import {
@@ -83,11 +81,7 @@ const syncAccounts = ({
   );
   const accountConsumableP2IDNoteIds = (accountId: string) =>
     consumableP2IDNotes
-      .filter(({ storage }) => {
-        const [suffix = "", prefix = ""] = storage;
-        const targetAccountId = accountIdFromPrefixSuffix(prefix, suffix);
-        return targetAccountId === accountId;
-      })
+      .filter((inputNote) => noteTargetId(inputNote) === accountId)
       .map(({ id }) => id);
   const accounts = wasmAccounts.flatMap((wasmAccount) => {
     const previousAccount = previousAccounts.find(
@@ -211,14 +205,11 @@ const syncInputNotes = ({
     .filter(({ id }) => id !== "");
   // const connectedWalletP2IDNotes =
   //   connectedWallet?.name === "Bread Wallet"
-  //     ? previousInputNotes.filter(({ scriptRoot, storage }) => {
-  //         const [suffix = "", prefix = ""] = storage;
-  //         const targetAccountId = accountIdFromPrefixSuffix(prefix, suffix);
-  //         return (
-  //           scriptRoot === P2ID_NOTE_CODE &&
-  //           targetAccountId === connectedWallet?.id
-  //         );
-  //       })
+  //     ? previousInputNotes.filter(
+  //         (inputNote) =>
+  //           inputNote.scriptRoot === P2ID_NOTE_CODE &&
+  //           noteTargetId(inputNote) === connectedWallet?.id,
+  //       )
   //     : [];
   return [
     ...inputNotes,

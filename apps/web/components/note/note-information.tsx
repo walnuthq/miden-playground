@@ -6,7 +6,7 @@ import NoteStorageTable from "@/components/note/note-storage-table";
 import useScripts from "@/hooks/use-scripts";
 import type { InputNote } from "@/lib/types/note";
 import type { Script } from "@/lib/types/script";
-import { accountIdFromPrefixSuffix } from "@/lib/utils/account";
+import { noteTargetId } from "@/lib/utils/note-target";
 
 const NoteInformation = ({
   inputNote,
@@ -18,6 +18,8 @@ const NoteInformation = ({
   const { scripts } = useScripts();
   const script =
     scripts.find(({ id }) => id === inputNote.scriptId) ?? serverNoteScript;
+  // A P2ID or P2IDE note's target: "" for any other note.
+  const targetId = noteTargetId(inputNote);
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
@@ -61,7 +63,7 @@ const NoteInformation = ({
         )}
       </div>
       {/* TODO: better decoded note storage using inputNote.scriptId */}
-      {script?.id === "p2id" && (
+      {targetId !== "" && (
         <div className="flex flex-col gap-2">
           <h4 className="scroll-m-20 text-xl font-semibold tracking-tight">
             Decoded Note Storage
@@ -70,15 +72,24 @@ const NoteInformation = ({
             storage={[
               {
                 key: "Target Account ID",
-                value: (
-                  <AccountAddress
-                    id={accountIdFromPrefixSuffix(
-                      inputNote.storage[1] ?? "",
-                      inputNote.storage[0] ?? "",
-                    )}
-                  />
-                ),
+                value: <AccountAddress id={targetId} />,
               },
+              ...(inputNote.standard?.reclaimHeight === undefined
+                ? []
+                : [
+                    {
+                      key: "Reclaim Height",
+                      value: inputNote.standard.reclaimHeight,
+                    },
+                  ]),
+              ...(inputNote.standard?.timelockHeight === undefined
+                ? []
+                : [
+                    {
+                      key: "Timelock Height",
+                      value: inputNote.standard.timelockHeight,
+                    },
+                  ]),
             ]}
           />
         </div>

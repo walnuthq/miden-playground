@@ -12,16 +12,18 @@ import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
-import { accountIdFromPrefixSuffix } from "@/lib/utils/account";
+import { noteTargetId } from "@/lib/utils/note-target";
 
 const useCompleted = () => {
   const { walletA, walletB } = useWalletB();
   const { transactions } = useTransactions();
   const transaction = transactions.find(({ accountId, outputNotes }) => {
     const [outputNote] = outputNotes;
-    const [suffix = "", prefix = ""] = outputNote?.storage ?? [];
-    const targetAccountId = accountIdFromPrefixSuffix(prefix, suffix);
-    return accountId === walletA?.id && targetAccountId === walletB?.id;
+    return (
+      accountId === walletA?.id &&
+      !!outputNote &&
+      noteTargetId(outputNote) === walletB?.id
+    );
   });
   return !!transaction;
 };

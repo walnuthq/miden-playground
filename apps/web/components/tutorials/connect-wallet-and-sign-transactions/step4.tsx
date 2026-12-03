@@ -6,7 +6,7 @@ import useAccounts from "@/hooks/use-accounts";
 import useNotes from "@/hooks/use-notes";
 import { P2ID_NOTE_CODE } from "@/lib/constants";
 import type { TutorialStep } from "@/lib/types/tutorial";
-import { accountIdFromPrefixSuffix } from "@/lib/utils/account";
+import { noteTargetId } from "@/lib/utils/note-target";
 
 const useCompleted = () => {
   const { tutorialStartBlockNum } = useGlobalContext();
@@ -21,14 +21,13 @@ const useCompleted = () => {
   // Starting the tutorial resets the client store, which can fetch notes sent
   // in a previous run again: only count notes included since then.
   const note = inputNotes.find(
-    ({ senderId, scriptRoot, storage, state, type, blockNum }) =>
-      senderId === senderAccount?.id &&
-      scriptRoot === P2ID_NOTE_CODE &&
-      accountIdFromPrefixSuffix(storage[1] ?? "", storage[0] ?? "") ===
-        recipientAccount?.id &&
-      state === "committed" &&
-      type === "private" &&
-      blockNum > tutorialStartBlockNum,
+    (inputNote) =>
+      inputNote.senderId === senderAccount?.id &&
+      inputNote.scriptRoot === P2ID_NOTE_CODE &&
+      noteTargetId(inputNote) === recipientAccount?.id &&
+      inputNote.state === "committed" &&
+      inputNote.type === "private" &&
+      inputNote.blockNum > tutorialStartBlockNum,
   );
   return !!note;
 };

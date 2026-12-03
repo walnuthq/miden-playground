@@ -32,7 +32,6 @@ import type {
 import { privateNoteTarget } from "@/lib/utils/private-note-target";
 import {
   outputNoteSummaries,
-  p2idScriptRoot,
   procedureCallScript,
   wasmAccountToAccount,
   wasmTransactionToTransaction,
@@ -287,10 +286,7 @@ const useTransactions = () => {
     transactionResult: WasmTransactionResultType;
     mock: boolean;
   }) => {
-    const target = privateNoteTarget(
-      outputNoteSummaries(transactionResult),
-      p2idScriptRoot(),
-    );
+    const target = privateNoteTarget(outputNoteSummaries(transactionResult));
     if (target.kind === "undeliverable") {
       console.warn(
         `This transaction's private notes aren't sent to their recipient: ${target.reason}.`,
