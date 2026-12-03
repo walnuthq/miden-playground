@@ -15,7 +15,8 @@ const brotliCompress = promisify(brotliCompressCallback);
 // The Miden and Para Vite plugins (@miden-sdk/vite-plugin, paraVitePlugin from
 // @miden-sdk/para-react/vite) are replicated here instead of registered.
 // Nothing blocks the Miden one since 0.19.0 (it peers on Vite 8), but swapping
-// it in for ours is untried; Para's stubs only 12 of the packages below.
+// it in for ours is untried. Para's stubs all but @opentelemetry/context-zone
+// below (added upstream by web-sdk#714).
 // docs/claude/vite-build.md has the details.
 
 const stubPackages = [
@@ -31,15 +32,6 @@ const stubPackages = [
   "@getpara/aa-safe",
   "@getpara/aa-thirdweb",
   "@getpara/aa-zerodev",
-  // Optional connectors of @getpara/web-sdk, @getpara/evm-wallet-connectors
-  // and wagmi, imported behind try/catch.
-  "@farcaster/miniapp-sdk",
-  "@farcaster/miniapp-wagmi-connector",
-  "@base-org/account",
-  "@metamask/connect-evm",
-  "@safe-global/safe-apps-provider",
-  "@safe-global/safe-apps-sdk",
-  "accounts",
   // Loaded behind try/catch by Para's telemetry. It pulls in zone.js, which
   // replaces the global Promise and makes the Miden store's Dexie transactions
   // fail (PrematureCommitError), e.g. when importing a sandbox store.
