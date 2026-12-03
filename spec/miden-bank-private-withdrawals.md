@@ -240,6 +240,12 @@ Spike: half a day, most of it in Bread. PR: a day, including the e2e work.
   transport and consumes it by itself, and a hex id is enough as the target.
 - **Decision 1a:** the `private` bool. `withdraw` takes a `NoteType`, which
   the Invoke form labels.
+  - Revised 2026-12-03 to the protocol's values: the request stores
+    `note-type` (0 private, 1 public), a field type of its own that the form
+    bounds at 1 and labels as the Invoke form labels a `NoteType`
+    (`NoteType (0 PRIVATE, 1 PUBLIC)`). 1a's reason, a value the form can't
+    get wrong, holds without `1 - private` and two opposite encodings of one
+    setting.
 - **Decision 2a, stricter:** `privateNoteTarget` gives a target only when
   every private output note is a P2ID note to the same account. The SDK
   sends all of a transaction's private notes to the one target, so a private

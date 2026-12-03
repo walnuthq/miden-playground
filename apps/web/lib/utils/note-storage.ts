@@ -14,7 +14,7 @@ import { wordFelts } from "./storage-slots.ts";
 // storage: a felt as itself, a word as its four elements in order, an account
 // id as its prefix then its suffix (the record's field order, unlike a
 // procedure call's stack), a `u64` as its low then its high 32 bits, the
-// other integers and a bool as one felt.
+// other integers, a bool and a note type as one felt.
 // `max` bounds a one-felt integer.
 const fieldTypes: Record<
   string,
@@ -29,6 +29,13 @@ const fieldTypes: Record<
   u32: { type: "Felt", label: "u32", max: 2n ** 32n - 1n },
   u8: { type: "Felt", label: "u8", max: 255n },
   bool: { type: "Felt", label: "Bool, 0 or 1", max: 1n },
+  // The protocol's `NoteType`, labelled as the Invoke form labels a
+  // procedure's `NoteType` parameter.
+  "note-type": {
+    type: "Felt",
+    label: "NoteType (0 PRIVATE, 1 PUBLIC)",
+    max: 1n,
+  },
 };
 
 // The form's fields for a note's storage, or nothing when a field's type
