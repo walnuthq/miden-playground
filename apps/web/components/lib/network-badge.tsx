@@ -8,6 +8,7 @@ import useAppState from "@/hooks/use-app-state";
 import useDocumentVisible from "@/hooks/use-document-visible";
 import useExamples, { EXAMPLE_DEPLOY_FAILED_TOAST } from "@/hooks/use-examples";
 import useNetwork from "@/hooks/use-network";
+import useNodeStatus from "@/hooks/use-node-status";
 import { useImportProjectLinkAccounts } from "@/hooks/use-project-link";
 import { deletedRustProjects } from "@/lib/utils/project";
 import { takeWorkspaceReset } from "@/lib/utils/rust-state";
@@ -22,7 +23,8 @@ let callingPopState = false;
 let deployingWorkspaceRun: number | null = null;
 
 // The live network badge: `NetworkBadgeView` (SDK-free, the app shell's too)
-// with the client's sync state, and the app's own sync loop.
+// with the client's sync state and whether its syncs reach the node, and the
+// app's own sync loop.
 const NetworkBadge = () => {
   const { syncHeight, isSyncing } = useSyncState();
   const { networkId } = useNetwork();
@@ -141,11 +143,13 @@ const NetworkBadge = () => {
     }
   }, [exampleId, exampleAccount, switching, workspaceRun, loadExample]);
   useImportProjectLinkAccounts();
+  const nodeStatus = useNodeStatus({ switching });
   return (
     <NetworkBadgeView
       networkId={networkId}
       syncHeight={syncHeight}
       syncing={isSyncing}
+      unreachable={nodeStatus === "unreachable"}
     />
   );
 };
