@@ -69,6 +69,18 @@ export const noteTransportUrls = {
   mmck: undefined,
 } as const;
 
+// The network whose bech32 prefix the React SDK's address helpers use
+// (`normalizeAccountId`). Without it the SDK guesses from the RPC URL's text.
+// Local and MockChain have no value here: a local node reads `mdev` from its
+// URL, and MockChain addresses come from `accountAddress` (`lib/web-client.ts`).
+export const addressNetworks = {
+  mm: "mainnet",
+  mtst: "testnet",
+  mdev: "devnet",
+  mlcl: undefined,
+  mmck: undefined,
+} as const;
+
 // The network Bread Wallet connects to.
 export const walletAdapterNetworks = {
   mm: WalletAdapterNetwork.Mainnet,

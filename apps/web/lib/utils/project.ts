@@ -7,9 +7,9 @@ import { genesisBlockHeader } from "@/lib/utils/store";
 
 // Saved projects live in their own IndexedDB database: a snapshot holds a whole
 // client store (account code, note scripts…), often several MB, which is more
-// than local storage takes. The name must not contain "miden" (in any case):
-// `clearMidenStorage`, which runs before every store import, deletes every
-// database whose name does.
+// than local storage takes. The name must not start with `MidenClientDB_`:
+// `clearMidenStorage`, which runs before every store import, deletes those
+// (any database with "miden" in its name before SDK 0.19.0, hence this name).
 const PROJECTS_DB_NAME = "PlaygroundProjects";
 // Version 2 added the `meta` store (the projects list reads it alone, never
 // the snapshots): the upgrade creates whichever store is missing, on a fresh

@@ -13,11 +13,10 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 const brotliCompress = promisify(brotliCompressCallback);
 
 // The Miden and Para Vite plugins (@miden-sdk/vite-plugin, paraVitePlugin from
-// @miden-sdk/para-react/vite) are replicated here instead of registered: the
-// Miden one peers on Vite <= 6 and externalizes @miden-sdk/react through an
-// esbuild plugin, which Vite 8's optimizer doesn't run, and Para's stubs only
-// 12 of the packages below. docs/claude/vite-build.md says when to switch
-// to them.
+// @miden-sdk/para-react/vite) are replicated here instead of registered.
+// Nothing blocks the Miden one since 0.19.0 (it peers on Vite 8), but swapping
+// it in for ours is untried; Para's stubs only 12 of the packages below.
+// docs/claude/vite-build.md has the details.
 
 const stubPackages = [
   "@getpara/solana-wallet-connectors",
