@@ -5,6 +5,7 @@ import AccountStorageDeltaTable from "@/components/lib/account-storage-delta-tab
 import FungibleAssetsTable, {
   type FaucetLabel,
 } from "@/components/lib/fungible-assets-table";
+import TransactionCycles from "@/components/lib/transaction-cycles";
 import { EMPTY_WORD } from "@/lib/constants";
 import type { Account } from "@/lib/types/account";
 import { getItem, getMapItem } from "@/lib/utils/account";
@@ -15,8 +16,9 @@ export type TransactionBaseline = Pick<
 >;
 
 // What an executed transaction changes: the notes it consumes and creates,
-// and its account's storage, vault, fees and nonce. `baseline` is the
-// account's state before it, which the changes are shown against.
+// and its account's storage, vault, fees and nonce, then the cycles it took.
+// `baseline` is the account's state before it, which the changes are shown
+// against.
 const TransactionEffects = ({
   executedTransaction,
   baseline,
@@ -220,6 +222,12 @@ const TransactionEffects = ({
         New nonce:{" "}
         {finalNonce === undefined ? accountNonce : Number(finalNonce)}.
       </strong>
+      {/* `accountLabel` names the simulated account, whose No Auth stands in
+          for the authentication of the account the script is written for. */}
+      <TransactionCycles
+        executedTransaction={executedTransaction}
+        noAuth={accountLabel !== undefined}
+      />
     </div>
   );
 };
