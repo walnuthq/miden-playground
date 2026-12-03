@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useState } from "react";
 import type { NetworkId } from "@/lib/types/network";
 import storage from "@/lib/utils/storage";
+import { workspaceReplaced } from "@/lib/workspace-claim";
 
 const initialNetworkId = storage.get<NetworkId>("networkId") ?? "mtst";
 
@@ -17,6 +18,11 @@ export const NetworkContext = createContext<{
 export const NetworkProvider = ({ children }: { children: ReactNode }) => {
   const [networkId, setNetworkId] = useState<NetworkId>(initialNetworkId);
   const switchNetwork = (newNetworkId: NetworkId) => {
+    // Another tab took the workspace, and its network is the stored one: a
+    // switch still running here (it waited on the API) must not change it.
+    if (workspaceReplaced()) {
+      return;
+    }
     setNetworkId(newNetworkId);
     storage.set("networkId", newNetworkId);
   };

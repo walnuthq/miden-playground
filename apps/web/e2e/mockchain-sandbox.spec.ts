@@ -555,11 +555,11 @@ test("MockChain sandbox: the Simulate tab runs on simulated and sandbox accounts
   });
 });
 
-// Another tab's Simulate tab, on another network, has its own store too.
-test("MockChain sandbox: another tab simulates next to it", async ({
-  page,
-  context,
-}) => {
+// The Simulate tab's client outlives a switch to the sandbox, on its own
+// store. (Two tabs can't be on two networks: a switch stops the other tabs,
+// `multi-tab-workspace.spec.ts`. Two tabs simulating on one workspace are
+// `script-simulate.spec.ts`'s.)
+test("MockChain sandbox: a tab that simulated starts one", async ({ page }) => {
   logBrowserErrors(page);
   await createCounterScript(page);
   await page.getByRole("button", { name: "Compile" }).click();
@@ -572,29 +572,12 @@ test("MockChain sandbox: another tab simulates next to it", async ({
     timeout: MOCK_TIMEOUT,
   });
 
-  const sandbox = await context.newPage();
-  logBrowserErrors(sandbox);
-  await newMockChainSandbox(sandbox);
-  await createWallet(sandbox, "Wallet A");
-
-  await test.step("the first tab still simulates", async () => {
-    await simulateIncrement(page);
-  });
-
-  await test.step("the sandbox still syncs", async () => {
-    // No reload: the two tabs write the same persisted app state, and the
-    // last writer wins.
-    await expectSandboxTransacts(sandbox, "Wallet B");
-  });
-
-  await test.step("a sandbox started in the tab that simulated leaves its simulations running", async () => {
-    await sandbox.close();
+  await test.step("the sandbox leaves its simulations running", async () => {
     // Without a reload: the simulation's client is still alive.
     await switcher(page).click();
     await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
     await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-    // A new chain: until it replaces the one the other tab saved, the badge
-    // shows that one's height.
+    // A new chain.
     await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#0$/, {
       timeout: TRANSACTION_TIMEOUT,
     });

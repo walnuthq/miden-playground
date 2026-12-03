@@ -50,6 +50,7 @@ import {
   wasmAccountToAccount,
   wasmInputNoteRecordToInputNote,
 } from "@/lib/web-client";
+import { claimWorkspace } from "@/lib/workspace-claim";
 
 const syncAccounts = ({
   previousAccounts,
@@ -386,7 +387,12 @@ const useAppState = () => {
   };
   // Queues the next state, imported by `popState`. The active tutorial of the
   // next state has no progress entry: its progress is the state itself.
+  // It claims the workspace for this tab: the other tabs stop
+  // (`lib/workspace-claim.ts`). A tab another one replaced queues nothing.
   const pushState = (nextState: State) => {
+    if (!claimWorkspace()) {
+      return;
+    }
     const withProgress = (state: State) => ({
       ...state,
       tutorialProgress: Object.fromEntries(

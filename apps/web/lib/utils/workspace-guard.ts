@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { workspaceReplaced } from "@/lib/workspace-claim";
 
 // The workspace as last rendered, written by GlobalContextProvider, which stays
 // mounted through a network switch. Nothing cancels work started in a workspace
@@ -10,9 +11,10 @@ export const setLiveWorkspace = (workspaceRun: number, switching: boolean) => {
   live.switching = switching;
 };
 
-// Whether the workspace of `workspaceRun` was left, or is being replaced.
+// Whether the workspace of `workspaceRun` was left, or is being replaced, by
+// this tab or by another one (`lib/workspace-claim.ts`).
 export const workspaceLeft = (workspaceRun: number) =>
-  live.switching || live.workspaceRun !== workspaceRun;
+  live.switching || live.workspaceRun !== workspaceRun || workspaceReplaced();
 
 // Bread Wallet funding a Mainnet account with real USDCX. Leaving the workspace
 // meanwhile loses the account with its store, and what was sent to it, so a

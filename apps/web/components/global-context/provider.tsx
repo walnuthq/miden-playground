@@ -18,6 +18,7 @@ import {
   stateSerializer,
 } from "@/lib/utils/state";
 import { setLiveWorkspace } from "@/lib/utils/workspace-guard";
+import { workspaceReplaced } from "@/lib/workspace-claim";
 
 // An action bound to the workspace run it was dispatched from.
 type RunAction = Action & { workspaceRun?: number };
@@ -52,9 +53,11 @@ const usePersistedReducer = () => {
     const previous = persisted.current;
     // A workspace switch always writes the state it switched to, whose
     // fields can be the very ones already in memory (a reset workspace).
-    // Nothing is written while a reset workspace waits for its sandbox.
+    // Nothing is written while a reset workspace waits for its sandbox, nor
+    // once another tab took the workspace: the stored state is that tab's.
     if (
       previous !== state &&
+      !workspaceReplaced() &&
       !resettingWorkspace(state.workspaceRun) &&
       (previous.workspaceRun !== state.workspaceRun ||
         PERSISTED_KEYS.some((key) => previous[key] !== state[key]))
