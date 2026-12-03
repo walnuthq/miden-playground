@@ -16,7 +16,11 @@ const MOCK_STORE_NAME = "mock_simulation_db";
 const deleteMockStore = () =>
   new Promise<void>((resolve) => {
     const request = indexedDB.deleteDatabase(MOCK_STORE_NAME);
-    // Blocked by another tab's mock client: its accounts stay, harmlessly.
+    // Another tab's live mock client on this store closes its connection
+    // (Dexie, on `versionchange`), so the delete goes through under it: that
+    // tab's simulated accounts are gone, and its next run fails ("account
+    // data wasn't found") until it reloads. Several tabs simulating at once
+    // aren't supported; a store per tab would be the fix.
     request.onsuccess = request.onerror = request.onblocked = () => resolve();
   });
 

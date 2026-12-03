@@ -583,7 +583,9 @@ test("MockChain sandbox: another tab simulates next to it", async ({
     await switcher(page).click();
     await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
     await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-    await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
+    // A new chain: until it replaces the one the other tab saved, the badge
+    // shows that one's height.
+    await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#0$/, {
       timeout: TRANSACTION_TIMEOUT,
     });
     await expectSandboxTransacts(page, "Wallet C");
