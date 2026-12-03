@@ -25,10 +25,12 @@ Still open after E:
 - `clientGetLatestBlockNum` and `clientGetNotesById` (`lib/web-client.ts`) still build an `RpcClient` for `localhost` on `mmck`. Nothing calls them there today (tutorial 3's mint button does, and tutorials don't run on `mmck`).
 - A sandbox faucet's asset in a note and `clientGetAccounts` were listed below as ways to ask the chain for an account it doesn't hold. Neither was reproduced or ruled out; a crash restarts the client with a toast.
 - A network account, a private send through the note transport and a foreign call from the account page were never tried on `mmck`. Network Account is hidden in the deploy dialog on the assumption that nothing consumes its notes there.
-- A sandbox no tab has open while a tab on another network simulates: its store is emptied under the saved chain (in the guide).
+- ~~A sandbox no tab has open while a tab on another network simulates: its store is emptied under the saved chain (in the guide).~~ Gone with the line below.
 - The built app was tested on port 3100, where the API's CORS refuses it: the counter deploy and the Simulate tests ran against the dev build and production only.
 - The upstream gaps below aren't filed. Whether 0.18 changes any of them isn't checked.
 - F (tutorials 1 and 2 on `mmck`).
+
+Later: the Simulate tab's mock client got a store of its own, one per page (`mock_simulation_db_<uuid>`, the `storeName` SDK 0.18.1 added; `spec/sdk-features/n1-simulation-store.md`, branch `feat/simulation-store`). D's limits are lifted: the simulated account is offered on `mmck`, and the shared Web Lock (`simulationStoreLock`) and its three refusals are gone. The sandbox's own lock between tabs stays.
 
 ## Verdict
 

@@ -1,47 +1,63 @@
 import { MockWasmWebClient } from "@miden-sdk/miden-sdk";
-import { simulationStoreLock, tabRunsMockChain } from "@/lib/mock-chain";
+import {
+  deleteAbandonedSimulationStores,
+  holdSimulationStore,
+  newSimulationStoreName,
+} from "@/lib/simulation/simulation-stores";
 
 // The client simulations of account components run on: a mock chain in the
-// browser, with its own IndexedDB store (`mock_client_db`, the name the SDK
-// gives every mock client), apart from the networks' stores. A simulated
+// browser, with an IndexedDB store of its own, apart from the networks'
+// stores and from the MockChain sandbox's (`mock_client_db`). A simulated
 // account is rebuilt on every compile and storage edit, and the SDK can't
 // delete an account: on the app's client they would pile up in the user's
-// store and saved projects. This store is emptied on each page load instead.
-// It needs no network: the mock chain doesn't depend on the sandbox's.
+// store and saved projects. This store lives as long as the page instead. It
+// needs no network: the mock chain doesn't depend on the sandbox's, which
+// runs next to it on its own store.
 //
-// On the MockChain sandbox that store is the sandbox's own, and the SDK takes
-// no other name: this client is never created there, nor while another tab
-// runs the sandbox (`simulationStoreLock`, lib/mock-chain.ts).
+// One store per page load (`mock_simulation_db_<uuid>`,
+// lib/simulation/simulation-stores.ts): a second tab's client would delete a
+// shared one under this tab's. The stores of closed pages are deleted when a
+// page creates its client.
+const storeName = newSimulationStoreName();
 
-const MOCK_STORE_NAME = "mock_client_db";
-
-const deleteMockStore = () =>
+const deleteStore = (name: string) =>
   new Promise<void>((resolve) => {
-    const request = indexedDB.deleteDatabase(MOCK_STORE_NAME);
-    // Blocked by another tab's mock client: its accounts stay, harmlessly.
+    const request = indexedDB.deleteDatabase(name);
+    // Blocked only by a connection of this page's discarded client, which
+    // closes it: the delete then goes through.
     request.onsuccess = request.onerror = request.onblocked = () => resolve();
   });
 
-export const ON_MOCK_CHAIN =
-  "A simulated account can't be used on the MockChain sandbox: it would run on a second mock chain, whose store is the sandbox's own.";
+const listStores = async () =>
+  typeof indexedDB.databases === "function"
+    ? (await indexedDB.databases()).flatMap(({ name }) => name ?? [])
+    : [];
 
-export const MOCK_CHAIN_IN_ANOTHER_TAB =
-  "A simulated account can't be used while the MockChain sandbox is open in another tab: both use the same store. Close that tab, or start another sandbox there.";
+// Holds this page's store, then deletes the abandoned ones in the background.
+// Without Web Locks (an old browser) nothing is held, and nothing deleted:
+// another page's store can't be told from an abandoned one.
+let held: Promise<unknown> | undefined;
 
-const TAKEN_BY_MOCK_CHAIN =
-  "The simulation was stopped: a MockChain sandbox started, and it uses the same store.";
+const holdStore = () => {
+  const locks = globalThis.navigator?.locks;
+  held ??= locks
+    ? holdSimulationStore(locks, storeName).then(() => {
+        deleteAbandonedSimulationStores({
+          locks,
+          own: storeName,
+          listStores,
+          deleteStore,
+        }).catch((error) =>
+          console.error("ERROR: deleteAbandonedSimulationStores", error),
+        );
+      })
+    : Promise.resolve();
+  return held;
+};
 
 let clientPromise: Promise<MockWasmWebClient> | undefined;
 
-// What frees each client's hold on the store.
-const storeHolds = new WeakMap<MockWasmWebClient, () => void>();
-
-// Fails the run in flight, if there is one (`withSimulationClient`).
-let failRun: ((message: string) => void) | undefined;
-
 const stop = (client: MockWasmWebClient) => {
-  storeHolds.get(client)?.();
-  storeHolds.delete(client);
   try {
     client.terminate();
   } catch {
@@ -49,35 +65,18 @@ const stop = (client: MockWasmWebClient) => {
   }
 };
 
-const createSimulationClient = () => {
-  const created: Promise<MockWasmWebClient> = (async () => {
-    if (tabRunsMockChain()) {
-      throw new Error(ON_MOCK_CHAIN);
-    }
-    const release = await simulationStoreLock(() => {
-      // A MockChain sandbox took the store, in this tab or another.
-      if (clientPromise === created) {
-        clientPromise = undefined;
-      }
-      if (failRun) {
-        failRun(TAKEN_BY_MOCK_CHAIN);
-      }
-      created.then(stop, () => undefined);
-    });
-    if (!release) {
-      throw new Error(MOCK_CHAIN_IN_ANOTHER_TAB);
-    }
-    try {
-      await deleteMockStore();
-      const client = await MockWasmWebClient.createClient();
-      storeHolds.set(client, release);
-      return client;
-    } catch (error) {
-      release();
-      throw error;
-    }
-  })();
-  return created;
+// A client created after one was discarded (a crash, a timeout, too many
+// stagings) starts from an empty store again.
+const createSimulationClient = async () => {
+  await holdStore();
+  await deleteStore(storeName);
+  return MockWasmWebClient.createClient(
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    storeName,
+  );
 };
 
 // Created on first use: most visits never simulate.
@@ -139,7 +138,6 @@ export const withSimulationClient = async <T>(
       discardClient(client);
       reject(new SimulationClientReset(message));
     };
-    failRun = fail;
     onError = () => fail(CRASHED);
     worker?.addEventListener("error", onError);
     timer = setTimeout(() => fail(timedOut(timeoutMs)), timeoutMs);
@@ -162,7 +160,6 @@ export const withSimulationClient = async <T>(
       failure,
     ]);
   } finally {
-    failRun = undefined;
     clearTimeout(timer);
     if (onError) {
       worker?.removeEventListener("error", onError);

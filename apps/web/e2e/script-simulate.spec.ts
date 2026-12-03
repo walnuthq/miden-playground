@@ -204,7 +204,19 @@ const clientStores = (page: Page) =>
     (await indexedDB.databases())
       .map(({ name }) => name ?? "")
       .filter((name) => name.includes("MidenClientDB") || name.includes("mock"))
+      // The simulation's store is named per page: `mock_simulation_db_<uuid>`.
+      .map((name) =>
+        name.replace(/^mock_simulation_db_.+$/, "mock_simulation_db_*"),
+      )
       .sort(),
+  );
+
+// The simulation stores in the browser: one per page that simulated.
+const simulationStores = (page: Page) =>
+  page.evaluate(async () =>
+    (await indexedDB.databases())
+      .map(({ name }) => name ?? "")
+      .filter((name) => name.startsWith("mock_simulation_db")),
   );
 
 // How many records the network store's account tables hold.
@@ -347,7 +359,7 @@ test("script: simulate an account component", async ({ page }) => {
   await test.step("simulated accounts stay out of the network's store", async () => {
     expect(await clientStores(page)).toEqual([
       "MidenClientDB_mtst",
-      "mock_client_db",
+      "mock_simulation_db_*",
     ]);
     // No account was added to the sandbox's store: it never had one.
     expect(await networkStoreAccounts(page)).toBe(0);
@@ -484,6 +496,50 @@ test("script: simulate an account component", async ({ page }) => {
       .fill("9");
     await invoke(page, "get_count").click();
     await expect(procedureResult(page, "get_count")).toHaveText("9");
+  });
+});
+
+// Each page simulates on a store of its own (lib/simulation/simulation-stores.ts):
+// a shared one would be deleted under the first tab's client when the second
+// tab creates its own, and the first tab's runs would fail until a reload.
+test("script: two tabs simulate at once", async ({ page, context }) => {
+  logBrowserErrors(page);
+  const increment = async (tab: Page) => {
+    await invoke(tab, "increment_count").click();
+    const dialog = tab
+      .getByRole("dialog")
+      .filter({ hasText: "Simulation of increment_count" });
+    // From the empty map, every time: nothing carries over.
+    await expect(dialog.getByText("Returned: 1")).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).first().click();
+  };
+  await createCounterScript(page);
+  await page.getByRole("button", { name: "Compile" }).click();
+  await expect(page.getByText(COMPILED).last()).toBeVisible({
+    timeout: TRANSACTION_TIMEOUT,
+  });
+  await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+  await increment(page);
+
+  const second = await context.newPage();
+  logBrowserErrors(second);
+  await second.goto(page.url());
+  await editorConsole(second).getByRole("tab", { name: "Simulate" }).click();
+  await increment(second);
+
+  await test.step("the first tab still simulates, on its own store", async () => {
+    await increment(page);
+    await increment(second);
+    expect(await simulationStores(page)).toHaveLength(2);
+  });
+
+  await test.step("a closed tab's store goes when another page simulates", async () => {
+    await second.close();
+    await page.reload();
+    await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+    await increment(page);
+    // The reloaded page's old store and the closed tab's.
+    await expect.poll(() => simulationStores(page)).toHaveLength(1);
   });
 });
 
@@ -1272,7 +1328,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     // The simulated account isn't in the network's store.
     expect(await clientStores(page)).toEqual([
       "MidenClientDB_mtst",
-      "mock_client_db",
+      "mock_simulation_db_*",
     ]);
     expect(await networkStoreAccounts(page)).toBe(storeBefore);
     // The same note with the simulated asset, which it doesn't take either.
