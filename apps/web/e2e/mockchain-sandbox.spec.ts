@@ -470,6 +470,9 @@ const mockStores = (page: Page) =>
     (await indexedDB.databases())
       .map(({ name }) => name ?? "")
       .filter((name) => name.includes("mock"))
+      .map((name) =>
+        name.replace(/^mock_simulation_db_.+$/, "mock_simulation_db_*"),
+      )
       .sort(),
   );
 
@@ -533,7 +536,7 @@ test("MockChain sandbox: the Simulate tab runs on simulated and sandbox accounts
   await test.step("each client has its store", async () => {
     expect(await mockStores(page)).toEqual([
       "mock_client_db",
-      "mock_simulation_db",
+      "mock_simulation_db_*",
     ]);
   });
 

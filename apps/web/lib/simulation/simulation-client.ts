@@ -1,28 +1,59 @@
 import { MockWasmWebClient } from "@miden-sdk/miden-sdk";
+import {
+  deleteAbandonedSimulationStores,
+  holdSimulationStore,
+  newSimulationStoreName,
+} from "@/lib/simulation/simulation-stores";
 
 // The client simulations of account components run on: a mock chain in the
-// browser, with an IndexedDB store of its own (`mock_simulation_db`), apart
-// from the networks' stores and from the MockChain sandbox's
-// (`mock_client_db`). A simulated account is rebuilt on every compile and
-// storage edit, and the SDK can't delete an account: on the app's client they
-// would pile up in the user's store and saved projects. This store is emptied
-// on each page load instead. It needs no network: the mock chain doesn't
-// depend on the sandbox's, which runs next to it on its own store.
+// browser, with an IndexedDB store of its own, apart from the networks'
+// stores and from the MockChain sandbox's (`mock_client_db`). A simulated
+// account is rebuilt on every compile and storage edit, and the SDK can't
+// delete an account: on the app's client they would pile up in the user's
+// store and saved projects. This store lives as long as the page instead. It
+// needs no network: the mock chain doesn't depend on the sandbox's, which
+// runs next to it on its own store.
 //
-// Not `MidenClientDB_…`: `clearMidenStorage()` deletes those on every
-// workspace switch, under a live client.
-const MOCK_STORE_NAME = "mock_simulation_db";
+// One store per page load (`mock_simulation_db_<uuid>`,
+// lib/simulation/simulation-stores.ts): a second tab's client would delete a
+// shared one under this tab's. The stores of closed pages are deleted when a
+// page creates its client.
+const storeName = newSimulationStoreName();
 
-const deleteMockStore = () =>
+const deleteStore = (name: string) =>
   new Promise<void>((resolve) => {
-    const request = indexedDB.deleteDatabase(MOCK_STORE_NAME);
-    // Another tab's live mock client on this store closes its connection
-    // (Dexie, on `versionchange`), so the delete goes through under it: that
-    // tab's simulated accounts are gone, and its next run fails ("account
-    // data wasn't found") until it reloads. Several tabs simulating at once
-    // aren't supported; a store per tab would be the fix.
+    const request = indexedDB.deleteDatabase(name);
+    // Blocked only by a connection of this page's discarded client, which
+    // closes it: the delete then goes through.
     request.onsuccess = request.onerror = request.onblocked = () => resolve();
   });
+
+const listStores = async () =>
+  typeof indexedDB.databases === "function"
+    ? (await indexedDB.databases()).flatMap(({ name }) => name ?? [])
+    : [];
+
+// Holds this page's store, then deletes the abandoned ones in the background.
+// Without Web Locks (an old browser) nothing is held, and nothing deleted:
+// another page's store can't be told from an abandoned one.
+let held: Promise<unknown> | undefined;
+
+const holdStore = () => {
+  const locks = globalThis.navigator?.locks;
+  held ??= locks
+    ? holdSimulationStore(locks, storeName).then(() => {
+        deleteAbandonedSimulationStores({
+          locks,
+          own: storeName,
+          listStores,
+          deleteStore,
+        }).catch((error) =>
+          console.error("ERROR: deleteAbandonedSimulationStores", error),
+        );
+      })
+    : Promise.resolve();
+  return held;
+};
 
 let clientPromise: Promise<MockWasmWebClient> | undefined;
 
@@ -34,14 +65,17 @@ const stop = (client: MockWasmWebClient) => {
   }
 };
 
+// A client created after one was discarded (a crash, a timeout, too many
+// stagings) starts from an empty store again.
 const createSimulationClient = async () => {
-  await deleteMockStore();
+  await holdStore();
+  await deleteStore(storeName);
   return MockWasmWebClient.createClient(
     undefined,
     undefined,
     undefined,
     undefined,
-    MOCK_STORE_NAME,
+    storeName,
   );
 };
 

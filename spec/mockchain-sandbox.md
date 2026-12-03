@@ -30,7 +30,7 @@ Still open after E:
 - The upstream gaps below aren't filed. Whether 0.18 changes any of them isn't checked.
 - F (tutorials 1 and 2 on `mmck`).
 
-Later: the Simulate tab's mock client got a store of its own (`mock_simulation_db`, the `storeName` SDK 0.18.1 added; `spec/sdk-features/n1-simulation-store.md`, branch `feat/simulation-store`). D's limits are lifted: the simulated account is offered on `mmck`, and the shared Web Lock (`simulationStoreLock`) and its three refusals are gone. The sandbox's own lock between tabs stays.
+Later: the Simulate tab's mock client got a store of its own, one per page (`mock_simulation_db_<uuid>`, the `storeName` SDK 0.18.1 added; `spec/sdk-features/n1-simulation-store.md`, branch `feat/simulation-store`). D's limits are lifted: the simulated account is offered on `mmck`, and the shared Web Lock (`simulationStoreLock`) and its three refusals are gone. The sandbox's own lock between tabs stays.
 
 ## Verdict
 
