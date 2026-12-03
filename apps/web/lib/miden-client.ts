@@ -16,6 +16,15 @@ import {
 import { MOCK_RPC_URL, mockAwareCreateClient } from "@/lib/mock-chain";
 import type { NetworkId } from "@/lib/types/network";
 
+// Dev server only: "auto" picks the classic worker on Safari/WebKit, and in dev
+// the node polyfills plugin prepends `import` statements to every module, that
+// worker included, so it fails to run ("the worker script failed to run") and
+// the client never starts. The build bundles the worker without them, and
+// "auto" works there. `workerMode` is missing from the SDK's types.
+if (import.meta.env.DEV) {
+  (WasmWebClient as unknown as { workerMode: string }).workerMode = "module";
+}
+
 // The React SDK's MidenProvider takes no client: it builds its own with this
 // static. Replaced so that the MockChain's sentinel URL gets a mock client
 // (`lib/mock-chain.ts`); every other URL goes to the SDK's.
@@ -65,6 +74,18 @@ export const noteTransportUrls = {
   mm: MAINNET_NOTE_TRANSPORT_URL,
   mtst: TESTNET_NOTE_TRANSPORT_URL,
   mdev: DEVNET_NOTE_TRANSPORT_URL,
+  mlcl: undefined,
+  mmck: undefined,
+} as const;
+
+// The network whose bech32 prefix the React SDK's address helpers use
+// (`normalizeAccountId`). Without it the SDK guesses from the RPC URL's text.
+// Local and MockChain have no value here: a local node reads `mdev` from its
+// URL, and MockChain addresses come from `accountAddress` (`lib/web-client.ts`).
+export const addressNetworks = {
+  mm: "mainnet",
+  mtst: "testnet",
+  mdev: "devnet",
   mlcl: undefined,
   mmck: undefined,
 } as const;

@@ -19,15 +19,27 @@ allowBuilds:
 # root.
 # "@miden-sdk/miden-sdk": "link:../web-sdk/crates/web-client"
 # "@miden-sdk/react": "link:../web-sdk/packages/react-sdk"
-# @miden-sdk/vite-plugin is installed in apps/web only for the vite-wasm-setup
-# skill it ships (not registered in vite.config.ts) and peers on Vite <= 6.
-peerDependencyRules:
-  allowedVersions:
-    "@miden-sdk/vite-plugin>vite": "8"
+# Released 2026-12-03, taken under a day old on purpose. Remove these entries
+# once they age out (2026-12-04 05:00 UTC).
+minimumReleaseAgeExclude:
+  - "@miden-sdk/miden-sdk@0.19.0"
+  - "@miden-sdk/react@0.19.0"
+  - "@miden-sdk/miden-wallet-adapter@0.19.0"
+  - "@miden-sdk/para@0.19.0"
+  - "@miden-sdk/para-react@0.19.0"
+  - "@miden-sdk/vite-plugin@0.19.0"
+  - "@miden-sdk/miden-wallet-adapter-base@0.19.0"
+  - "@miden-sdk/miden-wallet-adapter-miden@0.19.0"
+  - "@miden-sdk/miden-wallet-adapter-react@0.19.0"
+  - "@miden-sdk/miden-wallet-adapter-reactui@0.19.0"
+  - "@miden-sdk/node-darwin-arm64@0.19.0"
+  - "@miden-sdk/node-darwin-x64@0.19.0"
+  - "@miden-sdk/node-linux-x64-gnu@0.19.0"
+  - "@miden-sdk/node-linux-x64-musl@0.19.0"
 
 overrides:
-  "@miden-sdk/miden-sdk": "0.18.2"
-  "@miden-sdk/react": "0.18.2"
+  "@miden-sdk/miden-sdk": "0.19.0"
+  "@miden-sdk/react": "0.19.0"
   # Security fixes for transitive dependencies (Dependabot alerts). Remove each
   # once the packages that pull it in (Para, monaco-editor, the node polyfills)
   # ship the patched version.

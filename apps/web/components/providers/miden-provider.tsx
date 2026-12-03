@@ -20,7 +20,12 @@ import GlobalContext from "@/components/global-context";
 import AppShell from "@/components/lib/app-shell";
 import Logo from "@/components/lib/logo";
 import useNetwork from "@/hooks/use-network";
-import { networks, noteTransportUrls, provers } from "@/lib/miden-client";
+import {
+  addressNetworks,
+  networks,
+  noteTransportUrls,
+  provers,
+} from "@/lib/miden-client";
 import {
   deleteMockChain,
   MOCK_CHAIN_BUSY_MESSAGE,
@@ -130,6 +135,7 @@ const MidenProvider = ({ children }: { children: ReactNode }) => {
   const config = useMemo(
     () => ({
       rpcUrl: networks[networkId],
+      network: addressNetworks[networkId],
       noteTransportUrl: noteTransportUrls[networkId],
       autoSyncInterval: 5000,
       prover: provers[networkId],

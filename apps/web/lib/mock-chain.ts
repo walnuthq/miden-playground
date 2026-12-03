@@ -20,8 +20,9 @@ export type MockChainStorage = {
   clear: () => Promise<unknown>;
 };
 
-// No "miden" in the name: `clearMidenStorage()`, which runs before every
-// store import, deletes every database whose name contains it.
+// Not a client store, so never named `MidenClientDB_…`: `clearMidenStorage()`,
+// which runs before every store import, deletes those (any database with
+// "miden" in its name before SDK 0.19.0, hence this one's name).
 const DB_NAME = "PlaygroundMockChain";
 const STORE = "chain";
 const KEY = "current";
