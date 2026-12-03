@@ -8,6 +8,7 @@ import useConsumeNotes from "@/hooks/use-consume-notes";
 import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { InputNote } from "@/lib/types/note";
+import { executionError } from "@/lib/utils/execution-error";
 
 const ConsumeNoteButton = ({
   inputNote,
@@ -43,7 +44,7 @@ const ConsumeNoteButton = ({
         } catch (error) {
           console.error(error);
           toast.error("Transaction failed.", {
-            description: error instanceof Error ? error.message : String(error),
+            description: executionError(error).message,
           });
           setLoading(false);
         }

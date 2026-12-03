@@ -17,6 +17,7 @@ import useNoteScript from "@/hooks/use-note-script";
 import type { DataTableFeatures } from "@/lib/table";
 import { type InputNote, noteStates } from "@/lib/types/note";
 import { formatId } from "@/lib/utils";
+import { executionError } from "@/lib/utils/execution-error";
 import { noteConsumed } from "@/lib/utils/note";
 import { accountAddress } from "@/lib/web-client";
 
@@ -75,8 +76,7 @@ const InputNoteActionsCell = ({ inputNote }: { inputNote: InputNote }) => {
                 } catch (error) {
                   console.error(error);
                   toast.error("Transaction failed.", {
-                    description:
-                      error instanceof Error ? error.message : String(error),
+                    description: executionError(error).message,
                   });
                 }
               }}

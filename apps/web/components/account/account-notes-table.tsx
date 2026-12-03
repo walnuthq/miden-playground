@@ -28,6 +28,7 @@ import useScripts from "@/hooks/use-scripts";
 import type { Account } from "@/lib/types/account";
 import type { InputNote } from "@/lib/types/note";
 import { formatAmount } from "@/lib/utils/asset";
+import { executionError } from "@/lib/utils/execution-error";
 import { accountAddress } from "@/lib/web-client";
 
 const NoteActionsCell = ({
@@ -58,8 +59,7 @@ const NoteActionsCell = ({
             } catch (error) {
               console.error(error);
               toast.error("Transaction failed.", {
-                description:
-                  error instanceof Error ? error.message : String(error),
+                description: executionError(error).message,
               });
             } finally {
               setLoading(false);
