@@ -16,6 +16,15 @@ import {
 import { MOCK_RPC_URL, mockAwareCreateClient } from "@/lib/mock-chain";
 import type { NetworkId } from "@/lib/types/network";
 
+// Dev server only: "auto" picks the classic worker on Safari/WebKit, and in dev
+// the node polyfills plugin prepends `import` statements to every module, that
+// worker included, so it fails to run ("the worker script failed to run") and
+// the client never starts. The build bundles the worker without them, and
+// "auto" works there. `workerMode` is missing from the SDK's types.
+if (import.meta.env.DEV) {
+  (WasmWebClient as unknown as { workerMode: string }).workerMode = "module";
+}
+
 // The React SDK's MidenProvider takes no client: it builds its own with this
 // static. Replaced so that the MockChain's sentinel URL gets a mock client
 // (`lib/mock-chain.ts`); every other URL goes to the SDK's.
