@@ -39,8 +39,11 @@ import {
   deleteOutdatedMidenStores,
   storeName,
 } from "@/lib/utils/store";
+import { claimWorkspace, useWorkspaceReplaced } from "@/lib/workspace-claim";
 
 const resetLocalData = async () => {
+  // The other tabs stop: their stores and their state are about to go.
+  claimWorkspace();
   await deleteMidenStores();
   // The MockChain's store went with the others: its chain goes too.
   await deleteMockChain().catch((error) =>
@@ -80,6 +83,29 @@ const MockChainBusy = ({ error }: { error: Error }) => (
     </EmptyHeader>
     <EmptyContent>
       <Button onClick={() => window.location.reload()}>Retry</Button>
+    </EmptyContent>
+  </Empty>
+);
+
+// Another tab switched workspaces (`lib/workspace-claim.ts`). The stored
+// state, network and client stores are that workspace's now, so this tab
+// stops: it stands in for the SDK's provider, which ends its syncs. No reset:
+// the data is the other tab's.
+const WorkspaceReplaced = () => (
+  <Empty className="h-screen">
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <Logo className="size-8" />
+      </EmptyMedia>
+      <EmptyTitle>This workspace was replaced in another tab</EmptyTitle>
+      <EmptyDescription className="max-w-md text-pretty">
+        Another tab opened a sandbox, a project, an example or a tutorial. The
+        playground keeps one workspace per browser, so this tab stopped. Reload
+        it to continue with the one that's open now.
+      </EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+      <Button onClick={() => window.location.reload()}>Reload</Button>
     </EmptyContent>
   </Empty>
 );
@@ -124,6 +150,7 @@ const InitializationError = ({ error }: { error: Error }) => {
 const MidenProvider = ({ children }: { children: ReactNode }) => {
   const { networkId } = useNetwork();
   const { globalDispatch: dispatch } = useContext(GlobalContext);
+  const workspaceReplaced = useWorkspaceReplaced();
   const [storeChecked, setStoreChecked] = useState(false);
   // Memoized: the SDK's provider re-initializes the client whenever the
   // config object changes, and this component re-renders on every app state
@@ -187,6 +214,9 @@ const MidenProvider = ({ children }: { children: ReactNode }) => {
       .finally(() => setStoreChecked(true));
     // `dispatch` is stable: this runs once.
   }, [dispatch]);
+  if (workspaceReplaced) {
+    return <WorkspaceReplaced />;
+  }
   if (!storeChecked) {
     return <AppShell />;
   }
