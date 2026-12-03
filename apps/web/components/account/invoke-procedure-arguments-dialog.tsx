@@ -22,8 +22,8 @@ import useScripts from "@/hooks/use-scripts";
 import useTransactions from "@/hooks/use-transactions";
 import { midenExplorerUrl } from "@/lib/constants";
 import type { MidenInput, ProcedureExport, Script } from "@/lib/types/script";
+import { executionError } from "@/lib/utils/execution-error";
 import {
-  cleanExecutionError,
   encodeProcedureArguments,
   type ProcedureArguments,
   procedureArgumentsReady,
@@ -127,9 +127,7 @@ const InvokeProcedureDialogContent = ({
       if (!mounted.current) {
         return;
       }
-      const message = cleanExecutionError(
-        error instanceof Error ? error.message : String(error),
-      );
+      const { message } = executionError(error);
       if (hasArguments) {
         toast.error("Transaction failed.", { description: message });
       } else {

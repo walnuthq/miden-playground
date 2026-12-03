@@ -44,8 +44,8 @@ import {
 } from "@/lib/simulation/simulation-state";
 import type { Account } from "@/lib/types/account";
 import type { ProcedureExport, Script } from "@/lib/types/script";
+import { executionError } from "@/lib/utils/execution-error";
 import {
-  cleanExecutionError,
   encodeProcedureArguments,
   type ProcedureArguments,
   procedureParams,
@@ -266,9 +266,7 @@ const useSimulation = (script: Script) => {
         thrown = true;
         result = {
           ok: false,
-          error: cleanExecutionError(
-            error instanceof Error ? error.message : String(error),
-          ),
+          error: executionError(error).message,
         };
       }
       trackEvent("simulate", {

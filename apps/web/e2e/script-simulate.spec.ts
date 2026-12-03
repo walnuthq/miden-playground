@@ -13,8 +13,8 @@ const SLOT = "counter_account::count_map";
 const SLOT_DESCRIPTION = "The count, under the key [1, 0, 0, 0].";
 
 // What the log says of a procedure that spends more than the vault holds:
-// the kernel's bare error code, explained (`targetErrorHint`,
-// lib/simulation/run.ts).
+// the kernel's error code, explained (`targetErrorHint`,
+// lib/simulation/error-hints.ts).
 const VAULT_SHORT = /The account's vault holds less of the asset/;
 
 // The Count Reader's slot, which `copy_count` sets to the counter's count.
