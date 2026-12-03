@@ -20,16 +20,15 @@ import {
   type WebClient as WebClientType,
 } from "@miden-sdk/miden-sdk";
 import { simulationBlockedReason } from "@/lib/simulation/blocked";
+import { targetErrorText } from "@/lib/simulation/error-hints";
 import { recordStaging } from "@/lib/simulation/simulation-client";
 import type { Account } from "@/lib/types/account";
 import type { NoteType } from "@/lib/types/note";
 import type { MidenInput, ProcedureExport, Script } from "@/lib/types/script";
 import type { StorageSlot } from "@/lib/types/storage-slot";
 import { fromBase64 } from "@/lib/utils";
-import {
-  cleanExecutionError,
-  procedureResult,
-} from "@/lib/utils/procedure-inputs";
+import { executionError } from "@/lib/utils/execution-error";
+import { procedureResult } from "@/lib/utils/procedure-inputs";
 import { type StorageChanges, wordFelts } from "@/lib/utils/storage-slots";
 import {
   clientCreateNoteFromScript,
@@ -278,9 +277,6 @@ export const stageForeignAccount = async ({
   return account;
 };
 
-const errorMessage = (error: unknown) =>
-  cleanExecutionError(error instanceof Error ? error.message : String(error));
-
 // The value a procedure leaves on the stack, run as a program: its changes
 // are discarded.
 const procedureValue = async ({
@@ -392,44 +388,10 @@ const wordArgument = (text: string) =>
     ? undefined
     : new WasmWord(new BigUint64Array(wordFelts(text)));
 
-// The executor asks the keystore for a signature it doesn't have.
-// (The hints below explain the kernel's bare error codes, for every run: a
-// procedure's, a note's, a transaction script's.)
-const AUTH_REQUEST_EVENT = "miden::protocol::auth::request";
-
-// The kernel's check, at the end of a transaction, that no asset appeared or
-// vanished (`ERR_EPILOGUE_TOTAL_NUMBER_OF_ASSETS_MUST_STAY_THE_SAME`,
-// miden-protocol 0.17.1 `asm/kernels/transaction-core/src/epilogue.masm`). The
-// executor reports the code only: the first felt of the Blake3 hash of the
-// message "total number of assets in the account and all involved notes must
-// stay the same" (`error_code_from_msg`, miden-core), so it changes if the
-// message does.
-const ASSETS_NOT_CONSERVED_CODE = "4544980346559459778";
-
-// The kernel's check that a vault holds what is removed from it
-// (`ERR_VAULT_FUNGIBLE_ASSET_AMOUNT_LESS_THAN_AMOUNT_TO_WITHDRAW`, same file's
-// kernel): "failed to remove the fungible asset from the vault since the
-// amount of the asset in the vault is less than the amount to remove".
-const VAULT_SHORT_CODE = "644413868907058392";
-
-const targetErrorHint = (message: string) => {
-  if (message.includes(AUTH_REQUEST_EVENT)) {
-    return "This account's key isn't in the Playground, so its transactions can't be simulated: pick a No Auth account or a wallet created here.";
-  }
-  if (message.includes(`error code: ${ASSETS_NOT_CONSERVED_CODE}`)) {
-    return "The assets of the account and the notes must add up to the same total before and after the transaction. A note's asset isn't received on its own: the script has to move each one to the account (the wallet's receive_asset) or to an output note. Run the note without an asset if its script doesn't take one.";
-  }
-  if (message.includes(`error code: ${VAULT_SHORT_CODE}`)) {
-    return "The account's vault holds less of the asset than the transaction removes from it. On the simulated account, add the asset to its vault, or raise its amount.";
-  }
-  return undefined;
-};
-
-const targetErrorMessage = (error: unknown) => {
-  const message = errorMessage(error);
-  const hint = targetErrorHint(message);
-  return hint ? `${message}\n${hint}` : message;
-};
+// The error a failed run logs, with a hint for the failures it can explain
+// (`error-hints.ts`).
+const targetErrorMessage = (error: unknown) =>
+  targetErrorText(executionError(error));
 
 // Runs a note script as if the account consumed a note made from it: the
 // note, never submitted, is an unauthenticated input of a transaction that is
@@ -519,7 +481,10 @@ export const runOnSandboxAccount = async ({
   try {
     return { result: await run(client), account };
   } catch (error) {
-    return { result: { ok: false, error: errorMessage(error) }, account };
+    return {
+      result: { ok: false, error: executionError(error).message },
+      account,
+    };
   }
 };
 

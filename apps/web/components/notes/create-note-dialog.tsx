@@ -40,6 +40,7 @@ import useScripts from "@/hooks/use-scripts";
 import { defaultScriptIds } from "@/lib/types/default-scripts";
 import { type NoteType, noteTypes } from "@/lib/types/note";
 import { formatAmount, parseAmount } from "@/lib/utils/asset";
+import { executionError } from "@/lib/utils/execution-error";
 import {
   createNoteStorageParams,
   emptyNoteStorage,
@@ -48,7 +49,6 @@ import {
   noteStorageInputReady,
   typedToRawNoteStorage,
 } from "@/lib/utils/note-storage";
-import { cleanExecutionError } from "@/lib/utils/procedure-inputs";
 import { accountIdParts } from "@/lib/web-client";
 
 // The amount in base units, or nothing when it isn't a positive amount.
@@ -182,9 +182,7 @@ const CreateNoteDialog = () => {
       if (open.current) {
         setPreviewFailure({
           inputs: ranWith,
-          error: cleanExecutionError(
-            error instanceof Error ? error.message : String(error),
-          ),
+          error: executionError(error).message,
         });
       }
     } finally {

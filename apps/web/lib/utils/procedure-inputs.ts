@@ -693,15 +693,3 @@ export const procedureResult = (
   { signature, untyped }: Pick<ProcedureExport, "signature" | "untyped">,
   stack: bigint[],
 ) => (untyped ? untypedResult(stack) : decodeProcedureResult(signature, stack));
-
-// An execution error as the SDK reports it, without miette's hint and its
-// debug formatting: the diagnostic's message alone.
-export const cleanExecutionError = (error: string) =>
-  error
-    .split("\n")
-    .filter((line) => !line.startsWith("NOTE: If you're looking for the fancy"))
-    .map((line) =>
-      line.replace(/^Diagnostic \{ message: "(.*)", labels: .*$/, "$1"),
-    )
-    .join("\n")
-    .trim();

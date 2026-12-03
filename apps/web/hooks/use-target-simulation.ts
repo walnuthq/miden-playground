@@ -41,7 +41,7 @@ import {
 } from "@/lib/simulation/simulation-state";
 import type { Account } from "@/lib/types/account";
 import type { Script } from "@/lib/types/script";
-import { cleanExecutionError } from "@/lib/utils/procedure-inputs";
+import { executionError } from "@/lib/utils/execution-error";
 import { effectiveStorageChanges } from "@/lib/utils/storage-slots";
 import { accountIdParts } from "@/lib/web-client";
 
@@ -103,9 +103,6 @@ const resolvingAccountIdParts =
 
 const SIMULATED_ONLY =
   "Simulated assets exist only on the simulated account: pick it as the target, or a sandbox faucet.";
-
-const errorMessage = (error: unknown) =>
-  cleanExecutionError(error instanceof Error ? error.message : String(error));
 
 // Simulates a note or transaction script against an account. A sandbox
 // account runs on the app's client: the transaction is executed only, which
@@ -276,7 +273,7 @@ const useTargetSimulation = (script: Script) => {
       // A crash or a timeout of the mock client, which was reset.
       onThrow();
       return {
-        result: { ok: false, error: errorMessage(error) },
+        result: { ok: false, error: executionError(error).message },
         account,
         stagedIds,
       };
