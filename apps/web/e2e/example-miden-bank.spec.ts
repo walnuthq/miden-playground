@@ -161,14 +161,14 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
       await pickAccount(dialog, "Bank Account");
       await selectOption(page, "Script", "withdraw-request-note");
       // The note's storage, typed by the example's schema: the asset's
-      // faucet, the amount in base units, and whether the bank pays in a
-      // private note.
+      // faucet, the amount in base units, and the type of the note the bank
+      // pays in.
       await dialog.getByRole("button", { name: "Select account" }).click();
       await page.getByRole("menuitemradio", { name: "USDCx Faucet" }).click();
       await dialog.getByLabel("Amount").fill(String(amount * 1_000_000));
       await dialog
-        .getByLabel("Bool, 0 or 1")
-        .fill(payment === "public" ? "0" : "1");
+        .getByLabel("NoteType (0 PRIVATE, 1 PUBLIC)")
+        .fill(payment === "public" ? "1" : "0");
       const request = await bread.approve(
         () =>
           dialog.getByRole("button", { name: "Create", exact: true }).click(),

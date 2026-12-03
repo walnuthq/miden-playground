@@ -1,6 +1,6 @@
 # A withdraw request note: the bank that consumes it pays the asset its
-# storage names back to the note's sender, the depositor, in a P2ID note,
-# public or private as its storage asks. It calls the bank's `withdraw`, so
+# storage names back to the note's sender, the depositor, in a P2ID note of
+# the type its storage names. It calls the bank's `withdraw`, so
 # it depends on the bank-account script, and it can only be consumed by an
 # account built with that component.
 
@@ -14,16 +14,16 @@ const ERR_WRONG_NUMBER_OF_STORAGE_ITEMS = "a withdraw request expects exactly 4 
 # =================================================================================================
 
 # The note's storage, written when the note is created: the asset's faucet id,
-# its prefix then its suffix, the amount, then whether the bank pays in a
-# private note (1) or a public one (0). The script copies it to memory from
-# STORAGE_PTR on.
+# its prefix then its suffix, the amount, then the type of the note the bank
+# pays in, the protocol's: private (0) or public (1). The script copies it to
+# memory from STORAGE_PTR on.
 const NUM_STORAGE_ITEMS = 4
 
 const STORAGE_PTR = 0
 const FAUCET_ID_PREFIX_PTR = STORAGE_PTR
 const FAUCET_ID_SUFFIX_PTR = STORAGE_PTR + 1
 const AMOUNT_PTR = STORAGE_PTR + 2
-const PRIVATE_PTR = STORAGE_PTR + 3
+const NOTE_TYPE_PTR = STORAGE_PTR + 3
 
 # SCRIPT
 # =================================================================================================
@@ -44,10 +44,8 @@ pub proc main()
     eq.NUM_STORAGE_ITEMS assert.err=ERR_WRONG_NUMBER_OF_STORAGE_ITEMS
     # => []
 
-    # `private` is 1 for a private note, but the note types are the other way
-    # round (private 0, public 1), so the note type is 1 - private. Any other
-    # `private` gives a note type the bank's `withdraw` refuses.
-    push.1 mem_load.PRIVATE_PTR sub
+    # the bank's `withdraw` refuses a note type other than private or public
+    mem_load.NOTE_TYPE_PTR
     # => [note_type]
 
     mem_load.AMOUNT_PTR mem_load.FAUCET_ID_PREFIX_PTR mem_load.FAUCET_ID_SUFFIX_PTR

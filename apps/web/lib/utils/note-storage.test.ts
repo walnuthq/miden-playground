@@ -84,14 +84,15 @@ describe("noteStorageFelts", () => {
 });
 
 describe("noteStorageArgumentError", () => {
-  const [u8, bool] =
+  const [u8, bool, noteType] =
     noteStorageParams([
       { name: "small", type: "u8" },
       { name: "flag", type: "bool" },
+      { name: "note-type", type: "note-type" },
     ]) ?? [];
 
   test("bounds the one-felt integers", () => {
-    assert.ok(u8 && bool);
+    assert.ok(u8 && bool && noteType);
     assert.equal(
       noteStorageArgumentError(u8, { small: { type: "Felt", value: "255" } }),
       undefined,
@@ -102,6 +103,12 @@ describe("noteStorageArgumentError", () => {
     );
     assert.equal(
       noteStorageArgumentError(bool, { flag: { type: "Felt", value: "2" } }),
+      "At most 1.",
+    );
+    assert.equal(
+      noteStorageArgumentError(noteType, {
+        "note-type": { type: "Felt", value: "2" },
+      }),
       "At most 1.",
     );
   });
