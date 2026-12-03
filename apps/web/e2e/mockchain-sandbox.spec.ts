@@ -419,9 +419,64 @@ const openScript = async (page: Page, name: string) => {
   await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
 };
 
-// A simulated account runs on a mock client of its own, whose store has the
-// name of the sandbox's: on the MockChain the Simulate tab never creates it.
-test("MockChain sandbox: the Simulate tab runs on the sandbox's accounts only", async ({
+// The badge's block height.
+const badgeHeight = async (page: Page) =>
+  Number((await networkBadge(page).innerText()).match(/#(\d+)/)?.[1]);
+
+// Once the sandbox's badge shows one: after a load it reads no height yet.
+const settledBadgeHeight = async (page: Page) => {
+  await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
+    timeout: MOCK_TIMEOUT,
+  });
+  return badgeHeight(page);
+};
+
+// A new wallet is committed in a block, and the sandbox syncs it: the badge
+// moves, and its nonce is 1.
+const expectSandboxTransacts = async (page: Page, wallet: string) => {
+  const before = await settledBadgeHeight(page);
+  await createWallet(page, wallet);
+  await expect
+    .poll(() => badgeHeight(page), { timeout: MOCK_TIMEOUT })
+    .toBeGreaterThan(before);
+  await page.getByRole("cell", { name: wallet, exact: true }).click();
+  await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/, {
+    timeout: MOCK_TIMEOUT,
+  });
+};
+
+const pickTarget = async (page: Page, name: string) => {
+  await targetDropdown(page).click();
+  await page.getByRole("menuitemradio", { name, exact: true }).click();
+  await expect(targetDropdown(page)).toHaveText(name);
+};
+
+// Simulates `increment_count` on the simulated account, from an empty map.
+const simulateIncrement = async (page: Page) => {
+  await simulateInvoke(page, "increment_count").click();
+  const dialog = page
+    .getByRole("dialog")
+    .filter({ hasText: "Simulation of increment_count" });
+  await expect(dialog.getByText("Returned: 1")).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
+  await expect(dialog.getByText("New nonce: 1.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).first().click();
+};
+
+// The IndexedDB databases of the mock clients.
+const mockStores = (page: Page) =>
+  page.evaluate(async () =>
+    (await indexedDB.databases())
+      .map(({ name }) => name ?? "")
+      .filter((name) => name.includes("mock"))
+      .sort(),
+  );
+
+// The Simulate tab's mock client has a store of its own
+// (`mock_simulation_db`): it runs next to the sandbox's client, on a chain of
+// its own, and leaves the sandbox's store alone.
+test("MockChain sandbox: the Simulate tab runs on simulated and sandbox accounts", async ({
   page,
 }) => {
   logBrowserErrors(page);
@@ -434,26 +489,39 @@ test("MockChain sandbox: the Simulate tab runs on the sandbox's accounts only", 
   await deploy.getByRole("button", { name: "Deploy" }).click();
   await expect(deploy).toBeHidden({ timeout: MOCK_TIMEOUT });
 
-  await test.step("an account component isn't simulated: it's deployed", async () => {
+  await test.step("an account component's procedures run on the simulated account", async () => {
     await openScript(page, "counter-account");
-    await expect(
-      editorConsole(page).getByText(
-        /^Account components aren't simulated on the MockChain sandbox/,
-      ),
-    ).toBeVisible();
-    await expect(simulateInvoke(page, "get_count")).toHaveCount(0);
+    await simulateInvoke(page, "get_count").click();
+    await expect(simulatedCount(page)).toHaveText("0", {
+      timeout: MOCK_TIMEOUT,
+    });
+    await simulateIncrement(page);
   });
 
-  await test.step("a note runs on a sandbox account, with no simulated account offered", async () => {
+  await test.step("a note runs on the simulated account and on a sandbox account", async () => {
     await openScript(page, "increment-note");
     await targetDropdown(page).click();
-    const options = page.getByRole("menuitemradio");
-    await expect(options).toHaveText(["Mock Counter"]);
-    await options.first().click();
-    await editorConsole(page)
-      .getByRole("button", { name: "Simulate", exact: true })
-      .click();
-    const dialog = page
+    await expect(page.getByRole("menuitemradio")).toHaveText([
+      "Simulated account",
+      "Mock Counter",
+    ]);
+    await page.keyboard.press("Escape");
+    await pickTarget(page, "Simulated account");
+    const run = editorConsole(page).getByRole("button", {
+      name: "Simulate",
+      exact: true,
+    });
+    await run.click();
+    let dialog = page
+      .getByRole("dialog")
+      .filter({ hasText: "Simulation of increment-note" });
+    await expect(dialog.getByText("on a throwaway account")).toBeVisible({
+      timeout: MOCK_TIMEOUT,
+    });
+    await dialog.getByRole("button", { name: "Close" }).first().click();
+    await pickTarget(page, "Mock Counter");
+    await run.click();
+    dialog = page
       .getByRole("dialog")
       .filter({ hasText: "Simulation of increment-note" });
     await expect(dialog.getByText("count_map")).toBeVisible({
@@ -462,21 +530,27 @@ test("MockChain sandbox: the Simulate tab runs on the sandbox's accounts only", 
     await dialog.getByRole("button", { name: "Close" }).first().click();
   });
 
+  await test.step("each client has its store", async () => {
+    expect(await mockStores(page)).toEqual([
+      "mock_client_db",
+      "mock_simulation_db",
+    ]);
+  });
+
   await test.step("the sandbox still transacts, and nothing was executed for real", async () => {
     await page.goto("/accounts");
-    await createWallet(page, "Wallet A");
+    await expectSandboxTransacts(page, "Wallet A");
     await openAccount(page, "Mock Counter");
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
   });
 });
 
-// The Simulate tab's mock client, on another network, uses the same store.
-test("MockChain sandbox: another tab's simulations leave its store alone", async ({
+// Another tab's Simulate tab, on another network, has its own store too.
+test("MockChain sandbox: another tab simulates next to it", async ({
   page,
   context,
 }) => {
   logBrowserErrors(page);
-  // A Testnet tab that simulated: its mock client has the store.
   await createCounterScript(page);
   await page.getByRole("button", { name: "Compile" }).click();
   await expect(page.getByText(COMPILED).last()).toBeVisible({
@@ -484,57 +558,42 @@ test("MockChain sandbox: another tab's simulations leave its store alone", async
   });
   await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
   await simulateInvoke(page, "get_count").click();
-  await expect(simulatedCount(page)).toHaveText("0");
+  await expect(simulatedCount(page)).toHaveText("0", {
+    timeout: MOCK_TIMEOUT,
+  });
 
-  // The sandbox takes it, in a second tab.
   const sandbox = await context.newPage();
   logBrowserErrors(sandbox);
   await newMockChainSandbox(sandbox);
   await createWallet(sandbox, "Wallet A");
 
-  await test.step("the first tab can't simulate meanwhile", async () => {
-    await simulateInvoke(page, "get_count").click();
-    // A failed run shows the log.
-    await expect(
-      editorConsole(page).getByText(
-        /while the MockChain sandbox is open in another tab/,
-      ),
-    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+  await test.step("the first tab still simulates", async () => {
+    await simulateIncrement(page);
   });
 
-  await test.step("the sandbox is untouched", async () => {
-    // Its next account is committed in a block and synced: the store is
-    // still its chain's. No reload: the two tabs write the same persisted
-    // app state, and the last writer wins.
-    await createWallet(sandbox, "Wallet B");
-    await sandbox.getByRole("cell", { name: "Wallet B", exact: true }).click();
-    await expect(nonceRow(sandbox)).toHaveText(/^Nonce\s*1$/, {
-      timeout: MOCK_TIMEOUT,
-    });
+  await test.step("the sandbox still syncs", async () => {
+    // No reload: the two tabs write the same persisted app state, and the
+    // last writer wins.
+    await expectSandboxTransacts(sandbox, "Wallet B");
   });
 
-  await test.step("once the sandbox's tab is closed, simulations run again", async () => {
+  await test.step("a sandbox started in the tab that simulated leaves its simulations running", async () => {
     await sandbox.close();
-    await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
-    await simulateInvoke(page, "get_count").click();
-    await expect(simulatedCount(page)).toHaveText("0", {
-      timeout: MOCK_TIMEOUT,
-    });
-  });
-
-  await test.step("a sandbox started in the tab that simulated takes the store from its own mock client", async () => {
     // Without a reload: the simulation's client is still alive.
     await switcher(page).click();
     await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
     await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-    // The page navigates before the network switches.
-    await expect(switcher(page)).toContainText("MockChain sandbox", {
-      timeout: MOCK_TIMEOUT,
+    await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
+      timeout: TRANSACTION_TIMEOUT,
     });
-    await createWallet(page, "Wallet C");
-    await page.reload();
-    await expect(page.getByRole("row", { name: /Wallet C/ })).toBeVisible({
-      timeout: MOCK_TIMEOUT,
-    });
+    await expectSandboxTransacts(page, "Wallet C");
+    // The sandbox's own counter package, still without a reload.
+    await page.getByRole("link", { name: "Scripts" }).first().click();
+    await page.getByRole("link", { name: "counter-account" }).first().click();
+    await expect(page).toHaveURL(/\/scripts\//);
+    await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+    await simulateIncrement(page);
+    await page.goto("/accounts");
+    await expectSandboxTransacts(page, "Wallet D");
   });
 });

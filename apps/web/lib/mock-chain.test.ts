@@ -15,7 +15,6 @@ import {
   proveMockBlock,
   replaceMockChain,
   STARTUP_CRASH_MS,
-  simulationStoreLock,
   tabRunsMockChain,
 } from "./mock-chain.ts";
 
@@ -231,29 +230,8 @@ describe("asMockClient", () => {
 });
 
 // On the real Web Locks, which node has: each test frees what it holds.
-describe("the store's lock", () => {
+describe("the sandbox's lock", () => {
   const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
-
-  test("simulations share the store, and a sandbox takes it from them", async () => {
-    const lost: string[] = [];
-    const first = await simulationStoreLock(() => lost.push("first"));
-    const second = await simulationStoreLock(() => lost.push("second"));
-    assert.ok(first && second);
-    const sandbox = await mockChainTabLock();
-    assert.ok(sandbox);
-    await settled();
-    assert.deepEqual(lost.sort(), ["first", "second"]);
-    // While the sandbox runs, no simulation gets the store.
-    assert.equal(await simulationStoreLock(() => {}), null);
-    sandbox();
-    await settled();
-    const after = await simulationStoreLock(() => lost.push("after"));
-    assert.ok(after);
-    after();
-    await settled();
-    // A release isn't a loss.
-    assert.equal(lost.length, 2);
-  });
 
   test("a sandbox isn't taken from another sandbox", async () => {
     const sandbox = await mockChainTabLock();

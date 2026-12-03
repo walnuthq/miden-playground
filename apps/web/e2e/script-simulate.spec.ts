@@ -347,7 +347,7 @@ test("script: simulate an account component", async ({ page }) => {
   await test.step("simulated accounts stay out of the network's store", async () => {
     expect(await clientStores(page)).toEqual([
       "MidenClientDB_mtst",
-      "mock_client_db",
+      "mock_simulation_db",
     ]);
     // No account was added to the sandbox's store: it never had one.
     expect(await networkStoreAccounts(page)).toBe(0);
@@ -1272,7 +1272,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     // The simulated account isn't in the network's store.
     expect(await clientStores(page)).toEqual([
       "MidenClientDB_mtst",
-      "mock_client_db",
+      "mock_simulation_db",
     ]);
     expect(await networkStoreAccounts(page)).toBe(storeBefore);
     // The same note with the simulated asset, which it doesn't take either.
