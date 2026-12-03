@@ -57,6 +57,9 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     await expect(dialog.getByText("Storage changes:")).toBeVisible({
       timeout: TRANSACTION_TIMEOUT,
     });
+    const cycles = dialog.getByText(/VM cycles in total/);
+    await cycles.scrollIntoViewIfNeeded();
+    await expectWithinWidth(cycles);
     const submit = dialog.getByRole("button", { name: "Submit" });
     await submit.scrollIntoViewIfNeeded();
     await expectWithinWidth(submit);

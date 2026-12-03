@@ -311,6 +311,15 @@ test("script: simulate an account component", async ({ page }) => {
     await expect(dialog.getByText("Returned: 6")).toBeVisible();
     await expect(dialog.getByText("Storage changes:")).toBeVisible();
     await expect(dialog.getByText("New nonce: 1.")).toBeVisible();
+    // What it cost to run: not an exact count, which moves with the protocol.
+    await expect(
+      dialog.getByText(/^[\d,]+ VM cycles in total\.$/),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText("The simulated account has no authentication", {
+        exact: false,
+      }),
+    ).toBeVisible();
     await expect(dialog.getByRole("button", { name: /submit/i })).toHaveCount(
       0,
     );

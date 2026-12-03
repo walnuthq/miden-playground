@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { COMPILED, createCounterScript } from "./editor";
-import { invoke, submitPreview } from "./example";
+import { invoke, previewDialog, submitPreview } from "./example";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
 import {
   logBrowserErrors,
@@ -228,6 +228,16 @@ test("MockChain sandbox: deploy a counter and increment it", async ({
     },
   );
   await invoke(page, "increment_count");
+  // The preview shows what the transaction costs to run, on the mock client
+  // too: not an exact count, which moves with the protocol.
+  const preview = previewDialog(page, "increment_count");
+  await expect(preview.getByText(/^[\d,]+ VM cycles in total\.$/)).toBeVisible({
+    timeout: TRANSACTION_TIMEOUT,
+  });
+  // The authentication caveat is the simulated account's only.
+  await expect(
+    preview.getByText("has no authentication", { exact: false }),
+  ).toHaveCount(0);
   await submitPreview(page, "increment_count");
   await expect(async () => {
     const count = await invoke(page, "get_count");

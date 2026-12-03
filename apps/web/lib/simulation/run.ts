@@ -27,6 +27,7 @@ import type { NoteType } from "@/lib/types/note";
 import type { MidenInput, ProcedureExport, Script } from "@/lib/types/script";
 import type { StorageSlot } from "@/lib/types/storage-slot";
 import { fromBase64 } from "@/lib/utils";
+import type { TransactionCycles } from "@/lib/utils/cycles";
 import { executionError } from "@/lib/utils/execution-error";
 import { procedureResult } from "@/lib/utils/procedure-inputs";
 import { type StorageChanges, wordFelts } from "@/lib/utils/storage-slots";
@@ -519,6 +520,26 @@ export const simulateTransactionScript = async ({
   } catch (error) {
     return { ok: false, error: targetErrorMessage(error) };
   }
+};
+
+// The VM cycles an executed transaction took, in total, per phase and per
+// consumed note (in execution order).
+export const transactionCycles = (
+  executedTransaction: WasmExecutedTransactionType,
+): TransactionCycles => {
+  const measurements = executedTransaction.measurements();
+  return {
+    total: measurements.totalCycles,
+    prologue: measurements.prologue,
+    notesProcessing: measurements.notesProcessing,
+    notes: measurements.noteExecution.map(({ noteId, cycles }) => ({
+      noteId: noteId.toString(),
+      cycles,
+    })),
+    txScript: measurements.txScriptProcessing,
+    epilogue: measurements.epilogue,
+    auth: measurements.authProcedure,
+  };
 };
 
 // A transaction's storage changes, with words in hex.

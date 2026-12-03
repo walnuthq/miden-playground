@@ -6,7 +6,7 @@ Done: item 1 (PR #731), item 2 (PR #732), item 3 (PR #735), item 4 (PR
 console" pass (see "Scoring"), item 7 (PRs #745 and #746), item 12 (PRs #747
 and #748: header, Explorer with file tabs), item 14 (PR #749: minimap and font
 size; word wrap and Vim dropped), item 11 (PRs #831 to #834: the console's
-Simulate tab). Next: the P2 items 8 to 10, each a separate product decision;
+Simulate tab), item 16 (cycle counts). Next: the P2 items 8 to 10, each a separate product decision;
 then 13 and 15, and item 11's follow-ups.
 
 The code editor UX of the scripts feature (`/scripts/:id`) is behind other
@@ -189,6 +189,7 @@ What the user sees today, from the production run:
 | 13  | Format code (rustfmt)                                     | 2      | M      | P3       |
 | 14  | Editor settings (minimap, font size)                      | 2      | S      | Done     |
 | 15  | Command menu (instead of a terminal)                      | 2      | L      | P3       |
+| 16  | Cycle counts in the Simulate result and the preview       | 3      | S–M    | Done     |
 
 Suggested order: 1 now; 2–6 together as one "editor and console" pass (mostly
 a layout, a console log state and a parser for compiler output); 7–12 as
@@ -743,3 +744,30 @@ interactive prompts) is powerful but large. For a form-driven app, a Cmd+K
 command menu (stock shadcn `command`) covers most of it: compile, open a
 script, create an account from a component, toggle the console, switch
 network.
+
+### 16. Cycle counts (P2, impact 3, effort S–M)
+
+Added 2026-12-03, from the SDK audit (`spec/sdk-features/n5-cycle-counts.md`):
+SDK 0.18.2 exposes `ExecutedTransaction.measurements()`, the VM cycles of an
+executed transaction in total, per phase and per consumed note. A script
+author sees the cost of an edit on the next simulation.
+
+Done on `feat/transaction-cycles`. What shipped:
+
+- A "Cycles" section at the end of `TransactionEffects`, so the Simulate
+  tab's result dialog, the Create Note dialog's consumption preview, and the
+  Create Transaction and Invoke Procedure previews all show it: the total,
+  then prologue, input notes, transaction script and epilogue (which add up to
+  the total), each note by id under its phase when there are several, and the
+  authentication under the epilogue (it runs there). Rows at zero are left
+  out. Not collapsed: the Invoke preview at 320 px was already longer than
+  the screen, and the section is six short rows.
+- On the simulated account (No Auth) one muted sentence says a signature
+  check costs far more: about 1,900 cycles there, 70,000 to 90,000 for a
+  wallet's (measured on SDK 0.19.0).
+- Read-only procedures run as programs and report no cycles. The Output log's
+  lines are unchanged.
+- Unit: `lib/utils/cycles.test.ts`. E2E: the totals in `script-simulate.spec.ts`
+  and `mockchain-sandbox.spec.ts`, and the total's width at 320 px in
+  `mobile/mobile-sandbox.spec.ts`. No exact counts: they move with the
+  protocol.
