@@ -771,3 +771,20 @@ Done on `feat/transaction-cycles`. What shipped:
   and `mockchain-sandbox.spec.ts`, and the total's width at 320 px in
   `mobile/mobile-sandbox.spec.ts`. No exact counts: they move with the
   protocol.
+
+Follow-up, not planned yet: an estimated fee in the Simulate result. The
+kernel charges `verificationBaseFee × (⌊log₂ totalCycles⌋ + 1)` (`compute_fee`,
+mirrored by `TransactionFee` in miden-protocol 0.19.0
+`src/transaction/fee.rs`; `clientNetworkNoteFee` uses the same formula). The
+transaction previews on Testnet and Mainnet need nothing: their "Transaction
+fees" row reads the kernel's `TX_FEE` note (`feeNote()`), the exact fee. The
+Simulate tab and the MockChain sandbox run on a mock chain that charges no
+fee, so their dialog says "This transaction will not pay any fees.", which
+misleads for a script headed to Testnet or Mainnet. On those networks it
+could say instead "On Testnet this would cost about N <token>", from the
+measured total and the current block header's base fee; `mmck` keeps today's
+line (no node there, no `RpcClient`). Costs: an RPC call on a path that is
+offline today, and a caveat for the simulated account, whose No Auth puts the
+estimate one or two base fees low (about 2^13 cycles against 2^16 for a
+wallet, SDK 0.19.0). On Mainnet (base fee 7, 2026-11) that's about 100 to 120
+USDCX base units.
