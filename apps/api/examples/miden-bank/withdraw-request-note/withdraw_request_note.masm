@@ -44,8 +44,9 @@ pub proc main()
     eq.NUM_STORAGE_ITEMS assert.err=ERR_WRONG_NUMBER_OF_STORAGE_ITEMS
     # => []
 
-    # the note types are private (0) and public (1): the bank refuses the
-    # one a `private` other than 0 or 1 gives
+    # `private` is 1 for a private note, but the note types are the other way
+    # round (private 0, public 1), so the note type is 1 - private. Any other
+    # `private` gives a note type the bank's `withdraw` refuses.
     push.1 mem_load.PRIVATE_PTR sub
     # => [note_type]
 
@@ -53,11 +54,14 @@ pub proc main()
     # => [faucet_id_suffix, faucet_id_prefix, amount, note_type]
 
     exec.fungible_asset::create
-    # => [ASSET_ID, ASSET_VALUE, note_type, pad(16)]
+    # => [ASSET_ID, ASSET_VALUE, note_type]
 
+    # `withdraw` takes 16 elements, its arguments and 7 of the 16 zeros the
+    # note script starts with as padding, and returns 16 zeros in their place:
+    # 9 more than the script started with
     call.bank_account::withdraw
-    # => [pad(16), pad(9)]
+    # => [pad(9)]
 
     dropw dropw drop
-    # => [pad(16)]
+    # => []
 end

@@ -2,9 +2,8 @@
 # and keeps each depositor's balance of each asset in its storage. Deposits
 # come in deposit notes, withdrawals are asked for in withdraw request notes:
 # the bank pays them back in a P2ID note to the depositor, public or private
-# as the request asks. Deposits are
-# refused until the bank is initialized, by the init-tx-script transaction
-# script.
+# as the request asks. Deposits are refused until the bank is initialized, by
+# the init-tx-script transaction script.
 
 use {AccountId, Asset, NoteType} from miden::protocol::types
 use {FUNGIBLE_ASSET_MAX_AMOUNT} from miden::protocol::asset
