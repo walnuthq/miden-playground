@@ -34,6 +34,13 @@ const newMockChainSandbox = async (page: Page) => {
   await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
     timeout: TRANSACTION_TIMEOUT,
   });
+  // From another MockChain sandbox the badge above is the old one's: the new
+  // sandbox lands once the API has compiled its counter scripts, seconds
+  // under load. Its accounts table is empty. A switch made before then is
+  // overwritten when it lands.
+  await expect(page.getByText("No results.")).toBeVisible({
+    timeout: TRANSACTION_TIMEOUT,
+  });
 };
 
 const openAccount = async (page: Page, name: string) => {
