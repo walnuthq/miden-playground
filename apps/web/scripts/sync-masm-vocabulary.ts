@@ -19,7 +19,7 @@ import {
 // The `miden-assembly` that assembles the scripts: api-compile's
 // `miden-assemble` tool pins it (`crates/miden-assemble/Cargo.toml` in the
 // verifier repo). Bump it with the SDK.
-const MIDEN_ASSEMBLY_VERSION = "0.36.5";
+const MIDEN_ASSEMBLY_VERSION = "0.36.6";
 
 const VOCABULARY = join(import.meta.dirname, "../lib/masm/vocabulary.json");
 
