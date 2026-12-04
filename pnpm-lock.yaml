@@ -218,7 +218,7 @@ importers:
     dependencies:
       drizzle-orm:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(@cloudflare/workers-types@5.20261201.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+        version: 1.0.0-rc.6(@cloudflare/workers-types@5.20261202.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
       fflate:
         specifier: 0.8.3
         version: 0.8.3
@@ -243,13 +243,13 @@ importers:
         version: link:../../packages/typescript-config
       drizzle-kit:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@cloudflare/workers-types@5.20261201.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7))
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@cloudflare/workers-types@5.20261202.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7))
       typescript:
         specifier: 7.0.2
         version: 7.0.2
       wrangler:
         specifier: 4.171.0
-        version: 4.171.0(@cloudflare/workers-types@5.20261201.1)(@types/node@26.6.11)
+        version: 4.171.0(@cloudflare/workers-types@5.20261202.1)(@types/node@26.6.11)
 
   apps/status-page:
     dependencies:
@@ -309,14 +309,14 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@getpara/evm-wallet-connectors':
-        specifier: 3.30.0
-        version: 3.30.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))(wagmi@3.7.12(@safe-global/safe-apps-provider@0.18.6(typescript@7.0.2)(zod@3.22.4))(@safe-global/safe-apps-sdk@9.1.0(typescript@7.0.2)(zod@3.22.4))(@tanstack/query-core@5.108.4)(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@walletconnect/ethereum-provider@2.23.0(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(zod@3.22.4))(react@19.3.1)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(zod@3.22.4)
+        specifier: 3.31.0
+        version: 3.31.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))(wagmi@3.7.12(@safe-global/safe-apps-provider@0.18.6(typescript@7.0.2)(zod@3.22.4))(@safe-global/safe-apps-sdk@9.1.0(typescript@7.0.2)(zod@3.22.4))(@tanstack/query-core@5.108.4)(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@walletconnect/ethereum-provider@2.23.0(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(zod@3.22.4))(react@19.3.1)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(zod@3.22.4)
       '@getpara/react-sdk-lite':
-        specifier: 3.30.0
-        version: 3.30.0(88e91869bd56f16952723f6ea67484e2)
+        specifier: 3.31.0
+        version: 3.31.0(71c2569e0011dd2db7eb4dd50806695b)
       '@getpara/web-sdk':
-        specifier: 3.30.0
-        version: 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+        specifier: 3.31.0
+        version: 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@miden-sdk/miden-sdk':
         specifier: 0.19.0
         version: 0.19.0
@@ -325,10 +325,10 @@ importers:
         version: 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       '@miden-sdk/para':
         specifier: 0.19.0
-        version: 0.19.0(@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)
+        version: 0.19.0(@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)
       '@miden-sdk/para-react':
         specifier: 0.19.0
-        version: 0.19.0(@getpara/react-sdk-lite@3.30.0(88e91869bd56f16952723f6ea67484e2))(@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/para@0.19.0(@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0))(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)))
+        version: 0.19.0(@getpara/react-sdk-lite@3.31.0(71c2569e0011dd2db7eb4dd50806695b))(@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/para@0.19.0(@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0))(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)))
       '@miden-sdk/react':
         specifier: 0.19.0
         version: 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
@@ -716,9 +716,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@cloudflare/workers-types@5.20261201.1':
-    resolution: {integrity: sha512-L34Vr3QDacBmZY9nVxyqU/dj6XNgl/c+MduZDcxlwE9f4qH7uifcyIfDHmdekn6XFL0VMzpj6Z7QVnuFZ30pug==}
-
   '@cloudflare/workers-types@5.20261202.1':
     resolution: {integrity: sha512-bFux97sAXO2i2mECH8YoFmL2b4TH3+wDXL/4NWUNzLIKZr7SAVmcGUUHeuzPuZ1h9GiBxpQgguXuvFCJ2HvI6w==}
 
@@ -996,11 +993,11 @@ packages:
   '@fontsource-variable/geist@5.3.0':
     resolution: {integrity: sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA==}
 
-  '@getpara/core-sdk@3.30.0':
-    resolution: {integrity: sha512-aNbJ/0M6pY1hpyyQPk8X2aZ6WGVDI9zwp9Dm1JzxjglNt0mu4LSdS6dMma3otlCPHEw7hrWUGH/hZYt2YFT5EQ==}
+  '@getpara/core-sdk@3.31.0':
+    resolution: {integrity: sha512-sP81iE0C5OXK/7tRGZ/8hAp1N85xE7X+FvMxgBcNNXg6eRKQkK2N2YbFkjQGa8DgN4Wmj1cUtpj7b0pm78oyMw==}
 
-  '@getpara/evm-wallet-connectors@3.30.0':
-    resolution: {integrity: sha512-uycM7ofkVONFJfxGbsALg6blHw6gCfey8qpDIoG0dHUUvlMznnZQxdNV4D/iWt5hqAfgPjOGeNzYHT3s9DLLLQ==}
+  '@getpara/evm-wallet-connectors@3.31.0':
+    resolution: {integrity: sha512-LLeofbxCXPu0obTl4/gx2YZOi/1KwCYNcyNzBw509dCFvIpTamXQMUYhjUoozprLvEIVvqIN6CJekXDQeJKfhg==}
     peerDependencies:
       '@farcaster/miniapp-wagmi-connector': ^1.0.0 || ^2.0.0
       '@tanstack/react-query': ^5.74.0
@@ -1013,20 +1010,20 @@ packages:
       '@farcaster/miniapp-wagmi-connector':
         optional: true
 
-  '@getpara/react-common@3.30.0':
-    resolution: {integrity: sha512-5hWJ5CbrxzbbXxRNxVVL1xmY9DkIlcT/MIxO5/OP/5H0H641iBrgf2EGWDelwQOegvzsmRodUrbZWCZIW9M1Eg==}
+  '@getpara/react-common@3.31.0':
+    resolution: {integrity: sha512-QDLfMfngHWBE6dVcsXeU6gwKmw4Vf4et7011SOE9jH/uzOu+OisNWNd6ZHLKzLn1NIZmzhbaewZUekcKnkgizQ==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
-  '@getpara/react-component-library@3.30.0':
-    resolution: {integrity: sha512-XYWge+LeZq1uueAGUuRaYG2sMg2pLizA6Jxeayw2szcRf+XWYq1MociBGpTGGB5nIDMKMM/iG0zQ688bO99TEQ==}
+  '@getpara/react-component-library@3.31.0':
+    resolution: {integrity: sha512-wcgxNehh6r+kCWeIT0/oAQGS3evSdH5+gjx+vK+U8s1TPASXQ4m+nV9jkimzcRU1b2MnDMMyXsXZWRHa3KStEw==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
-  '@getpara/react-core@3.30.0':
-    resolution: {integrity: sha512-7OiamYr9cGcZQU41nqEK0xmM4AleNC5X8vyAkbZFNaWd2txAASqGU0DcFAbNrKopXIv7Mdn4Uu9IgD8H7jsizA==}
+  '@getpara/react-core@3.31.0':
+    resolution: {integrity: sha512-T5+mD0JGPK7gnNSJlp9Yk43aRex4DNV1Vkv9WmInvrZ8Ksj3Gi93i6y4x8yBLFFM8rYBOgEun82Cq0f95b8yjA==}
     peerDependencies:
       '@cosmjs/amino': '>=0.32.4'
       '@cosmjs/proto-signing': '>=0.32.4'
@@ -1098,8 +1095,8 @@ packages:
       viem:
         optional: true
 
-  '@getpara/react-sdk-lite@3.30.0':
-    resolution: {integrity: sha512-WVlreNSXzDmkkiuMZ6pOBdMUdBU31nyco7H3ebrFCoRzaaPtjK09bssLRUMDIWbvlMPNOxqQSDeX+B+AtAqw9g==}
+  '@getpara/react-sdk-lite@3.31.0':
+    resolution: {integrity: sha512-w9QUvRXIe+VV/1VKwR7j3N8tIq4eL2V8T9MZh2NNeseIB4SwDpvXGWeEJLOvRXLDHs0oHMfRUyGlXsvnL+B+ig==}
     hasBin: true
     peerDependencies:
       '@getpara/aa-alchemy': '>=2.15.0'
@@ -1182,22 +1179,22 @@ packages:
   '@getpara/shared@1.47.0':
     resolution: {integrity: sha512-O3O2cPxfzdaSGP2vPjFTceyrbdSNJhlG8ekHe6sOU5Cv2ADeo5J5XIyO21d/mLlMiqkHZtNL1WhxTemyWsz42w==}
 
-  '@getpara/user-management-client@3.30.0':
-    resolution: {integrity: sha512-Y5u83j+IsrWOg6StMpSKFYEZgc68eHQD8WdRoZHauay70FkLn+gphd9TY+jUcXNhTmz5T4yoSKJXhWsb+o8bPg==}
+  '@getpara/user-management-client@3.31.0':
+    resolution: {integrity: sha512-WuKcbWCbh/G7fmBvsY+gP3XvFshABNP4md9Fh1kn6i0AYfFt3mhoxZpDzofi997BE4YDOxnHKLSOvsG6zIy69A==}
 
-  '@getpara/viem-v2-integration@3.30.0':
-    resolution: {integrity: sha512-LJBakZ9NwrnXKcRY1LhJVi97rg/0hAWPBuYCW7Z+RSXG554KHoT5RL/N50s0+C6nI8G9huAWeoqcB/A2d8Kaxg==}
+  '@getpara/viem-v2-integration@3.31.0':
+    resolution: {integrity: sha512-uAH25SsCXfkJy10dFO8xG0NH7I6m6e/rpnHxcorIsoS5AWjXIRLMS9deOlwe6HZ0f4E9i6RAlewORwh7ZSPf0Q==}
     peerDependencies:
       viem: ^2.10.0
 
-  '@getpara/wagmi-v2-connector@3.30.0':
-    resolution: {integrity: sha512-Bpa/qeNuhl+Z77SofsyIDHNZ5B6VrpJp5k8Aj1v1I2sAbysMYQUnI/1vCOWVmmTemaYx3g6C5rGGnIdJuxCPxg==}
+  '@getpara/wagmi-v2-connector@3.31.0':
+    resolution: {integrity: sha512-8lDEXwKqnX5trAoxeIRBxBIdYW2pXjHnOS8u+ix2MPHYA9/VDjmsINTl1sV3Nzti8DQ/+5KAP7hkSNOGiO1OsA==}
     peerDependencies:
       '@wagmi/core': ^2.16.7 || ^3.0.0
       viem: ^2.10.0
 
-  '@getpara/web-sdk@3.30.0':
-    resolution: {integrity: sha512-Gp6VwU3u+3WF5wbH+PGwYDajq5q2g07OvJkboESHx8godY83zk1jmNvVax4i2VQeqIr7K1VEx7JygyADgTdGdQ==}
+  '@getpara/web-sdk@3.31.0':
+    resolution: {integrity: sha512-XkVK6wMSAHfhPqiqetYhpaBe728gnHoBLtAFkw5uXjQtXlylW+ZiQKJEwT3Nq4oxp2CsfutmyINJaga1t5CfEg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -6292,8 +6289,6 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261201.1':
     optional: true
 
-  '@cloudflare/workers-types@5.20261201.1': {}
-
   '@cloudflare/workers-types@5.20261202.1': {}
 
   '@cloudflare/workers-utils@0.61.0':
@@ -6580,11 +6575,11 @@ snapshots:
 
   '@fontsource-variable/geist@5.3.0': {}
 
-  '@getpara/core-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@getpara/core-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@celo/utils': 8.0.3
       '@getpara/shared': 1.47.0
-      '@getpara/user-management-client': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/user-management-client': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@noble/curves': 1.9.7
       '@noble/hashes': 1.8.0
       '@opentelemetry/api': 1.9.1
@@ -6609,12 +6604,12 @@ snapshots:
       - debug
       - supports-color
 
-  '@getpara/evm-wallet-connectors@3.30.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))(wagmi@3.7.12(@safe-global/safe-apps-provider@0.18.6(typescript@7.0.2)(zod@3.22.4))(@safe-global/safe-apps-sdk@9.1.0(typescript@7.0.2)(zod@3.22.4))(@tanstack/query-core@5.108.4)(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@walletconnect/ethereum-provider@2.23.0(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(zod@3.22.4))(react@19.3.1)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(zod@3.22.4)':
+  '@getpara/evm-wallet-connectors@3.31.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))(wagmi@3.7.12(@safe-global/safe-apps-provider@0.18.6(typescript@7.0.2)(zod@3.22.4))(@safe-global/safe-apps-sdk@9.1.0(typescript@7.0.2)(zod@3.22.4))(@tanstack/query-core@5.108.4)(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@walletconnect/ethereum-provider@2.23.0(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(zod@3.22.4))(react@19.3.1)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(zod@3.22.4)':
     dependencies:
       '@coinbase/wallet-sdk': 4.3.0
-      '@getpara/react-common': 3.30.0(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
-      '@getpara/wagmi-v2-connector': 3.30.0(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
-      '@getpara/web-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/react-common': 3.31.0(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@getpara/wagmi-v2-connector': 3.31.0(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
+      '@getpara/web-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@safe-global/safe-apps-provider': 0.18.6(typescript@7.0.2)(zod@3.22.4)
       '@safe-global/safe-apps-sdk': 9.1.0(typescript@7.0.2)(zod@3.22.4)
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -6658,17 +6653,17 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@getpara/react-common@3.30.0(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
+  '@getpara/react-common@3.31.0(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
-      '@getpara/user-management-client': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      '@getpara/web-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/user-management-client': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/web-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@getpara/react-component-library@3.30.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@getpara/react-component-library@3.31.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@radix-ui/react-avatar': 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-checkbox': 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6711,14 +6706,14 @@ snapshots:
       - '@types/react-dom'
       - tailwindcss
 
-  '@getpara/react-core@3.30.0(@getpara/viem-v2-integration@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(debug@4.4.3(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))':
+  '@getpara/react-core@3.31.0(@getpara/viem-v2-integration@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(debug@4.4.3(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))':
     dependencies:
-      '@getpara/core-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/core-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
       zustand: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
     optionalDependencies:
-      '@getpara/viem-v2-integration': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
+      '@getpara/viem-v2-integration': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
       viem: 2.58.8(typescript@7.0.2)(zod@3.22.4)
     transitivePeerDependencies:
       - '@types/react'
@@ -6727,15 +6722,15 @@ snapshots:
       - supports-color
       - use-sync-external-store
 
-  '@getpara/react-sdk-lite@3.30.0(88e91869bd56f16952723f6ea67484e2)':
+  '@getpara/react-sdk-lite@3.31.0(71c2569e0011dd2db7eb4dd50806695b)':
     dependencies:
-      '@getpara/core-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      '@getpara/react-common': 3.30.0(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
-      '@getpara/react-component-library': 3.30.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
-      '@getpara/react-core': 3.30.0(@getpara/viem-v2-integration@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(debug@4.4.3(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
+      '@getpara/core-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/react-common': 3.31.0(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@getpara/react-component-library': 3.31.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@getpara/react-core': 3.31.0(@getpara/viem-v2-integration@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(debug@4.4.3(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
       '@getpara/shared': 1.47.0
-      '@getpara/user-management-client': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      '@getpara/web-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/user-management-client': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/web-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@opentelemetry/api': 1.9.1
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       date-fns: 3.6.0
@@ -6750,8 +6745,8 @@ snapshots:
       web-vitals: 5.3.0
       zustand: 4.5.7(@types/react@19.3.3)(react@19.3.1)
     optionalDependencies:
-      '@getpara/evm-wallet-connectors': 3.30.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))(wagmi@3.7.12(@safe-global/safe-apps-provider@0.18.6(typescript@7.0.2)(zod@3.22.4))(@safe-global/safe-apps-sdk@9.1.0(typescript@7.0.2)(zod@3.22.4))(@tanstack/query-core@5.108.4)(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@walletconnect/ethereum-provider@2.23.0(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(zod@3.22.4))(react@19.3.1)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(zod@3.22.4)
-      '@getpara/viem-v2-integration': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
+      '@getpara/evm-wallet-connectors': 3.31.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))(wagmi@3.7.12(@safe-global/safe-apps-provider@0.18.6(typescript@7.0.2)(zod@3.22.4))(@safe-global/safe-apps-sdk@9.1.0(typescript@7.0.2)(zod@3.22.4))(@tanstack/query-core@5.108.4)(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(@walletconnect/ethereum-provider@2.23.0(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(zod@3.22.4))(react@19.3.1)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(zod@3.22.4)
+      '@getpara/viem-v2-integration': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
       viem: 2.58.8(typescript@7.0.2)(zod@3.22.4)
     transitivePeerDependencies:
       - '@cosmjs/amino'
@@ -6773,7 +6768,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@getpara/user-management-client@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@getpara/user-management-client@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@getpara/shared': 1.47.0
       '@opentelemetry/api': 1.9.1
@@ -6784,18 +6779,18 @@ snapshots:
       - debug
       - supports-color
 
-  '@getpara/viem-v2-integration@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))':
+  '@getpara/viem-v2-integration@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))':
     dependencies:
-      '@getpara/core-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/core-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       viem: 2.58.8(typescript@7.0.2)(zod@3.22.4)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@getpara/wagmi-v2-connector@3.30.0(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))':
+  '@getpara/wagmi-v2-connector@3.31.0(@wagmi/core@3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))':
     dependencies:
-      '@getpara/viem-v2-integration': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
-      '@getpara/web-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/viem-v2-integration': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
+      '@getpara/web-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@wagmi/core': 3.6.10(@tanstack/query-core@5.108.4)(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.8(typescript@7.0.2)(zod@3.22.4))
       eventemitter3: 5.0.4
       viem: 2.58.8(typescript@7.0.2)(zod@3.22.4)
@@ -6803,10 +6798,10 @@ snapshots:
       - debug
       - supports-color
 
-  '@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
-      '@getpara/core-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      '@getpara/user-management-client': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/core-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/user-management-client': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@opentelemetry/api': 1.9.1
       '@scure/base': 1.2.6
       buffer: 6.0.3
@@ -7035,21 +7030,21 @@ snapshots:
   '@miden-sdk/node-linux-x64-musl@0.19.0':
     optional: true
 
-  '@miden-sdk/para-react@0.19.0(@getpara/react-sdk-lite@3.30.0(88e91869bd56f16952723f6ea67484e2))(@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/para@0.19.0(@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0))(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)))':
+  '@miden-sdk/para-react@0.19.0(@getpara/react-sdk-lite@3.31.0(71c2569e0011dd2db7eb4dd50806695b))(@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/para@0.19.0(@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0))(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)))':
     dependencies:
-      '@getpara/react-sdk-lite': 3.30.0(88e91869bd56f16952723f6ea67484e2)
-      '@getpara/web-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/react-sdk-lite': 3.31.0(71c2569e0011dd2db7eb4dd50806695b)
+      '@getpara/web-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@miden-sdk/miden-sdk': 0.19.0
-      '@miden-sdk/para': 0.19.0(@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)
+      '@miden-sdk/para': 0.19.0(@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)
       '@miden-sdk/react': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
     optionalDependencies:
       vite-plugin-node-polyfills: 0.28.0(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
 
-  '@miden-sdk/para@0.19.0(@getpara/web-sdk@3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)':
+  '@miden-sdk/para@0.19.0(@getpara/web-sdk@3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)':
     dependencies:
-      '@getpara/web-sdk': 3.30.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@getpara/web-sdk': 3.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@miden-sdk/miden-sdk': 0.19.0
       '@noble/hashes': 2.4.0
 
@@ -9733,13 +9728,13 @@ snapshots:
 
   dotenv@17.4.2: {}
 
-  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@cloudflare/workers-types@5.20261201.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@cloudflare/workers-types@5.20261202.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@cloudflare/workers-types@5.20261201.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.6(@cloudflare/workers-types@5.20261202.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
 
-  drizzle-orm@1.0.0-rc.6(@cloudflare/workers-types@5.20261201.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7):
+  drizzle-orm@1.0.0-rc.6(@cloudflare/workers-types@5.20261202.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7):
     optionalDependencies:
-      '@cloudflare/workers-types': 5.20261201.1
+      '@cloudflare/workers-types': 5.20261202.1
       '@opentelemetry/api': 1.9.1
       '@types/pg': 8.23.1
       pg: 8.23.1
@@ -11747,32 +11742,6 @@ snapshots:
       '@cloudflare/workerd-linux-64': 1.20261201.1
       '@cloudflare/workerd-linux-arm64': 1.20261201.1
       '@cloudflare/workerd-windows-64': 1.20261201.1
-
-  wrangler@4.171.0(@cloudflare/workers-types@5.20261201.1)(@types/node@26.6.11):
-    dependencies:
-      '@cloudflare/kv-asset-handler': 0.5.1
-      '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261201.1)
-      '@cloudflare/workers-utils': 0.61.0
-      '@cspotcode/source-map-support': 0.8.1
-      '@types/yargs': 17.0.24
-      cloudflare: 5.2.0
-      devtools-protocol: 0.0.1182435
-      esbuild: 0.28.2
-      miniflare: 5.20261201.0-beta(@types/node@26.6.11)
-      path-to-regexp: 6.3.0
-      undici: 7.30.2
-      unenv: 2.0.0-rc.24
-      workerd: 1.20261201.1
-    optionalDependencies:
-      '@cloudflare/workers-types': 5.20261201.1
-      fsevents: 2.3.3
-    transitivePeerDependencies:
-      - '@types/node'
-      - bufferutil
-      - encoding
-      - kerberos
-      - utf-8-validate
-      - vitest
 
   wrangler@4.171.0(@cloudflare/workers-types@5.20261202.1)(@types/node@26.6.11):
     dependencies:
