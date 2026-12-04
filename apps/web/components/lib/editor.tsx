@@ -1,9 +1,14 @@
 import MonacoEditor, { type Monaco, type OnMount } from "@monaco-editor/react";
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile";
 import { useTheme } from "next-themes";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useScripts from "@/hooks/use-scripts";
 import { updateEditorSettings, useEditorSettings } from "@/lib/editor-settings";
+import {
+  loadMasmLibrary,
+  type MasmDependency,
+  setModelDependencies,
+} from "@/lib/masm/intelligence";
 import { MASM_LANGUAGE_ID, registerMasm } from "@/lib/masm/language";
 import { registerSourceEditor } from "@/lib/source-editors";
 import type { Script } from "@/lib/types/script";
@@ -11,7 +16,12 @@ import {
   type LocatedDiagnostic,
   sourceDiagnostics,
 } from "@/lib/utils/diagnostics";
-import { filesWithSource, scriptSourcePath } from "@/lib/utils/script-files";
+import {
+  filesWithSource,
+  masmNamespace,
+  scriptSource,
+  scriptSourcePath,
+} from "@/lib/utils/script-files";
 
 export type CodeEditor = Parameters<OnMount>[0];
 
@@ -117,7 +127,18 @@ const Editor = ({
   const isSource = path === sourcePath;
   const content = script.files[path] ?? "";
   const { resolvedTheme } = useTheme();
-  const { updateScript } = useScripts();
+  const { scripts, updateScript } = useScripts();
+  // The dependencies with a source, for completions and hovers: read from the
+  // current state when asked, so one added later counts without a remount.
+  const dependencies = useRef<() => MasmDependency[]>(() => []);
+  useEffect(() => {
+    dependencies.current = () =>
+      script.dependencies.flatMap(({ name }) => {
+        const dependency = scripts.find((candidate) => candidate.name === name);
+        const source = dependency ? scriptSource(dependency) : "";
+        return source ? [{ namespace: masmNamespace(name), source }] : [];
+      });
+  }, [script.dependencies, scripts]);
   const { minimap, fontSize } = useEditorSettings();
   // No editing on a phone, where Monaco handles touch poorly: tutorials that
   // ask for code there add it with their buttons (lib/utils/tutorial-code).
@@ -206,6 +227,13 @@ const Editor = ({
         });
         if (isSource) {
           registerSourceEditor(script.id, editor);
+          const model = editor.getModel();
+          if (model) {
+            setModelDependencies(model, () => dependencies.current());
+          }
+        }
+        if (languageOf(path) === MASM_LANGUAGE_ID) {
+          void loadMasmLibrary();
         }
         setMounted({ editor, monaco });
         onMount?.(editor, monaco);
@@ -235,6 +263,9 @@ const Editor = ({
               }
             : undefined,
         scrollBeyondLastLine: false,
+        // MASM lines end with whole words (`end`, `drop`): Enter accepts a
+        // suggestion only when it changes the text, else ends the line.
+        acceptSuggestionOnEnter: "smart",
         // Lays out again when shown, e.g. back from a hidden tab.
         automaticLayout: true,
       }}
