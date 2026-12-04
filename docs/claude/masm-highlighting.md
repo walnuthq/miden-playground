@@ -4,6 +4,7 @@ The editor's MASM language (`apps/web/lib/masm/language.ts`, a Monarch tokenizer
 
 - Don't switch to the VS Code extension's TextMate grammar (no instructions: VS Code colors MASM with miden-lsp's semantic tokens) or tree-sitter-masm (behind the syntax, and miden-lsp is dropping it for `miden-assembly-syntax-cst`).
 - The sync fails when the upstream tables change shape (`checkVocabulary`): update the patterns in `vocabulary.ts` and their unit tests.
+- The vocabulary sync also reads miden-vm's instruction reference (`docs/src/user_docs/assembly/instruction_reference.md`) into `instructionDocs`: per instruction, its spellings with their cycles, stack input and output, and note (`extractInstructionDocs`). Its tables have 4 to 6 columns by section, several spellings per cell (`` `lte` <br /> `lte.b` ``, mapped to the vocabulary by their prefix before an immediate), and a cycles count in the section heading when they have no cycles column. The sync prints the instructions without a row (17 at 0.36.6: the invocations, `nop`, `mem_loadw`, …): they get no hover. `checkVocabulary` requires 100 documented instructions and `dup`, `swap`, `movup`, `mem_load`, `add`, `assert`. The editor's instruction hovers and completions (`lib/masm/intelligence.ts`) hide a note that holds LaTeX (`$`), which Monaco can't render.
 - The tokenizer uses token types the built-in `vs-dark` and `light` themes color, so no custom theme changes the manifest's highlighting. `e2e/script-masm.spec.ts` pins the token types in the source editor.
 
 ## The libraries' API (`library.json`)

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { completionContext, pathAt } from "./context.ts";
+import { completionContext, pathAt, tokenAt } from "./context.ts";
 
 describe("completionContext", () => {
   test("a module path after use", () => {
@@ -119,6 +119,45 @@ describe("completionContext", () => {
     assert.deepEqual(completionContext("    push.1"), { kind: "none" });
   });
 
+  test("attributes after @ at a line's start", () => {
+    assert.deepEqual(completionContext("@"), {
+      kind: "attribute",
+      partial: "@",
+    });
+    assert.deepEqual(completionContext("@acc"), {
+      kind: "attribute",
+      partial: "@acc",
+    });
+    assert.deepEqual(completionContext("    push.1 @"), { kind: "none" });
+  });
+
+  test("instructions where an instruction goes", () => {
+    assert.deepEqual(completionContext("    dro"), {
+      kind: "instruction",
+      partial: "dro",
+    });
+    assert.deepEqual(completionContext("    push.1 swap mo"), {
+      kind: "instruction",
+      partial: "mo",
+    });
+    assert.deepEqual(completionContext("        adv.push_"), {
+      kind: "instruction",
+      partial: "adv.push_",
+    });
+    assert.deepEqual(completionContext("    if.tr"), {
+      kind: "instruction",
+      partial: "if.tr",
+    });
+    // Declarations, constants, values and paths aren't instructions.
+    assert.deepEqual(completionContext("pub pro"), { kind: "none" });
+    assert.deepEqual(completionContext("    pub proc fo"), { kind: "none" });
+    assert.deepEqual(completionContext("    assert.err=ER"), { kind: "none" });
+    assert.deepEqual(completionContext("    push.COUNT_KEY dro"), {
+      kind: "instruction",
+      partial: "dro",
+    });
+  });
+
   test("nothing in comments, strings, syscalls, or elsewhere", () => {
     assert.deepEqual(completionContext("# exec."), { kind: "none" });
     assert.deepEqual(completionContext("    drop # use exec.foo::"), {
@@ -129,7 +168,6 @@ describe("completionContext", () => {
     });
     assert.deepEqual(completionContext("    syscall."), { kind: "none" });
     assert.deepEqual(completionContext("    exec.a::b::"), { kind: "none" });
-    assert.deepEqual(completionContext("    dro"), { kind: "none" });
     assert.deepEqual(completionContext("    exec.foo:"), { kind: "none" });
   });
 });
@@ -206,5 +244,25 @@ describe("pathAt", () => {
     assert.equal(pathAt("    drop # exec.foo::bar", 22), undefined);
     assert.equal(pathAt('    assert.err="exec.foo"', 22), undefined);
     assert.equal(pathAt("    push.42", 11), undefined);
+  });
+});
+
+describe("tokenAt", () => {
+  test("an instruction with its immediates", () => {
+    assert.deepEqual(tokenAt("    dup.3 swap", 6), {
+      text: "dup.3",
+      startColumn: 5,
+      endColumn: 10,
+    });
+    assert.equal(tokenAt("    adv.push_mapval", 14)?.text, "adv.push_mapval");
+    assert.equal(tokenAt("    u32assert.err=ERR_X", 8)?.text, "u32assert.err");
+    assert.equal(tokenAt("    swap", 9)?.text, "swap");
+  });
+
+  test("not a path's segment, a comment or a string", () => {
+    assert.equal(tokenAt("    exec.foo::bar", 15), undefined);
+    assert.equal(tokenAt("    exec.foo::bar", 12), undefined);
+    assert.equal(tokenAt("    drop # swap", 13), undefined);
+    assert.equal(tokenAt('    assert.err="swap it"', 18), undefined);
   });
 });

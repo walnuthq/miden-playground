@@ -237,6 +237,74 @@ export const itemMarkdown = ({
     .filter(Boolean)
     .join("\n\n");
 
+// An instruction's row of the reference (`vocabulary.json`).
+export type InstructionDocumentation = {
+  forms: { spelling: string; cycles: string }[];
+  input: string;
+  output: string;
+  note: string;
+};
+
+// An instruction's hover: its spellings, its stack effect, its cycles, and
+// its note when it holds no LaTeX (Monaco doesn't render it: decision 4).
+export const instructionMarkdown = ({
+  forms,
+  input,
+  output,
+  note,
+}: InstructionDocumentation) => {
+  const cycles = forms.filter(({ cycles }) => cycles !== "");
+  return [
+    forms.map(({ spelling }) => `\`${spelling}\``).join(" · "),
+    fence([`${input} → ${output}`]),
+    cycles.length === 0
+      ? ""
+      : cycles.length === 1 ||
+          new Set(cycles.map(({ cycles }) => cycles)).size === 1
+        ? `**Cycles:** ${escapeMarkdown(cycles[0]?.cycles ?? "")}`
+        : `**Cycles:** ${cycles
+            .map(
+              ({ spelling, cycles }) =>
+                `${escapeMarkdown(cycles)} (\`${spelling}\`)`,
+            )
+            .join(" · ")}`,
+    // Already Markdown: the reference is a Markdown file.
+    note && !note.includes("$") ? note : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+};
+
+// The attributes a procedure takes, and what the Playground does with each
+// (`lib/utils/procedure-attributes.ts` reads them).
+export const MASM_ATTRIBUTES = [
+  {
+    name: "@account_procedure",
+    snippet: "@account_procedure",
+    doc: "Part of the account's interface: listed among the account's procedures, which notes and transaction scripts can call, and which the Playground can invoke.",
+  },
+  {
+    name: "@auth_script",
+    snippet: "@auth_script",
+    doc: "The account's authentication procedure: the kernel runs it at the end of every transaction against the account. An account has exactly one.",
+  },
+  {
+    name: "@note_script",
+    snippet: "@note_script",
+    doc: "The note script's entry: runs when an account consumes the note.",
+  },
+  {
+    name: "@transaction_script",
+    snippet: "@transaction_script",
+    doc: "The transaction script's entry: runs once in the transaction, in the executing account's context.",
+  },
+  {
+    name: "@locals",
+    snippet: "@locals(${1:1})",
+    doc: "Reserves `n` local memory elements for the procedure, which `loc_load`, `loc_store` and `locaddr` address.",
+  },
+];
+
 // A module's hover: its path, its doc, its procedures.
 export const moduleMarkdown = ({
   path,

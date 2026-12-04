@@ -1,5 +1,6 @@
 // Regenerates lib/masm/vocabulary.json (the editor's MASM keywords, types and
-// instructions) from the Miden assembler's sources, at the miden-vm tag of
+// instructions, and the instructions' stack effects and cycles from the
+// instruction reference) from the Miden assembler's sources, at the miden-vm tag of
 // `MIDEN_ASSEMBLY_VERSION` (scripts/masm-versions.ts). Run it after bumping
 // the SDK or api-compile's assembler (docs/claude/upgrading-miden.md).
 //
@@ -14,6 +15,7 @@ import {
   extractVocabulary,
   MIDEN_VM_REPO,
   MIDEN_VM_SOURCES,
+  undocumentedInstructions,
 } from "../lib/masm/vocabulary.ts";
 import { MIDEN_ASSEMBLY_VERSION } from "./masm-versions.ts";
 
@@ -67,6 +69,10 @@ if (values.check) {
 } else {
   await writeFile(VOCABULARY, content);
   console.log(
-    `Wrote lib/masm/vocabulary.json from ${MIDEN_VM_REPO} ${ref}: ${vocabulary.keywords.length} keywords, ${vocabulary.types.length} types, ${vocabulary.instructions.length} instructions.`,
+    `Wrote lib/masm/vocabulary.json from ${MIDEN_VM_REPO} ${ref}: ${vocabulary.keywords.length} keywords, ${vocabulary.types.length} types, ${vocabulary.instructions.length} instructions, ${Object.keys(vocabulary.instructionDocs).length} documented.`,
+  );
+  // No hover for these: the reference has no row for them.
+  console.log(
+    `Without a row in the instruction reference: ${undocumentedInstructions(vocabulary).join(", ")}.`,
   );
 }
