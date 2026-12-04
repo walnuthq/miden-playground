@@ -23,9 +23,13 @@ const CodeCommitment = ({ account }: { account: Account }) => {
       <span className="min-w-0 break-all">{account.code}</span>
       <CopyButton content="Copy Code Commitment" copy={account.code} />
       {upgradable && (
+        // At the row's right end on the desktop layout. Not on a phone: the
+        // table is wider than the screen there (the ID doesn't break), so the
+        // end of the row is off the screen.
         <Button
           size="sm"
           variant="outline"
+          className="md:ml-auto"
           onClick={() => openUpgradeAccountDialog(account.id)}
         >
           Upgrade
