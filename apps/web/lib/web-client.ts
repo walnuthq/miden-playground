@@ -295,13 +295,7 @@ export type DeployedComponent = {
   storageSlots: StorageSlot[];
 };
 
-export const clientDeployAccount = async ({
-  client,
-  storageMode,
-  components,
-  scripts,
-  networkNoteFee = 0n,
-}: {
+type AccountBuilderOptions = {
   client: WebClientType;
   storageMode: AccountStorageMode;
   components: DeployedComponent[];
@@ -310,7 +304,20 @@ export const clientDeployAccount = async ({
   scripts: Script[];
   // What the account's custom notes cost their senders (network accounts only).
   networkNoteFee?: bigint;
-}) => {
+};
+
+// The builder of an account made of these components, on a random seed: the
+// basic wallet, then the components in order. The one place an account's
+// code is put together: an upgrade builds its new code here too, so the code
+// is the one a deploy of the same components gets (spec/account-upgrades.md).
+// The seed and the slots' values don't change the code.
+export const accountBuilderFor = async ({
+  client,
+  storageMode,
+  components,
+  scripts,
+  networkNoteFee = 0n,
+}: AccountBuilderOptions) => {
   // Fees are denominated in the native asset of the chain, whose faucet is advertised
   // by the protocol configuration the client receives when it syncs.
   const [builder, feeFaucetId] = await Promise.all([
@@ -389,9 +396,14 @@ export const clientDeployAccount = async ({
       accountBuilder = accountBuilder.withComponent(accountComponent);
     }
   }
+  return accountBuilder;
+};
+
+export const clientDeployAccount = async (options: AccountBuilderOptions) => {
+  const accountBuilder = await accountBuilderFor(options);
   const { account } = accountBuilder.build();
   // console.log(toBase64(account.serialize()));
-  await client.newAccount(account, true);
+  await options.client.newAccount(account, true);
   return account;
 };
 

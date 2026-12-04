@@ -22,4 +22,7 @@ export type Example = ExampleMeta & {
   // The name of the account launching the example deploys, from the script
   // named after the example's id (useExamples).
   accountName: string;
+  // Whether its account is deployed with the Upgrade Manager, so its code
+  // can be upgraded after an edit (spec/account-upgrades.md).
+  upgradable?: boolean;
 };

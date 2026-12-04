@@ -85,13 +85,12 @@ const AccountComponents = ({
   const authenticationComponents = componentScripts.filter(
     ({ type }) => type === "authentication-component",
   );
-  // Every account has the basic wallet component, so list it after the others.
+  // Every account has the basic wallet component, so list it after the others,
+  // with the Upgrade Manager just before it.
+  const lastIds = ["upgrade-manager", "basic-wallet"];
   const accountComponents = componentScripts
     .filter(({ type }) => type === "account-component")
-    .toSorted(
-      (a, b) =>
-        Number(a.id === "basic-wallet") - Number(b.id === "basic-wallet"),
-    );
+    .toSorted((a, b) => lastIds.indexOf(a.id) - lastIds.indexOf(b.id));
   const customAccountComponents = accountComponents.filter(
     (script) => !isBuiltInScript(script),
   );

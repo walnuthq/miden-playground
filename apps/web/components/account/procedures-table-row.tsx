@@ -7,6 +7,7 @@ import useScripts from "@/hooks/use-scripts";
 import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { ProcedureExport, Script } from "@/lib/types/script";
+import { UPGRADE_PROCEDURE_ROOT } from "@/lib/utils/account-upgrades";
 import { procedureParams, procedureResult } from "@/lib/utils/procedure-inputs";
 import { formatProcedureExportPath } from "@/lib/utils/script";
 
@@ -14,7 +15,9 @@ import { formatProcedureExportPath } from "@/lib/utils/script";
 // Components tab. Read-only procedures run locally against the account's
 // stored state (`executeProgram`: no auth procedure, nothing submitted), so
 // they work on any account, network accounts included. State-changing ones
-// submit a transaction, which only No Auth accounts can sign here.
+// submit a transaction, which only No Auth accounts can sign here. The
+// standard `upgrade` needs the new code in the advice map, which only the
+// upgrade action provides.
 export const canInvokeProcedure = ({
   account,
   script,
@@ -25,6 +28,7 @@ export const canInvokeProcedure = ({
   procedureExport: ProcedureExport;
 }) =>
   script.type === "account-component" &&
+  procedureExport.digest !== UPGRADE_PROCEDURE_ROOT &&
   (procedureExport.readOnly || account.components.includes("auth-no-auth"));
 
 const ProceduresTableRow = ({

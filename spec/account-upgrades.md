@@ -1,21 +1,74 @@
 # Upgrading the code of a deployed account
 
-Status: explored, not scheduled, nothing implemented in the playground.
-Explored 2026-11-23 on SDK 0.18.0, where an upgrade took two workarounds.
-Rewritten 2026-11-29 at `39380821` for MASM scripts and SDK 0.18.2, and run
-again on the SDK's mock chain: the standard path now works end to end with no
-workaround. Nothing was run against testnet or mainnet.
+Status: step 0 run 2026-12-04, every point held but Testnet (0.8, left for
+PR B). PR A (the Upgrade Manager, upgradable deploys) in review; PR B not
+started. Decisions taken 2026-12-04; the plan is in "Implementation" below,
+written for the agent that builds it.
+
+History: explored 2026-11-23 on SDK 0.18.0, where an upgrade took two
+workarounds. Rewritten 2026-11-29 at `39380821` for MASM scripts and SDK
+0.18.2, and run on the SDK's mock chain: the standard path works end to end
+with no workaround. Revisited 2026-12-04 on SDK 0.19.0 by reading the types
+and the crates: nothing about upgrades changed. Step 0 ran on 0.19.0's mock
+chain the same day, with an account built the playground's way: every point
+held ("What was run"). Nothing was ever run against testnet or mainnet.
 
 The playground deploys an account from a list of components and never changes
-that list afterwards. The question is whether it can replace the code of an
-account that is already on chain.
+that list afterwards. This feature lets it replace the code of an account that
+is already on chain.
 
-Answer: yes, and it is now a small feature. Three limits still shape it: an
-account must be deployed with the upgrade procedure to be upgradable, the
-storage layout cannot change, and network accounts are out of reach from the
-web SDK.
+Three limits shape it: an account must be deployed with the upgrade procedure
+to be upgradable, the storage layout cannot change, and network accounts are
+out of reach from the web SDK.
 
-## What changed since the first version
+## The scenario to support
+
+1. The user launches the Counter Contract example. Its account is deployed
+   automatically, on Testnet, from the first build of `counter-account`.
+2. The user edits `counter-account` so `increment_count` adds 5 instead of 1,
+   and compiles.
+3. The account page shows that the account runs an older build, and an
+   **Upgrade** button next to the code commitment.
+4. The button opens an upgrade dialog. The user upgrades the account to the
+   latest build of the counter package.
+5. The code commitment changes, the count is kept, and the next
+   `increment_count` adds 5.
+
+## Decisions (2026-12-04)
+
+1. **Opt in through a built-in Upgrade Manager component**, not through the
+   counter's source. Tutorials 6 and 10 and `mainnet-network-counter.spec.ts`
+   need the example's `counter-account` package to match the counter already
+   deployed on Testnet, which has no `upgrade` root, so the source can't carry
+   the re-export. A user's own re-export is still recognised (the button keys
+   on the procedure root) but only the built-in path is built and tested.
+2. **A No Auth account may be upgraded**, and the dialog says that anyone can
+   do it. Such an account already lets anyone call its procedures and move its
+   assets. The owner-controlled variant is left out (see "Left out").
+3. **The dialog picks the new account component**: it defaults to the same
+   script at its latest build and can be swapped for another compiled account
+   component. The auth component is fixed. No adding or removing components.
+4. **The Counter Contract example's auto-deploy includes the Upgrade
+   Manager; the Deploy account dialog gets an "Upgradable" checkbox, off by
+   default.** Tutorial deploys are unchanged.
+
+## What changed in 0.19.0
+
+Nothing that this spec rests on (read 2026-12-04, not run):
+
+- The typings of `AccountCode`, `AccountBuilder`, `AccountComponent`,
+  `NoteScript`, `NoteAttachment`, `TransactionRequest` and
+  `TransactionRequestBuilder` are the same in 0.18.2 and 0.19.0. The 197-line
+  diff of `miden_client_web.d.ts` is RPC and storage additions.
+- The `asm/` trees of `miden-protocol` and `miden-standards` are byte-identical
+  between 0.18.0 and 0.19.0. `miden-tx` changed only its manifest. Storage
+  upgrades are still unsupported (`TODO(storage_upgrades)`).
+- The SDK's wasm links protocol, standards and tx 0.19.0 with `miden-assembly`
+  0.36.3; api-compile assembles on 0.36.6 and protocol 0.19.0.
+- The `web-client-usage` skill's paragraph on the builder is unchanged, and
+  the four upstream gaps below are still open.
+
+## What changed between the first and the second version
 
 Two things moved, and both remove work.
 
@@ -32,7 +85,7 @@ Two things moved, and both remove work.
   (`miden-standards` 0.18.0, `asm/components/upgrade/manager/manager.masm`).
   The API adds `miden-standards` to the manifest of any source that names it
   (`usesStandards`, `apps/api/lib/toml.ts`), and api-compile assembles on
-  protocol 0.18.0 now, the version the SDK runs.
+  the protocol version the SDK runs (0.18.0 then, 0.19.0 now).
 
 - **SDK 0.18.1 added the request builder.**
   `TransactionRequestBuilder.buildAccountCodeUpgrade(code)` builds the whole
@@ -50,7 +103,8 @@ the question of Rust-compiled components as the new code.
 ## How an upgrade works in the protocol
 
 Read in `miden-protocol` 0.18.0, `miden-standards` 0.18.0 and `miden-tx` 0.18.0
-(`~/.cargo/registry/src`), the versions api-compile and the SDK are both on.
+(`~/.cargo/registry/src`). The 0.19.0 crates, which api-compile and the SDK are
+both on now, have the same `asm/` trees, so all of it holds.
 
 - **An account upgrades itself.** Its code needs a procedure that calls
   `miden::protocol::native_account::upgrade`, with
@@ -108,9 +162,10 @@ Read in `miden-protocol` 0.18.0, `miden-standards` 0.18.0 and `miden-tx` 0.18.0
   script is four lines: pad the storage commitment, `call` the standard
   `upgrade`.
 
-## What the web SDK 0.18.2 exposes
+## What the web SDK exposes
 
-Read in the installed types (`miden_client_web.d.ts`).
+Read in the installed types (`miden_client_web.d.ts`) of 0.18.2. The same
+holds on 0.19.0.
 
 | Piece                                                     | Web SDK 0.18.2                                                                   |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -129,6 +184,74 @@ Network Scripts and Code Upgrades"): the account needs `UpgradeManager` with
 request fails if own output notes or an expiration delta are set.
 
 ## What was run
+
+### 2026-12-04: step 0, SDK 0.19.0
+
+A Node script against `MockWasmWebClient.createClient()` (the Node binding,
+which runs the native SDK rather than the wasm), calling the client methods the
+app calls: `createCodeBuilder`, `newAccount`, `submitNewTransaction`,
+`proveBlock`, `syncState`, `getAccount`. The counter is the example's
+`counter-account` package, launched on the local API with a local api-compile
+(package commitment `0xc586e89be2…`), and the same source with `add.5` in
+place of `add.1`, compiled through `PATCH /scripts/:id` (`0x73d549007b…`).
+
+The account is built as `clientDeployAccount` builds it: a 32-byte seed,
+`storageMode`, `withBasicWalletComponent()`, `withNoAuthComponent()`, the
+Upgrade Manager (`pub use {upgrade} from miden::standards::account_upgrade`,
+compiled with `compileAccountComponentCode` and `AccountComponent.compile`,
+with one empty value slot `…::authority::authority_config`), then the counter
+from its package with an empty `counter_account::count_map`, each with
+`withSupportsAllTypes()`, then `build()`. Committed with an empty transaction,
+as `commitMockAccount` does, then incremented by a transaction script linked
+against the package that `call`s the procedure's digest.
+
+| Step                    | Code commitment | Nonce | Counter |
+| ----------------------- | --------------- | ----- | ------- |
+| commit                  | `0xf9d67e6438…` | 1     | 0       |
+| v1 increment            | `0xf9d67e6438…` | 2     | 1       |
+| upgrade to `add.5`      | `0xe18cff0074…` | 3     | 1       |
+| increment (new package) | `0xe18cff0074…` | 4     | 6       |
+
+The same table, commitments included, for a public and for a private account.
+Point by point:
+
+1. The account builds and deploys with the Upgrade Manager and No Auth.
+2. A first empty transaction commits it (nonce 1); the increment then works.
+3. The same component list on a second builder, with seed 7 instead of 1, two
+   entries in the count map and `[1, 1, 0, 0]` in the authority slot, gives
+   `0xf9d67e6438…`, the deployed account's code commitment.
+4. `buildAccountCodeUpgrade(throwaway.code())`, submitted from the account,
+   then a proven block and a sync: the stored account has the throwaway's
+   commitment, the count is kept, and the next increment adds 5. A script
+   linked against the old package then fails with `procedure with root digest
+   0x245e9599… could not be found`. `code.hasProcedure` is false for the old
+   `increment_count` root and true for the new one. With No Auth, nothing but
+   the transaction itself authorised the upgrade.
+5. The Upgrade Manager's one procedure, `upgrade`, has root
+   `0xb3178e4f59112b68ed6c6b878146e886040c4e1e5500b5aaecbc91d790c50612`
+   (`getProcedures()`, `isAuth` false). api-compile gives the same digest for
+   the same line in a package named `upgrade-manager`, path
+   `::upgrade_manager::upgrade`, signature two words in, nothing out, marked
+   `@account_procedure`, `readOnly` false. That package's commitment is
+   `0x480f5bcba0b55340a0a8e76f05c39a2de0f8e601b45794a3fc129ffab929d50b`.
+   (The basic wallet built-in's stored commitment, `0xf2e5b2d0…`, is no longer
+   what api-compile gives its MASM today, `0xfd8ca0d1…`; its three digests
+   still match. Nothing reads a built-in's commitment for a decision.)
+6. `storage().getSlotNames()`, on the deployed account, the throwaway and the
+   upgraded account alike: `counter_account::count_map`,
+   `miden::standards::access::authority::authority_config`,
+   `miden::standards::inspection::storage_schema::commitment`. `build()` adds
+   the last one, so both sides of a comparison carry it, and a comparison by
+   names holds.
+7. A private account: the same rows, the same commitments.
+8. Testnet by hand: not run yet, left for when PR B runs locally.
+9. `RpcClient.getStatus()` from the Node binding (the browser's is refused,
+   `spec/sdk-features.md` N6): Mainnet's node is `0.18.3`, Testnet's `0.18.4`.
+   `miden-client` 0.19.0, which SDK 0.19.0 wraps, builds its protos from
+   `miden-node-proto-build` 0.18.4 and depends on `miden-protocol` 0.19, so a
+   0.18 node runs protocol 0.19. That Mainnet's 0.18.3 runs the same protocol
+   is inferred from the shared minor version, and from the app's 0.19.0
+   client working there; the node's protocol crate version was not read.
 
 ### 2026-11-29: the standard path, SDK 0.18.2
 
@@ -235,99 +358,323 @@ root digest 0x…`. Still true, no longer the way to do it.
 
 ## What is not verified
 
-- **A real node.** Testnet runs protocol 0.18, and the Rust client's
+Step 0 (2026-12-04) settled 0.19.0, the playground's way of building an
+account, No Auth and a private account, on the mock chain.
+
+- **The wasm build.** Step 0 ran the Node binding. The app runs the wasm one;
+  PR B's e2e specs are the first upgrades through it.
+- **A real node.** Testnet runs protocol 0.19, and the Rust client's
   integration tests upgrade accounts on a node
   (`bin/integration-tests/src/tests/code_upgrade.rs` in `0xMiden/rust-sdk`), but
-  both runs here were on the mock chain. Fees were not involved either.
-- **Mainnet.** Not checked which protocol version it runs.
-- **An account built the way the playground builds one.** `clientDeployAccount`
-  (`apps/web/lib/web-client.ts`) adds the basic wallet component and builds
-  with `build()`; the run used `contracts.deploy`. The throwaway account must
-  be built by the same code path as the deploy, or its code is other code.
-- **A No Auth account**, which is what a Testnet sandbox mostly deploys. It
-  should work, and is the case that needs a decision (see Authorisation).
-- **A private account**, and **a synced update**: another client learning of
-  the new code of a public account through sync. The playground's own client
-  is the one that submits, so the second matters for an account imported by
-  address elsewhere.
-- **An external signer** (Bread, Para, a Guardian multisig). The run signed
-  with a local Falcon key.
+  every run here was on the mock chain. Fees were not involved either. Step
+  0.8 is still to do.
+- **Mainnet.** Its node is 0.18.3, so protocol 0.19 by inference only (step
+  0.9). The feature stays off there until an upgrade has been seen on Testnet.
+- **A synced update**: another client learning of the new code of a public
+  account through sync. The playground's own client is the one that submits,
+  so this matters for an account imported by address elsewhere.
+- **An external signer** (Bread, Para, a Guardian multisig). Their wallets
+  never carry the upgrade procedure, so the feature doesn't reach them.
 - **A storage layout that doesn't match.** The kernel doesn't check it; what
   the account then does was not tried.
 - **Size limits.** No large code was tried. The code travels in the advice
   map, so the limit is the request's.
 - **`OwnerControlled`** and anything that upgrades from a note.
 
-## Shape of a playground feature
+## What the playground does today
 
-Not designed; these are the constraints, redrawn for MASM.
+Read 2026-12-04 at `968005e5`. Paths are under `apps/web` unless they start
+with `apps/api`.
 
-- **Opt in at deploy, in the source or by a component.** Two ways to get the
-  procedure into an account, both giving the standard root:
-  - the user's own component re-exports it (the line above). It costs nothing
-    to build: it works today for anyone who writes it, and the deploy form
-    lists the procedure. What it lacks is the authority slot, which the
-    source doesn't declare (`metadata.slotNames` only finds `word("…")`
-    constants), so the user has to add it by hand in the deploy form;
-  - an "Upgrade Manager" component the playground ships, next to the other
-    standard components in `lib/types/default-scripts`, with the authority
-    slot in its hand-written schema (`storage-schemas.ts`), defaulting to
-    `AuthControlled`. Recommended: it is a checkbox at deploy, and it keeps
-    the slot out of the user's hands. Built-ins are assembled in the browser,
-    and the SDK's assembler resolved the re-export in the run above.
+- **An account stores script ids, nothing else about its code's origin.**
+  `Account.components: string[]` (`lib/types/account.ts`) holds built-in ids
+  (`basic-wallet`, `auth-no-auth`) and package ids. No package commitment, no
+  slot values, no seed and no key are kept from the deploy. `Account.code` is
+  the code commitment.
+- **A recompile overwrites the script in place** (`SCRIPT_COMPILED`,
+  `components/global-context/reducer/script.ts`; one row per package in the
+  API). So after the scenario's edit, the Components tab lists the new build's
+  procedures and digests, Invoke links against the new package
+  (`procedureCallScript`, `lib/web-client.ts`) and calls a root the account
+  doesn't have: the preview fails with `procedure with root digest 0x…`.
+  Nothing warns about it. The only "stale" notion is between scripts, in the
+  Simulate tab (`lib/simulation/foreign-accounts.ts`).
+- **`components` is copied forward**, never re-derived, by sync
+  (`hooks/use-app-state.ts`, `wasmAccountToAccount({ components:
+  previousAccount.components })`) and by `recordTransaction`
+  (`hooks/use-transactions.ts`). `code` does refresh. Components are derived
+  from code only when none are given (`verifyAccountComponents`,
+  `lib/web-client.ts`: a script matches when every export digest is in the
+  code), which is the import path, project links included.
+- **The deploy dialog sends one auth component and one account component**
+  (`components/accounts/deploy-account-dialog.tsx`). `deployAccount`
+  (`hooks/use-accounts.ts`) and `clientDeployAccount` take any list.
+  `deployAccount` funds the account, which on MockChain is an empty
+  transaction (`commitMockAccount`), so a deployed account has nonce 1 and may
+  upgrade.
+- **The example's auto-deploy** is `loadExample` in `hooks/use-examples.ts`:
+  `auth-no-auth` plus the counter with `schemaStorageSlots(metadata.storage)`,
+  public, on Testnet. The stored list is `["basic-wallet", "auth-no-auth",
+  <counter id>]`. The MockChain and Mainnet sandboxes and tutorials 6, 9 and
+  10 get the same packages through `counterExampleStarter` without the
+  account.
+- **Built-in account components are MASM assembled in the browser**
+  (`lib/types/default-scripts`, `assembledFromMasm`), with hand-written
+  `procedureExports`, `commitment` and a schema in `storage-schemas.ts`.
+  `basic-wallet.ts` and `fungible-faucet.ts` already re-export standards
+  procedures with `pub use`, the form the Upgrade Manager needs.
+  `deployableAccountComponents` (`lib/utils/account-components.ts`) leaves
+  built-in account components out of the deploy form.
+- **The submit path to reuse** is `submitNewTransaction`
+  (`hooks/use-transactions.ts`): execute, deliver, `proveMockBlock` and `sync`
+  on MockChain, then `recordTransaction`. The Invoke dialog previews with
+  `client.executeTransaction`, which writes nothing, then submits through
+  `TransactionPreviewForm`.
+- **The account page**: `components/account/account-information-table.tsx`
+  has the Code commitment row (#869); `account.tsx` mounts the page's
+  dialogs; `account-components.tsx` and `procedures-table-row.tsx` render the
+  Components tab and the Invoke button. Dialogs open through a reducer flag
+  and an id (`OPEN_VERIFY_ACCOUNT_COMPONENT_DIALOG` is the pattern).
+- **Verification after a deploy** is `verifyAccountComponentsFromPackageIds`
+  (`hooks/use-accounts.ts`), skipped on MockChain and in tutorials. The
+  account page reads the registry by code commitment
+  (`["verifiedAccountComponents", networkId, account.code]`).
 
-  Accounts deployed without it stay as they are: every account that exists
-  today, Bread and Para wallets, the tutorial accounts.
+## Implementation
 
-- **The upgrade action.** On the account page, for an account that has the
-  `upgrade` procedure: choose the new component list, check the storage
-  layout against the current one (same slot names and kinds; new components
-  may only bring procedures), build the throwaway account, show the old and
-  new code commitments, submit `buildAccountCodeUpgrade(code)`, then replace
-  the account's stored components. The account page already shows the code
-  commitment (#869), which is the visible proof.
-- **The layout check has less to go on than it had.** A MASM package has no
-  storage schema. The check can compare slot names (the account's, against
-  what the new sources declare) and, for a value or a map, what the account
-  holds; it can't compare types. Say so in the dialog rather than promise a
-  safe upgrade.
-- **Dry run first.** The Simulate tab's mock client can run the upgrade on a
-  copy of the account before anything is submitted, which catches a missing
-  procedure, a frozen authority and a bad code build.
-- **MockChain.** The transaction needs `proveMockBlock` and a sync after it, as
-  any new submit path (`docs/claude/mockchain-sandbox.md`). It is also where
-  the feature is easiest to try: local keys, no fees, and the run above is
-  that sandbox's client.
-- **Authorisation.** `AuthControlled` leaves the account's auth procedure as
-  the only gate. With a signing auth component the signature is the gate.
-  With `auth-no-auth`, anyone who can submit a transaction for the account
-  can replace its code, and on Testnet and Mainnet a sandbox deploys No Auth
-  accounts almost exclusively. Three options: refuse the combination; allow
-  it with a warning, as a teaching setup; or make such an account
-  `OwnerControlled`, owned by the connected wallet, upgraded by a note the
-  wallet sends and the account consumes in a transaction that carries
-  `withAccountCodeUpgrade(code)`. The third is the only real answer for a
-  public sandbox and is the part that needs a spike: `Ownable2Step`'s slot
-  (`miden::standards::access::ownable2step::owner_config`) and its
-  procedures come from MASM the same way, but the note is a custom one whose
-  script calls `upgrade`, and nothing here was run.
-- **Network accounts.** They only run allowlisted scripts, so they need the
-  standard `UPGRADE` note, whose code travels in attachments (scheme 7) built
-  from the serialized `AccountCode`. `NoteAttachment.fromWords` and
-  `NetworkAccountTarget.toAttachment` exist, `AccountCode.serialize` doesn't,
-  so the note would rest on the byte cut of the appendix. Leave them out until
-  upstream ships `UpgradeNote`.
-- **Scripts linked to the old code.** A script compiled against a removed or
-  changed procedure fails after the upgrade with `procedure with root digest`.
-  The Invoke button, the Simulate tab's targets and saved scripts need the
-  account's current components.
+Three steps. One PR each for A and B; step 0 produces no PR. Work in the main
+checkout on a new branch per PR.
+
+### Step 0: a spike on 0.19.0
+
+A Node script against `MidenClient.createMock()`, kept in the scratchpad and
+run from `apps/web` so the SDK resolves (the 2026-11-29 run above is the
+model). Its results go into this spec. If a point fails, stop and report: the
+design below rests on each of them.
+
+1. Build the account as `clientDeployAccount` does:
+   `new AccountBuilder(seed).storageMode(public).withBasicWalletComponent()`,
+   `.withNoAuthComponent()`, then the Upgrade Manager compiled from MASM
+
+   ```masm
+   pub use {upgrade} from miden::standards::account_upgrade
+   ```
+
+   with one empty value slot,
+   `miden::standards::access::authority::authority_config`, then the counter
+   from the example's **package** (`AccountComponent.fromPackage`, compiled by
+   a local api-compile or taken from a launched example), each with
+   `withSupportsAllTypes()`, then `build()`.
+
+2. Commit it (an empty transaction, as `commitMockAccount` does), increment
+   once.
+3. Build the same component list again on a second builder with another seed
+   and other slot values: the code commitment must equal the deployed one.
+   This is the invariant the dialog's "Already up to date" rests on.
+4. Recompile the counter with `add.5`, build the throwaway, submit
+   `buildAccountCodeUpgrade(code)`, prove a block, sync. Expect: new
+   commitment, count kept, the next increment adds 5, a script linked against
+   the old package fails.
+5. Record the root of `upgrade` (`getProcedures()` on the compiled component):
+   the built-in's `procedureExports` and the `upgradable` check need it. Record
+   the component's commitment the way the other built-ins' were obtained.
+6. Record `storage().getSlotNames()` of the throwaway and of the deployed
+   account, to see what `build()`'s schema commitment component adds and
+   whether a layout comparison by names is sound.
+7. Repeat 1 to 4 with a private account.
+8. One upgrade by hand on Testnet, through the app once PR B runs locally or
+   with the script against a Testnet client: a real node, fees.
+9. Find which protocol version Mainnet runs.
+
+### PR A: the Upgrade Manager component, upgradable deploys
+
+- **The built-in.** `lib/types/default-scripts/upgrade-manager.ts`, id
+  `upgrade-manager`, type `account-component`, the one-line MASM above, its
+  `procedureExports` (the `upgrade` root from step 0) and `commitment`.
+  Register it in `default-scripts/index.ts` (and `defaultScriptIds`). Schema
+  `upgradeManagerStorage` in `storage-schemas.ts`: one value slot,
+  `miden::standards::access::authority::authority_config`, default the empty
+  word, described as "0 = the account's auth procedure alone authorises an
+  upgrade". Title "Upgrade Manager" in `builtInComponentTitles`
+  (`lib/utils/account-components.ts`). It stays out of
+  `deployableAccountComponents`.
+- **The deploy dialog.** An "Upgradable" checkbox, off by default, with one
+  line of help ("Adds the Upgrade Manager component, so the account's code
+  can be replaced later"). Hidden when the auth component is Network Account
+  and on networks where upgrades are off. When checked, `components` gains
+  `{ scriptId: "upgrade-manager", storageSlots:
+  schemaStorageSlots(upgradeManagerStorage) }`. The slot is not editable in
+  the form.
+- **The example.** `loadExample` (`hooks/use-examples.ts`) adds the same entry
+  to the Counter Contract's auto-deploy. Only that path: the sandboxes'
+  starters and the tutorials deploy as before.
+- **One builder path.** Split the builder part of `clientDeployAccount` into
+  `accountBuilderFor({ client, storageMode, components, scripts,
+  networkNoteFee })`, returning the `AccountBuilder`. `clientDeployAccount`
+  becomes that plus `build()` and `newAccount`. PR B builds the throwaway
+  with it.
+- **The Components tab.** The Upgrade Manager is listed with the built-ins
+  (`account-components.tsx` sorts `basic-wallet` last; put it next to it). Its
+  `upgrade` row gets no Invoke button (`canInvokeProcedure`,
+  `procedures-table-row.tsx`): the procedure takes a commitment and needs the
+  code in the advice map, which only the upgrade action provides.
+- **Imports.** Check that `verifyAccountComponents` lists the built-in for an
+  account imported by address or from a project link, and add it if built-in
+  account components are skipped there.
+- **A network gate.** `supportsAccountUpgrades(networkId)` in an SDK-free
+  util: true on `mmck`, `mtst` and `mdev`, false on `mm` until step 0.9 says
+  otherwise.
+
+### PR B: the out-of-date state and the upgrade action
+
+**The state of an account's code.** A hook, `hooks/use-account-code-status.ts`,
+modelled on `hooks/use-script-target-accounts.ts` (which already asks
+`code.hasProcedure` per root through `clientAccountMissingProcedures` and
+caches by `account.code` and the roots). For an account it returns:
+
+- `upgradable`: the code has the `upgrade` root, the account has no
+  `auth-network-account` component, `isAuthorized(account)`
+  (`hooks/use-accounts.ts`) and `supportsAccountUpgrades(networkId)`;
+- `staleComponents`: the ids of non-built-in components with an export digest
+  that is not in the code;
+- `missingRoots`: those digests, for the procedures table.
+
+The pure part (which components are stale given a set of missing digests)
+goes in `lib/utils`, SDK-free, with a unit test. The account page isn't in
+the shell's static graph, but check `vite build`.
+
+**The account page.**
+
+- `account-information-table.tsx`: an "Upgrade" button in the Code commitment
+  cell, after the copy button, shown when `upgradable`. It opens the dialog
+  with `openUpgradeAccountDialog(account.id)`. Below `sm` the commitment must
+  not push the button out of reach: wrap the hex or put the button under it,
+  and keep the page from overflowing down to 320 px.
+  `e2e/mobile/mobile-sandbox.spec.ts` (the "Code commitment" assertion near
+  line 257) matches that cell's text against `^0x[0-9a-f]{64}$` and has to
+  follow.
+- Components tab: an "Out of date" badge on a stale component's table, with
+  "The account runs an older build of this script" and, when `upgradable`, a
+  pointer to the Upgrade button. A procedure whose root is in `missingRoots`
+  has its Invoke button disabled with the same reason, instead of failing in
+  the preview with `procedure with root digest`. Don't parse that error's
+  text.
+
+**The dialog.** `components/accounts/upgrade-account-dialog.tsx`, mounted in
+`components/account/account.tsx` with the page's other dialogs, opened by
+`OPEN_UPGRADE_ACCOUNT_DIALOG` / `CLOSE_…` and an account id in state
+(`lib/types/state.ts`, `reducer/account.ts`). It shares pieces with the deploy
+dialog, extracted from it, rather than being the same component: the
+component `Select`, the dialog shell (`modal={false}`,
+`disablePointerDismissal`, `grid-cols-[minmax(0,1fr)]
+max-h-[calc(100dvh-2rem)] overflow-y-auto`). An upgrade has no name, no
+storage mode and no storage editor, since storage is untouched.
+
+Its content, top to bottom:
+
+- the auth component, read-only;
+- the account component: a select defaulting to the account's current
+  non-built-in component, with the options of `deployableAccountComponents`.
+  The Upgrade Manager and the basic wallet stay in the list implicitly;
+- the storage layout check: the throwaway's slot names against the account's,
+  and value or map where the app knows the kind (`account.storage`). A
+  mismatch names the slots and disables the button. One line says the check
+  compares names and kinds, not types, and that a mismatched layout leaves an
+  unusable account;
+- the current and the new code commitment. Equal: "Already up to date",
+  button disabled;
+- for a No Auth account, a notice: anyone can submit this upgrade for this
+  account;
+- a preview, then "Upgrade", as the Invoke dialog does with
+  `TransactionPreviewForm`.
+
+A failed preview is read with `executionError(error)`. On error the dialog
+resets its loading state, shows a toast and stays open.
+
+**The logic.**
+
+- `clientAccountUpgradeCode({ client, account, components, scripts })` in
+  `lib/web-client.ts`: `accountBuilderFor` with the account's storage mode and
+  the new component list, slot names and kinds taken from the account's
+  storage with empty values, `build()`, no `newAccount`. Returns the
+  `AccountCode` and the slot names.
+- `upgradeAccount({ accountId, components })` in `hooks/use-accounts.ts`:
+  `new TransactionRequestBuilder().buildAccountCodeUpgrade(code)`, then
+  `submitNewTransaction`. It already proves the mock block and syncs; don't
+  add a second path. The request must carry no own output notes and no
+  expiration delta.
+- `recordTransaction` takes an optional `components` and writes it in the same
+  dispatch as the new `code`, so the page never shows the new code with the
+  old list. Sync keeps copying the list forward, which is then the new one.
+- After success, `verifyAccountComponentsFromPackageIds` for the new list,
+  under the deploy's conditions (not MockChain, not a tutorial).
+- Analytics: `upgrade_account` with `{ network_id, outcome }`, appended to
+  `lib/analytics-events.ts`, `analytics-events.test.ts`,
+  `scripts/analytics-report.ts` and `spec/product-analytics-events.md`. No
+  account id, script name or error text.
+
+### Docs
+
+- This spec: step 0's results, then "what shipped" once A and B are merged.
+- `docs/claude/account-upgrades.md` and a line in `CLAUDE.md`'s area guides.
+  The rules worth keeping: the throwaway is built with `accountBuilderFor`,
+  never a second builder; an upgrade replaces `account.components`; staleness
+  is `hasProcedure` on the code, never a stored commitment; the counter's
+  source must not gain the re-export.
+- `docs/claude/examples.md`: the Counter Contract's auto-deploy carries the
+  Upgrade Manager.
+- Tutorial copy: grep `apps/web/components/tutorials` for steps that describe
+  the deploy dialog and the account page (tutorials 6, 7, 9, 10, 12). No
+  change is expected: the checkbox is off, and the button and the badge only
+  show on an upgradable or stale account. Tutorial 7 recompiles the counter
+  template before deploying, so its account isn't stale; check tutorial 12,
+  which edits and recompiles after a deploy.
+- `pnpm exec oxfmt` on every edited Markdown file.
+
+### Tests
+
+- Unit (`node --test`): the stale helper, the layout comparison, the reducer's
+  dialog flag, the analytics event list, `deployableAccountComponents` still
+  leaving the built-in out.
+- e2e, with the web app on 3000 and the API on 3001:
+  - `mockchain-sandbox.spec.ts`: deploy a counter with "Upgradable", increment
+    to 1, change the increment to 5 (`increaseIncrementEdits` in
+    `lib/utils/tutorial-code.ts` is that edit), compile, see "Out of date" and
+    Invoke disabled on `increment_count`, upgrade, see the code commitment
+    change and the badge go, increment to 6;
+  - `example-counter-contract.spec.ts`: the scenario on the example's Testnet
+    account;
+  - the `e2e/mobile` projects (`mobile-safari`, `mobile-chrome`,
+    `mobile-small`) for the account page and the dialog;
+  - tutorials 6, 7, 9, 10 and 12 unchanged.
+- `pnpm lint`, the typecheck, `vite build`.
+- `pnpm templates:check` is expected to pass unchanged: no template or example
+  source is edited.
+
+## What an upgrade changes elsewhere
+
+- **Scripts linked to the old code.** A note or transaction script compiled
+  against the old build calls roots the account no longer has. They are stale
+  in the existing sense (their dependency's commitment changed) and need a
+  recompile; the Simulate tab already says so. The example's `increment-note`
+  also asserts that the count went up by one, so it fails by design against a
+  counter that adds 5.
+- **Simulate targets.** `useScriptTargetAccounts` checks roots against the
+  code and caches by commitment, so it follows an upgrade without a change.
+- **Saved projects and project links.** A saved project keeps
+  `account.components` and the store, both updated. A project link carries a
+  name and an address; the importer derives components from the code.
 - **Verification.** The registry answers by code, and an upgraded account has
-  other code: its components must be verified again (the playground verifies
-  on deploy, `verifyAccountComponentsFromPackageIds` in
-  `hooks/use-accounts.ts`; the upgrade action should do the same). How the
-  verifier's viewer shows an account whose code changed was not looked at.
-- **Tutorial copy.** A new button on the account page: grep
-  `apps/web/components/tutorials` for the steps that describe that page.
+  other code: PR B verifies again. How the verifier's viewer shows an account
+  whose code changed was not looked at.
+- **Accounts that can never be upgraded.** Every account deployed without the
+  Upgrade Manager: all existing ones, Bread and Para wallets, tutorial
+  accounts. For those, a stale component gets the badge and no button; the
+  way out is a new deploy.
+- **The Upgrade Manager's slot.** An upgradable account has one more component
+  and one more storage slot than the same account without it. Specs and
+  tutorial steps that count slots or components only see it on the example's
+  account and on checkbox deploys.
 
 ## Issues to file upstream
 
@@ -369,19 +716,29 @@ which no longer concerns the playground.
   Until then an upgrade cannot add a slot, which rules out most real changes to
   a contract's state.
 
-## Decisions left open
+## Left out
 
-1. **Build it or not.** The cost dropped from "a built-in component, a custom
-   transaction script and a fragile byte cut" to "a component with one line,
-   one SDK call and a dialog". What it buys is a teaching feature: a contract
-   whose code changes under a fixed address and storage. The storage limit
-   keeps it from being how real contracts evolve for now.
-2. **No Auth accounts** (see Authorisation): refuse, warn, or owner-controlled.
-   This decides whether the feature is useful outside the MockChain sandbox
-   and tutorials.
-3. **Where it starts.** Recommended: the MockChain sandbox first, where local
-   keys make `AuthControlled` meaningful and a run costs nothing, then Testnet
-   once decision 2 is taken and one upgrade has been seen on a node.
+- **Owner-controlled upgrades.** The only real protection for a No Auth
+  account on a public network: `OwnerControlled` authority, the account owned
+  by the connected wallet (`Ownable2Step`, slot
+  `miden::standards::access::ownable2step::owner_config`), upgraded by a note
+  the wallet sends and the account consumes in a transaction that carries
+  `withAccountCodeUpgrade(code)`. Nothing of it was run. It needs a spike
+  first.
+- **Network accounts.** They only run allowlisted scripts, so they need the
+  standard `UPGRADE` note, whose code travels in attachments (scheme 7) built
+  from the serialized `AccountCode`. `NoteAttachment.fromWords` and
+  `NetworkAccountTarget.toAttachment` exist, `AccountCode.serialize` doesn't,
+  so the note would rest on the byte cut of the appendix. Wait for upstream's
+  `UpgradeNote`.
+- **Changing the auth component, adding or removing components.** The second
+  needs a deploy dialog with several account components first.
+- **Storage changes.** Not possible in the protocol yet.
+- **Mainnet**, until its protocol version is known and one upgrade has been
+  seen on Testnet.
+- **A dry run in the Simulate tab.** The dialog's preview on the app's client
+  covers a missing procedure, a frozen authority and a bad code build.
+- **A tutorial.** A natural follow-up once the feature is on Testnet.
 
 ## Appendix: the 0.18.0 workarounds
 

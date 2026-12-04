@@ -17,6 +17,7 @@ const builtInComponentTitles: Record<string, string> = {
   "auth-guarded-multisig": "Guarded Multisig",
   "auth-network-account": "Network Account",
   "basic-wallet": "Basic Wallet",
+  "upgrade-manager": "Upgrade Manager",
   "fungible-faucet": "Fungible Faucet",
 };
 

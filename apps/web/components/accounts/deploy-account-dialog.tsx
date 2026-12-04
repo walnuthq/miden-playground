@@ -1,4 +1,5 @@
 import { Button } from "@workspace/ui/components/button";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -41,6 +42,10 @@ import {
   componentTitle,
   deployableAccountComponents,
 } from "@/lib/utils/account-components";
+import {
+  supportsAccountUpgrades,
+  upgradeManagerComponent,
+} from "@/lib/utils/account-upgrades";
 import { entryPointExport } from "@/lib/utils/script";
 import {
   initialSlotsOf,
@@ -115,6 +120,7 @@ const DeployAccountDialog = () => {
   const [authStorageSlots, setAuthStorageSlots] = useState<StorageSlot[]>([]);
   const [scriptId, setScriptId] = useState("");
   const [storageSlots, setStorageSlots] = useState<StorageSlot[]>([]);
+  const [upgradable, setUpgradable] = useState(false);
   const [allowedNoteScriptIds, setAllowedNoteScriptIds] = useState<string[]>(
     [],
   );
@@ -130,6 +136,10 @@ const DeployAccountDialog = () => {
   const authScript = authScripts.find(({ id }) => id === authScriptId);
   const script = accountScripts.find(({ id }) => id === scriptId);
   const isNetworkAccount = authScriptId === NETWORK_ACCOUNT_ID;
+  // A network account only runs allowlisted scripts: upgrading one takes the
+  // standard UPGRADE note, which the web SDK can't build yet.
+  const canBeUpgradable =
+    !isNetworkAccount && supportsAccountUpgrades(networkId);
   // Network Account's slots come from its two script pickers. No Auth has
   // none.
   const showAuthStorage =
@@ -146,6 +156,7 @@ const DeployAccountDialog = () => {
     setAuthStorageSlots([]);
     setScriptId("");
     setStorageSlots([]);
+    setUpgradable(false);
     setAllowedNoteScriptIds([]);
     setAllowedTransactionScriptIds([]);
     closeDeployAccountDialog();
@@ -211,6 +222,9 @@ const DeployAccountDialog = () => {
                 storageMode,
                 components: [
                   authComponent,
+                  ...(upgradable && canBeUpgradable
+                    ? [upgradeManagerComponent()]
+                    : []),
                   { scriptId: script.id, storageSlots },
                 ],
               });
@@ -319,6 +333,24 @@ const DeployAccountDialog = () => {
                 </SelectContent>
               </Select>
             </div>
+            {canBeUpgradable && (
+              <div className="flex items-start gap-2 sm:col-span-2">
+                <Checkbox
+                  id="upgradable"
+                  className="mt-0.5"
+                  checked={upgradable}
+                  disabled={loading}
+                  onCheckedChange={(checked) => setUpgradable(checked)}
+                />
+                <div className="grid gap-1">
+                  <Label htmlFor="upgradable">Upgradable</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Adds the Upgrade Manager component, so the account&apos;s
+                    code can be replaced later.
+                  </p>
+                </div>
+              </div>
+            )}
             {isNetworkAccount && (
               <>
                 <div className="grid gap-3 sm:col-span-2">

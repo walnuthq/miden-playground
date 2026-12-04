@@ -9,6 +9,7 @@ import fungibleFaucet from "@/lib/types/default-scripts/fungible-faucet";
 import p2id from "@/lib/types/default-scripts/p2id";
 import protocol from "@/lib/types/default-scripts/protocol";
 import txFee from "@/lib/types/default-scripts/tx-fee";
+import upgradeManager from "@/lib/types/default-scripts/upgrade-manager";
 
 const defaultScripts = [
   authGuardedMultisig,
@@ -22,6 +23,7 @@ const defaultScripts = [
   p2id,
   protocol,
   txFee,
+  upgradeManager,
 ];
 
 // The MASM counter was a built-in until every tutorial compiled real packages.

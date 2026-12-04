@@ -9,6 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import type { AnalyticsOutcome } from "@/lib/analytics-events";
 import { importExample } from "@/lib/api";
 import examples from "@/lib/examples";
+import { upgradeManagerComponent } from "@/lib/utils/account-upgrades";
 import { compiledPackageToScript } from "@/lib/utils/script";
 import { schemaStorageSlots } from "@/lib/utils/storage-schema";
 import { confirmWorkspaceSwitch } from "@/lib/utils/workspace-guard";
@@ -98,6 +99,7 @@ const useExamples = () => {
         storageMode: "public",
         components: [
           { scriptId: "auth-no-auth", storageSlots: [] },
+          ...(example.upgradable ? [upgradeManagerComponent()] : []),
           {
             scriptId: script.id,
             storageSlots: script.metadata?.storage
