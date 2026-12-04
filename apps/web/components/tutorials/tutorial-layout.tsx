@@ -9,6 +9,7 @@ import { BookOpen, BookOpenCheck, ChevronUp } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type Layout,
+  type OnPanelResize,
   type PanelImperativeHandle,
   useDefaultLayout,
 } from "react-resizable-panels";
@@ -142,12 +143,19 @@ const DesktopTutorialLayout = ({
       panel.expand();
     }
   }, [tutorialOpen]);
-  // A drag that collapses or expands the panel opens or closes the tutorial.
-  // Only when the two disagree: the effect above, which made them agree,
-  // causes a resize too.
-  const onResize = () => {
-    const collapsed = tutorialRef.current?.isCollapsed();
-    if (collapsed === undefined || collapsed === !tutorialOpen) {
+  // A drag that collapses or expands the panel closes or opens the tutorial.
+  // Only a resize that changes whether it's collapsed, and only when that
+  // disagrees with the state: the effect above makes them agree with resizes
+  // of its own, and the panel also reports resizes that change nothing, e.g.
+  // between `openTutorial()` and the effect's `expand()` (closing it there
+  // would undo the opening).
+  const onResize: OnPanelResize = (size, _id, previousSize) => {
+    const collapsed = size.asPercentage === 0;
+    if (
+      previousSize === undefined ||
+      collapsed === (previousSize.asPercentage === 0) ||
+      collapsed === !tutorialOpen
+    ) {
       return;
     }
     firstOpenSize.current = null;
