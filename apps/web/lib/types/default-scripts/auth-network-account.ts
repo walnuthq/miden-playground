@@ -224,8 +224,10 @@ const authNetworkAccount: Script = {
   readOnly: true,
   files: sourceFiles("auth-network-account", masm),
   masm,
-  commitment:
-    "0xd16c8eedd5e0c8cc784bb329a89bc952e7616529feca6f67a99c5fb76b6b1a00",
+  // Assembled in the browser, not a package: no package commitment to give.
+  // A value copied from api-compile goes stale with every bump, and nothing
+  // identifies a built-in by it (its procedure roots do).
+  commitment: "",
   metadata: { storage: authNetworkAccountStorage },
   procedureExports: [
     {

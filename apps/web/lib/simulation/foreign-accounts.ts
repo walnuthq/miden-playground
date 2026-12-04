@@ -23,6 +23,10 @@ const hasPackage = (script: Script) => script.masp !== "";
 // are the template's, and an account can't hold them twice.
 export const BUILT_IN_DEPENDENCY_IDS: readonly string[] = ["counter-account"];
 
+// The API's built-in `basic-wallet` dependency, by name: the Add Dependency
+// dialog offers the built-in under it, and a compiled manifest names it so.
+const BASIC_WALLET_DEPENDENCY = "basic-wallet";
+
 // The built-in dependencies of the script the workspace doesn't resolve:
 // what to ask the API for.
 export const missingBuiltInDependencies = (
@@ -48,7 +52,12 @@ export const foreignDependencies = (
   builtIn: Script[],
 ): ForeignDependency[] =>
   script.dependencies
-    .filter(({ type }) => type === "account-component")
+    // Every simulated account carries the standard wallet already (see
+    // `BUILT_IN_DEPENDENCY_IDS`): nothing to stage, and nothing stale.
+    .filter(
+      ({ type, name }) =>
+        type === "account-component" && name !== BASIC_WALLET_DEPENDENCY,
+    )
     .map((dependency) => {
       const sameCommitment = ({ commitment }: Script) =>
         commitment === dependency.commitment;

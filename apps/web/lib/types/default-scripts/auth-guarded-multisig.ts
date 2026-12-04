@@ -129,8 +129,10 @@ const authGuardedMultisig: Script = {
   readOnly: true,
   files: sourceFiles("auth-guarded-multisig", masm),
   masm,
-  commitment:
-    "0x4ec0dd8bf5ced6e758f661aeebe4f1cc6ea6eecf66b7758968ca953a7e9c1348",
+  // Assembled in the browser, not a package: no package commitment to give.
+  // A value copied from api-compile goes stale with every bump, and nothing
+  // identifies a built-in by it (its procedure roots do).
+  commitment: "",
   metadata: { storage: authGuardedMultisigStorage },
   procedureExports: [
     {

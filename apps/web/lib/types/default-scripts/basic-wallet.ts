@@ -69,8 +69,10 @@ const basicWallet: Script = {
   readOnly: true,
   files: sourceFiles("basic-wallet", masm),
   masm,
-  commitment:
-    "0xf2e5b2d0bfee8029ebc6ef3ca234585452fb5c9467f41c878c9e245f59b00719",
+  // Assembled in the browser, not a package: no package commitment to give.
+  // A value copied from api-compile goes stale with every bump, and nothing
+  // identifies a built-in by it (its procedure roots do).
+  commitment: "",
   // No storage (an absent schema would mean unknown).
   metadata: { storage: { slots: [] } },
   procedureExports: [

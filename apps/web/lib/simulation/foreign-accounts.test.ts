@@ -91,6 +91,25 @@ describe("foreignDependencies", () => {
     assert.deepEqual(foreignDependencies(reader(library), [copy], []), []);
   });
 
+  test("leaves out the basic wallet, which every simulated account has", () => {
+    // The workspace holds the built-in under its id, without a package: it
+    // used to come back stale for good, whatever its commitment.
+    const basicWallet: Dependency = {
+      id: "basic-wallet",
+      name: "basic-wallet",
+      type: "account-component",
+      commitment: "0x59",
+    };
+    assert.deepEqual(
+      foreignDependencies(
+        reader(basicWallet),
+        [script({ id: "basic-wallet", name: "basic-wallet", masp: "" })],
+        [],
+      ),
+      [],
+    );
+  });
+
   test("then to a built-in dependency's package from the API", () => {
     const builtIn = script({ id: "counter-account", commitment: "0xc0" });
     assert.deepEqual(foreignDependencies(reader(counter), [], [builtIn]), [

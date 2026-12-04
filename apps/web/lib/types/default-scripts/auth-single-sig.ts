@@ -103,8 +103,10 @@ const authSingleSig: Script = {
   readOnly: true,
   files: sourceFiles("auth-single-sig", masm),
   masm,
-  commitment:
-    "0xca556e3d56ba394901cc8809b68c082b3388f77d17fc92c628501fc3f3d972b1",
+  // Assembled in the browser, not a package: no package commitment to give.
+  // A value copied from api-compile goes stale with every bump, and nothing
+  // identifies a built-in by it (its procedure roots do).
+  commitment: "",
   metadata: { storage: authSingleSigStorage },
   procedureExports: [
     {

@@ -18,10 +18,14 @@ const MetadataTable = ({ script }: { script: Script }) => (
           <TableCell>Type</TableCell>
           <TableCell>{scriptTypes[script.type]}</TableCell>
         </TableRow>
-        <TableRow>
-          <TableCell>Commitment</TableCell>
-          <TableCell>{script.commitment}</TableCell>
-        </TableRow>
+        {/* A draft has none yet, and a built-in component none at all (it's
+            assembled in the browser, not a package). */}
+        {script.commitment && (
+          <TableRow>
+            <TableCell>Commitment</TableCell>
+            <TableCell>{script.commitment}</TableCell>
+          </TableRow>
+        )}
         <TableRow>
           <TableCell>Created at</TableCell>
           <TableCell>{new Date(script.createdAt).toLocaleString()}</TableCell>

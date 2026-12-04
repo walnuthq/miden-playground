@@ -45,8 +45,10 @@ const fungibleFaucet: Script = {
   readOnly: true,
   files: sourceFiles("fungible-faucet", masm),
   masm,
-  commitment:
-    "0xa93f46f604b8c6b9896f18d5d6fc191f5bc3d03d20f4b6c315bd74d5c21b9011",
+  // Assembled in the browser, not a package: no package commitment to give.
+  // A value copied from api-compile goes stale with every bump, and nothing
+  // identifies a built-in by it (its procedure roots do).
+  commitment: "",
   metadata: { storage: fungibleFaucetStorage },
   procedureExports: [
     {
