@@ -16,8 +16,8 @@
     "cf-typegen": "wrangler types --include-runtime=false worker/worker-configuration.d.ts",
     "test": "node --import ./test/alias.ts --test 'lib/**/*.test.ts' 'components/**/*.test.ts'",
     "test:e2e": "playwright test",
-    "masm:sync": "node scripts/sync-masm-vocabulary.ts",
-    "masm:check": "node scripts/sync-masm-vocabulary.ts --check",
+    "masm:sync": "node scripts/sync-masm-vocabulary.ts && node scripts/sync-masm-library.ts",
+    "masm:check": "node scripts/sync-masm-vocabulary.ts --check && node scripts/sync-masm-library.ts --check",
     "qa-wallet": "node e2e/scripts/mainnet-qa-wallet.ts",
     "analytics:report": "node scripts/analytics-report.ts"
   },

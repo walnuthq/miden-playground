@@ -49,7 +49,7 @@ deploy: our faucet flow was already better.
 | 5   | IDE-style resizable layout, console panel states          | 4      | S–M    | Done     |
 | 6   | Keyboard shortcuts (compile, console)                     | 3      | S      | Done     |
 | 7   | MASM syntax highlighting                                  | 3      | S      | Done     |
-| 8   | Miden SDK autocomplete, snippets and hover docs           | 4      | M / L  | P2       |
+| 8   | MASM autocomplete and hover docs                          | 4      | M      | P2       |
 | 9   | Tutorials next to the live editor                         | 4      | M      | P2       |
 | 10  | Fill in boilerplate automatically on compile              | 3      | M      | P2       |
 | 11  | Call a script's procedures from its page                  | 4      | M–L    | Done     |
@@ -131,7 +131,7 @@ on the 0.22 syntax and isn't on npm, and miden-lsp is a native server. #746
 gave compiled Rust scripts a read-only MASM tab; that tab went with Rust, and
 the source editor itself is MASM now.
 
-### 8. Miden SDK autocomplete, snippets and hover docs (P2, impact 4, effort M / L)
+### 8. MASM autocomplete and hover docs (P2, impact 4, effort M)
 
 Solana Playground: Rust CodeLens and snippets, typed TS globals.
 
@@ -148,10 +148,13 @@ Options, as written for Rust:
   bundled. Real completions, go to definition, inline errors before
   compiling. Heavy (download size, memory), worth a spike.
 
-Since the MASM switch both options are obsolete as written, and the item
-hasn't been re-scoped for MASM. miden-lsp (0xMiden/miden-lsp) is the
-reference for MASM language intelligence, but it is a native server over a
-project on disk and can't run in the browser as is.
+Since the MASM switch both options are obsolete as written. Re-scoped for
+MASM on 2026-12-04 in `spec/masm-autocomplete-hover.md`: miden-lsp
+(0xMiden/miden-lsp) is a native server over a project on disk and can't run
+in the browser, but the libraries' public procedures and their doc comments
+can be extracted at the pinned tags, the way `pnpm masm:sync` extracts the
+instruction vocabulary, for static completions and hover docs. That spec has
+the spike's results and the plan (four PRs).
 
 ### 9. Tutorials next to the live editor (P2, impact 4, effort M)
 

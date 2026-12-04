@@ -1,9 +1,10 @@
 name: Drift checks
 
-# A generated file follows something outside this repository: the MASM
-# vocabulary (the assembler's sources, at the version pinned in
-# apps/web/scripts/sync-masm-vocabulary.ts). The check can't be required on
-# pull requests: it depends on GitHub's raw files being up.
+# Generated files follow something outside this repository: the MASM
+# vocabulary (the assembler's sources) and the MASM libraries' public API
+# (miden::core, miden::protocol, miden::standards), at the versions pinned in
+# apps/web/scripts/masm-versions.ts. The check can't be required on pull
+# requests: it depends on GitHub's raw files being up.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -11,7 +12,8 @@ on:
     branches: [main]
     paths:
       - "apps/web/lib/masm/**"
-      - "apps/web/scripts/sync-masm-vocabulary.ts"
+      - "apps/web/scripts/masm-versions.ts"
+      - "apps/web/scripts/sync-masm-*.ts"
       - ".github/workflows/drift.yml"
   workflow_dispatch:
 
@@ -20,7 +22,7 @@ permissions:
 
 jobs:
   drift:
-    name: MASM vocabulary
+    name: MASM vocabulary and libraries
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,5 +40,5 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: MASM vocabulary
+      - name: MASM vocabulary and libraries
         run: pnpm --filter miden-playground-web masm:check
