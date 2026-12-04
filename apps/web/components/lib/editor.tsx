@@ -211,6 +211,11 @@ const Editor = ({
       value={isSource ? undefined : content}
       // line={36}
       onMount={(editor, monaco) => {
+        // Monaco creates the editor and its model a render before this runs,
+        // and `onChange` is wired right after it: an edit made in between
+        // (only a test is that fast) reaches the model, not the app state.
+        // e2e/editor.ts waits for this mark before editing.
+        editor.getContainerDomNode().dataset.mounted = "true";
         editor.onDidChangeModelContent(() => {
           const model = editor.getModel();
           if (model) {

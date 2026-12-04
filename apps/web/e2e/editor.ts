@@ -26,6 +26,25 @@ export const replaceInEditor = async (
   replace: string,
 ) => {
   await waitForEditorText(page, search);
+  // The editor holding the text is mounted by the app (`data-mounted`, set
+  // in components/lib/editor.tsx's onMount): before that, its change events
+  // don't reach the app state, and a compile would miss the edit.
+  await page.waitForFunction((search) => {
+    type Editor = {
+      getModel: () => { getValue: () => string } | null;
+      getContainerDomNode: () => HTMLElement;
+    };
+    const { monaco } = window as unknown as {
+      monaco: { editor: { getEditors: () => Editor[] } };
+    };
+    return monaco.editor
+      .getEditors()
+      .some(
+        (editor) =>
+          editor.getModel()?.getValue().includes(search) &&
+          editor.getContainerDomNode().dataset.mounted === "true",
+      );
+  }, search);
   await page.evaluate(
     ({ search, replace }) => {
       type Range = object;
