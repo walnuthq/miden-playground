@@ -48,7 +48,7 @@ export type Package = Omit<
 
 // An account component's storage slots. A MASM package has no storage
 // schema: the API writes this one by hand for its own templates (plan 02 of
-// spec/remove-rust). Types are the schema's names: `word`, `felt`, or a named
+// spec/remove-rust.md). Types are the schema's names: `word`, `felt`, or a named
 // type.
 export type StorageSlotSchema = {
   // The slot's full name, e.g. `counter_contract::counter_contract::count_map`.

@@ -6,7 +6,7 @@
 // (`MasmExecutionDiagnostic`): the code is the first felt of the Blake3 hash
 // of the assertion's message, in decimal. The VM gives the message itself
 // only when it has it (`assertionMessage`), which SDK 0.19.0 never did on
-// the paths the playground runs (spec/sdk-features/n2-structured-errors.md).
+// the paths the playground runs (spec/sdk-features.md, N2).
 export type ExecutionAssertion = {
   errorCode: string;
   message?: string;
