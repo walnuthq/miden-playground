@@ -32,6 +32,8 @@ const loaders: Record<
     import("@/components/tutorials/your-first-smart-contract-and-custom-note"),
   "contract-verification": () =>
     import("@/components/tutorials/contract-verification"),
+  "upgrade-a-contract": () =>
+    import("@/components/tutorials/upgrade-a-contract"),
 };
 
 const loaded = new Map<LoadableTutorialId, Promise<Tutorial>>();

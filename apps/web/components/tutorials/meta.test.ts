@@ -20,10 +20,11 @@ describe("nextTutorialMeta", () => {
     assert.equal(nextTutorialMeta(4, metas), undefined);
   });
 
-  test("as shipped: none is skipped, and 11 leads to 12", () => {
+  test("as shipped: none is skipped, and 12 leads to 13", () => {
     assert.equal(nextTutorialMeta(4)?.number, 5);
     assert.equal(nextTutorialMeta(11)?.id, "contract-verification");
-    assert.equal(nextTutorialMeta(12), undefined);
+    assert.equal(nextTutorialMeta(12)?.id, "upgrade-a-contract");
+    assert.equal(nextTutorialMeta(13), undefined);
   });
 
   test("the tutorials are numbered in order, as it assumes", () => {

@@ -198,10 +198,8 @@ test("tutorial 12: contract verification", async ({ page }) => {
         .click();
       await submitPreview(page, "reset_count");
       // Completes once both transactions are committed and the count is 0.
-      // This is the last tutorial: there's no "Next tutorial".
-      await expect(
-        panel.root.getByRole("button", { name: "Back to tutorials list" }),
-      ).toBeEnabled({
+      // Tutorial 13 follows.
+      await expect(panel.nextTutorialButton).toBeEnabled({
         timeout: 2 * TRANSACTION_TIMEOUT,
       });
     });

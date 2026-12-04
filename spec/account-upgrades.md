@@ -756,7 +756,7 @@ which no longer concerns the playground.
   seen on Testnet.
 - **A dry run in the Simulate tab.** The dialog's preview on the app's client
   covers a missing procedure, a frozen authority and a bad code build.
-- **A tutorial.** A natural follow-up once the feature is on Testnet.
+- **A tutorial.** A natural follow-up once the feature is on Testnet: proposed in `spec/upgrade-tutorial.md`.
 
 ## Appendix: the 0.18.0 workarounds
 
