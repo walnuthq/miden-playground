@@ -1651,6 +1651,29 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
       ]);
     }
   });
+
+  // Every account is the note's target, the wallet included: listed, but its
+  // key isn't in the Playground, so it can't be picked.
+  await test.step("a wallet without its key can't be a target", async () => {
+    await page.getByRole("link", { name: "increment-note" }).first().click();
+    await expect(page).toHaveURL(/\/scripts\//);
+    await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+    await targetDropdown(page).click();
+    await expect(
+      page.getByRole("menuitemradio", { name: "Plain Wallet", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("menuitemradio", {
+        name: "Counter Contract",
+        exact: true,
+      }),
+    ).toBeEnabled();
+    await expect(
+      page.getByText("the Playground doesn't hold their key"),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+  });
 });
 
 // Compiles the open script, then shows its Simulate tab again.

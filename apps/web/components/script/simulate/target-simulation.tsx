@@ -11,6 +11,7 @@ import SimulationResultDialog, {
   type SimulatedTransaction,
 } from "@/components/script/simulate/simulation-result-dialog";
 import SelectAccountDropdownMenu from "@/components/transactions/select-account-dropdown-menu";
+import useKeylessAccounts from "@/hooks/use-keyless-accounts";
 import useScriptTargetAccounts from "@/hooks/use-script-target-accounts";
 import useScripts from "@/hooks/use-scripts";
 import useTargetSimulation from "@/hooks/use-target-simulation";
@@ -111,24 +112,29 @@ const TargetSimulation = ({
   const simulatedPicked = targetAccountId === SIMULATED_TARGET;
   // Only the accounts whose code has the procedures the script calls.
   const targets = useScriptTargetAccounts(script);
-  // A recompile or a code change can rule out the selected account. The
-  // simulated account is always offered, and picked when no sandbox account
-  // qualifies.
+  // Listed, but not pickable: accounts whose key the Playground doesn't hold
+  // (Bread, Para, imported wallets), on which every run fails.
+  const keyless = useKeylessAccounts();
+  // A recompile, a code change or the key check can rule out the selected
+  // account. The simulated account is always offered, and picked when no
+  // sandbox account qualifies.
   useEffect(() => {
     if (targets.status === "checking") {
       return;
     }
+    const pickable = (id: string) =>
+      targets.accountIds.has(id) && !keyless.has(id);
     if (targetAccountId === "") {
-      if (targets.accountIds.size === 0) {
+      if (![...targets.accountIds].some(pickable)) {
         setTargetAccountId(SIMULATED_TARGET);
       }
     } else if (
       targetAccountId !== SIMULATED_TARGET &&
-      !targets.accountIds.has(targetAccountId)
+      !pickable(targetAccountId)
     ) {
       setTargetAccountId("");
     }
-  }, [targets, targetAccountId]);
+  }, [targets, keyless, targetAccountId]);
   // The procedures the script calls that the simulated account lacks.
   const missing = useMemo(
     () =>
@@ -215,6 +221,8 @@ const TargetSimulation = ({
             accountIds={targets.accountIds}
             checking={targets.status === "checking"}
             simulatedAccounts={SIMULATED_TARGET_OPTIONS}
+            disabledAccountIds={keyless}
+            disabledAccountsReason="Greyed out: the Playground doesn't hold their key (a Bread or Para wallet, an imported account), so their transactions can't be simulated."
           />
         </div>
         <div className="grid gap-1.5">

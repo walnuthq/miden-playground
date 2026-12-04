@@ -13,7 +13,7 @@ Status: **a backlog, not a plan** (2026-11-17). What the Simulate tab still can'
 An account whose key isn't in the Playground's keystore (Bread, Para, an imported wallet) can't be a simulation target: a single-sig account's auth procedure asks the keystore for a signature, and the run stops there (`executeTransaction` and `executeForSummary` both fail on the `miden::protocol::auth::request` event). The log says to pick a No Auth account or a wallet created here. The same limit makes the Create Note dialog's preview fail on a wallet-held recipient.
 
 - Options, none tested, in `spec/editor-console-improvements.md` (item 11): disable those accounts in the target dropdown with the reason, simulate on a clone in the mock client with a throwaway key, let the wallet sign (Para only), or ask upstream for an executor mode that skips auth. Multisig accounts may already work through `executeForSummary`: only single-sig was tested.
-- When: the simulated account covers most scripts. Worth it once a script must run against the state of a real wallet. Disabling them in the dropdown is the cheap first step.
+- When: the simulated account covers most scripts. Worth it once a script must run against the state of a real wallet. The cheap first step is done (2026-12-04): the Simulate tab's target dropdown lists those accounts disabled, with the reason (`useKeylessAccounts`, `docs/claude/simulation.md`). The Create Note preview still fails on such a recipient.
 
 ### Argument types the form can't type
 

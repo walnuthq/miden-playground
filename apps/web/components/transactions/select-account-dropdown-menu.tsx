@@ -25,6 +25,8 @@ const SelectAccountDropdownMenu = ({
   checking = false,
   simulatedAccounts = [],
   sandboxDisabledReason,
+  disabledAccountIds,
+  disabledAccountsReason,
 }: {
   value: string;
   onValueChange: Dispatch<SetStateAction<string>>;
@@ -43,6 +45,10 @@ const SelectAccountDropdownMenu = ({
   // When given, the sandbox's accounts are listed but can't be picked, and
   // the menu says why: only `simulatedAccounts` can.
   sandboxDisabledReason?: string;
+  // These accounts are listed but can't be picked, and when one is shown the
+  // menu says why.
+  disabledAccountIds?: Set<string>;
+  disabledAccountsReason?: string;
 }) => {
   const everyAccount = useAccounts();
   const shown = ({ id }: { id: string }) => !accountIds || accountIds.has(id);
@@ -65,6 +71,8 @@ const SelectAccountDropdownMenu = ({
   );
   const hasSimulated = simulatedAccounts.length > 0;
   const sandboxDisabled = sandboxDisabledReason !== undefined;
+  const itemDisabled = (id: string) =>
+    sandboxDisabled || !!disabledAccountIds?.has(id);
   const hasSandbox =
     showWallets || showFaucets ? true : shownAccounts.length > 0;
   const disabled =
@@ -124,13 +132,23 @@ const SelectAccountDropdownMenu = ({
               {sandboxDisabledReason}
             </p>
           )}
+          {!sandboxDisabled &&
+            disabledAccountsReason !== undefined &&
+            (showWallets || showFaucets
+              ? [...shownWallets, ...shownFaucets]
+              : shownAccounts
+            ).some(({ id }) => disabledAccountIds?.has(id)) && (
+              <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                {disabledAccountsReason}
+              </p>
+            )}
           {!showWallets && !showFaucets ? (
             shownAccounts.map((account) => (
               <DropdownMenuRadioItem
                 closeOnClick
                 key={account.id}
                 value={account.id}
-                disabled={sandboxDisabled}
+                disabled={itemDisabled(account.id)}
               >
                 {account.name}
               </DropdownMenuRadioItem>
@@ -149,7 +167,7 @@ const SelectAccountDropdownMenu = ({
                       closeOnClick
                       key={wallet.id}
                       value={wallet.id}
-                      disabled={sandboxDisabled}
+                      disabled={itemDisabled(wallet.id)}
                     >
                       {wallet.name}
                     </DropdownMenuRadioItem>
@@ -169,7 +187,7 @@ const SelectAccountDropdownMenu = ({
                       closeOnClick
                       key={faucet.name}
                       value={faucet.id}
-                      disabled={sandboxDisabled}
+                      disabled={itemDisabled(faucet.id)}
                     >
                       {showFaucetsAsAssets ? faucet.symbol : faucet.name}
                     </DropdownMenuRadioItem>
