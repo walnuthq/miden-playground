@@ -97,15 +97,18 @@ test("example: counter contract", async ({ page }) => {
     });
     await page.goto(accountUrl);
     await page.getByRole("tab", { name: "Components" }).click();
-    await expect(page.getByText("Out of date", { exact: true })).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await expect(
+      page.getByText("This account runs an older build of", { exact: false }),
+    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toBeVisible();
     // The workspace's script comes first. Below it, the registry's copy of
     // the build the account runs (verified at launch), labelled so, keeps its
     // Invoke.
-    await expect(page.getByText("Verified build", { exact: true })).toBeVisible(
-      { timeout: TRANSACTION_TIMEOUT },
-    );
+    await expect(
+      page.getByText("Running on the account", { exact: true }),
+    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
     await expect(
       page.getByText(
         "The build this account runs, as verified on the registry.",
@@ -118,8 +121,8 @@ test("example: counter contract", async ({ page }) => {
         // The procedure's own row, not the tables' rows holding it.
         .filter({ hasNotText: "get_count" })
         .first()
-        .getByRole("button", { name: "Invoke" }),
-    ).toBeDisabled();
+        .getByText("Not on the account"),
+    ).toBeVisible();
   });
 
   await test.step("upgrade the account", async () => {
@@ -141,12 +144,11 @@ test("example: counter contract", async ({ page }) => {
 
   await test.step("the count is kept and the next increment adds 5", async () => {
     await page.getByRole("tab", { name: "Components" }).click();
-    await expect(page.getByText("Out of date", { exact: true })).toHaveCount(
-      0,
-      {
-        timeout: TRANSACTION_TIMEOUT,
-      },
-    );
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toHaveCount(0, {
+      timeout: TRANSACTION_TIMEOUT,
+    });
     await expectCount(page, 1);
     await invokeAndSubmit(page, "increment_count");
     await expectCount(page, 6);

@@ -78,9 +78,11 @@ const AccountComponentTable = ({
             <TableCell className="whitespace-normal">
               <div className="flex flex-wrap items-center gap-2">
                 {componentTitle(script)}
-                {stale && <Badge variant="destructive">Out of date</Badge>}
+                {stale && (
+                  <Badge variant="secondary">Changed since deploy</Badge>
+                )}
                 {fromRegistry && (
-                  <Badge variant="secondary">Verified build</Badge>
+                  <Badge variant="secondary">Running on the account</Badge>
                 )}
               </div>
               {fromRegistry && (
@@ -90,10 +92,7 @@ const AccountComponentTable = ({
               )}
               {stale && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  The account runs an older build of this script.{" "}
-                  {codeStatus.upgradable
-                    ? "Upgrade it from the Code commitment row of the Information tab."
-                    : "Deploy a new account to run this build."}
+                  The account runs the build from before your last compile.
                 </p>
               )}
             </TableCell>

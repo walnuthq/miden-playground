@@ -563,12 +563,17 @@ the shell's static graph, but check `vite build`.
   `e2e/mobile/mobile-sandbox.spec.ts` (the "Code commitment" assertion near
   line 257) matches that cell's text against `^0x[0-9a-f]{64}$` and has to
   follow.
-- Components tab: an "Out of date" badge on a stale component's table, with
-  "The account runs an older build of this script" and, when `upgradable`, a
-  pointer to the Upgrade button. A procedure whose root is in `missingRoots`
-  has its Invoke button disabled with the same reason, instead of failing in
-  the preview with `procedure with root digest`. Don't parse that error's
-  text.
+- Stale state, worded from the account's side (the account is behind, not
+  the script; changed 2026-12-04 from an "Out of date" badge on the
+  component): a notice above the account page's tabs, "This account runs an
+  older build of `<script>`", with an "Upgrade account" button when
+  `upgradable`, else "deploy a new account to run the new build"; on the
+  Components tab a neutral "Changed since deploy" badge with "The account runs
+  the build from before your last compile"; and a procedure whose root is in
+  `missingRoots` shows "Not on the account" in place of Invoke, instead of
+  failing in the preview with `procedure with root digest`. Don't parse that
+  error's text. A component listed from the registry carries "Running on the
+  account".
 
 **The dialog.** `components/accounts/upgrade-account-dialog.tsx`, mounted in
 `components/account/account.tsx` with the page's other dialogs, opened by
@@ -649,8 +654,9 @@ resets its loading state, shows a toast and stays open.
 - e2e, with the web app on 3000 and the API on 3001:
   - `mockchain-sandbox.spec.ts`: deploy a counter with "Upgradable", increment
     to 1, change the increment to 5 (`increaseIncrementEdits` in
-    `lib/utils/tutorial-code.ts` is that edit), compile, see "Out of date" and
-    Invoke disabled on `increment_count`, upgrade, see the code commitment
+    `lib/utils/tutorial-code.ts` is that edit), compile, see the notice, "Changed
+    since deploy" and "Not on the account" on `increment_count`, upgrade from
+    the notice, see the code commitment
     change and the badge go, increment to 6;
   - `example-counter-contract.spec.ts`: the scenario on the example's Testnet
     account;

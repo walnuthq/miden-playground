@@ -324,19 +324,27 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
   await test.step("the account runs an older build", async () => {
     await openAccount(page, "Upgradable Counter");
     await page.getByRole("tab", { name: "Components" }).click();
-    await expect(page.getByText("Out of date", { exact: true })).toBeVisible({
-      timeout: MOCK_TIMEOUT,
-    });
+    await expect(
+      page.getByText("This account runs an older build of", { exact: false }),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toBeVisible();
+    // The edited procedure isn't in the account's code: no Invoke, a label.
+    await expect(
+      componentRow(page, "increment_count").getByText("Not on the account"),
+    ).toBeVisible();
     await expect(
       componentRow(page, "increment_count").getByRole("button", {
         name: "Invoke",
       }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
   });
 
+  // From the notice above the tabs; the example's spec upgrades from the
+  // Code commitment row.
   await test.step("upgrade it", async () => {
-    await page.getByRole("tab", { name: "Information" }).click();
-    await page.getByRole("button", { name: "Upgrade", exact: true }).click();
+    await page.getByRole("button", { name: "Upgrade account" }).click();
     const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
     await expect(
       dialog.getByText("The new code declares the account's storage slots."),
@@ -358,12 +366,11 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
     }).toPass({ timeout: MOCK_TIMEOUT });
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*3$/);
     await page.getByRole("tab", { name: "Components" }).click();
-    await expect(page.getByText("Out of date", { exact: true })).toHaveCount(
-      0,
-      {
-        timeout: MOCK_TIMEOUT,
-      },
-    );
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toHaveCount(0, {
+      timeout: MOCK_TIMEOUT,
+    });
     await expectCount(page, 1);
     await invokeAndSubmit(page, "increment_count");
     await expectCount(page, 6);
