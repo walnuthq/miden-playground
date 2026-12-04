@@ -1,4 +1,5 @@
 import type { Monaco } from "@monaco-editor/react";
+import { registerMasmIntelligence } from "@/lib/masm/intelligence";
 import vocabulary from "@/lib/masm/vocabulary.json";
 
 export const MASM_LANGUAGE_ID = "masm";
@@ -97,8 +98,8 @@ export const masmLanguage = {
   },
 } satisfies MonarchLanguage;
 
-// Registers the language once per Monaco instance (`beforeMount` runs for
-// every editor).
+// Registers the language, its completions and its hovers once per Monaco
+// instance (`beforeMount` runs for every editor).
 export const registerMasm = (monaco: Monaco) => {
   if (
     monaco.languages
@@ -127,4 +128,5 @@ export const registerMasm = (monaco: Monaco) => {
     ],
   });
   monaco.languages.setMonarchTokensProvider(MASM_LANGUAGE_ID, masmLanguage);
+  registerMasmIntelligence(monaco, MASM_LANGUAGE_ID);
 };
