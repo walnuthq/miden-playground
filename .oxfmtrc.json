@@ -12,6 +12,7 @@
     "packages/ui/src/components",
     "**/public",
     "apps/api/drizzle",
-    "apps/web/lib/masm/vocabulary.json"
+    "apps/web/lib/masm/vocabulary.json",
+    "apps/web/lib/masm/library.json"
   ]
 }

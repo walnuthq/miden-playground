@@ -15,7 +15,8 @@
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "templates:check": "node scripts/check-templates.ts"
+    "templates:check": "node scripts/check-templates.ts",
+    "masm:verify": "node scripts/check-masm-library.ts"
   },
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.6",
