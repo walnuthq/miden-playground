@@ -135,7 +135,9 @@ export const completionContext = (
 
   // Declarations start a line; instructions are indented. An immediate
   // (`push.1`) is no instruction's name.
-  const instruction = code.match(/^\s+(?:.*\s)?([a-z_]\w*(?:\.(?:[a-z_]\w*)?)?)$/);
+  const instruction = code.match(
+    /^\s+(?:.*\s)?([a-z_]\w*(?:\.(?:[a-z_]\w*)?)?)$/,
+  );
   if (
     instruction &&
     !/^\s*(?:pub\s|use\s|const\s|type\s|enum\s|proc\s)/.test(code)
