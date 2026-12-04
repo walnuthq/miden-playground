@@ -6,6 +6,8 @@ import {
   declaration,
   docToMarkdown,
   escapeMarkdown,
+  type InstructionDocumentation,
+  instructionMarkdown,
   itemMarkdown,
   moduleMarkdown,
   signatureTypes,
@@ -211,6 +213,45 @@ pub type StorageSlotId = struct { suffix: felt, prefix: felt }
     assert.equal(
       moduleMarkdown({ path: "miden::core", doc: "The core.", procedures: 1 }),
       "`miden::core` · 1 procedure\n\nThe core.",
+    );
+  });
+});
+
+describe("instructionMarkdown", () => {
+  const vocabulary = JSON.parse(
+    readFileSync(join(import.meta.dirname, "vocabulary.json"), "utf-8"),
+  ) as { instructionDocs: Record<string, InstructionDocumentation> };
+
+  test("every instruction of vocabulary.json, without LaTeX", () => {
+    for (const doc of Object.values(vocabulary.instructionDocs)) {
+      assert.ok(!instructionMarkdown(doc).includes("$"));
+    }
+  });
+
+  test("spellings, stack effect, cycles per form, note", () => {
+    assert.equal(
+      instructionMarkdown({
+        forms: [
+          { spelling: "mem_load", cycles: "1" },
+          { spelling: "mem_load.a", cycles: "2" },
+        ],
+        input: "[a, ... ]",
+        output: "[v, ... ]",
+        note: "`v ← mem[a]`.",
+      }),
+      "`mem_load` · `mem_load.a`\n\n```\n[a, ... ] → [v, ... ]\n```\n\n**Cycles:** 1 (`mem_load`) · 2 (`mem_load.a`)\n\n`v ← mem[a]`.",
+    );
+  });
+
+  test("one cycles value; a note with LaTeX hidden", () => {
+    assert.equal(
+      instructionMarkdown({
+        forms: [{ spelling: "assert", cycles: "1" }],
+        input: "[a, ...]",
+        output: "[...]",
+        note: "Removes $a$ if $a = 1$.",
+      }),
+      "`assert`\n\n```\n[a, ...] → [...]\n```\n\n**Cycles:** 1",
     );
   });
 });

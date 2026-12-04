@@ -3,10 +3,13 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import {
   checkVocabulary,
+  extractInstructionDocs,
   extractInstructions,
   extractKeywords,
   extractTypes,
   extractVocabulary,
+  instructionOf,
+  undocumentedInstructions,
 } from "./vocabulary.ts";
 
 // Excerpts of miden-vm v0.35.0's assembler sources, in their shapes.
@@ -78,6 +81,112 @@ fn parse_numeric_token() {
 }
 `;
 
+// Excerpts of miden-vm v0.36.6's instruction reference, in its shapes.
+const instructionReference = `
+### Comparison Operations
+
+| Instruction          | Stack Input   | Stack Output     | Cycles       | Notes |
+| -------------------- | ------------- | ---------------- | ------------ | ----- |
+| \`lte\` <br /> \`lte.b\` | \`[b, a, ...]\` | \`[c, ...]\`       | 18 <br /> 19 | $$c = 1$$ |
+| \`eqw\`                | \`[A, B, ...]\` | \`[c, A, B, ...]\` | 15           | Compares <br /> words. |
+
+#### Advice Provider Events (3 cycles)
+
+| Instruction             | Stack Input       | Stack Output      | Notes |
+| ----------------------- | ----------------- | ----------------- | ----- |
+| \`adv.push_mapval\`       | \`[K, ... ]\`       | \`[K, ... ]\`       | Pushes \`advice_map[K]\`. |
+| \`adv.insert_hdword\`   | \`[A, B, ... ]\`    | \`[A, B, ... ]\`    | \`K ← hash(A \\|\\| B)\`. |
+
+## Events
+
+| Instruction        | Stack Input       | Stack Output      | Cycles | Notes |
+| ------------------ | ----------------- | ----------------- | ------ | ----- |
+| \`emit.<event_id>\`  | \`[...]\`           | \`[...]\`           | 3      | With an immediate. |
+| \`emit\`             | \`[event_id, ...]\` | \`[event_id, ...]\` | 1      | From the stack. |
+| \`dup.n\`            | \`[ ..., a, ... ]\` | \`[a, ..., a, ... ]\` | 1-3 | Copies. |
+| \`dup.n\`            | \`[]\` | \`[]\` | 9 | A second row. |
+| \`unknown\`          | \`[]\`              | \`[]\`              | 1      | Not an instruction. |
+`;
+
+describe("extractInstructionDocs", () => {
+  const vocabulary = [
+    "adv.insert_hdword",
+    "adv.push_mapval",
+    "dup",
+    "emit",
+    "eqw",
+    "lte",
+    "swap",
+  ];
+
+  test("rows of 4 to 6 columns, spellings and cycles per form", () => {
+    assert.deepEqual(extractInstructionDocs(instructionReference, vocabulary), {
+      "adv.insert_hdword": {
+        forms: [{ spelling: "adv.insert_hdword", cycles: "3" }],
+        input: "[A, B, ... ]",
+        output: "[A, B, ... ]",
+        note: "`K ← hash(A || B)`.",
+      },
+      "adv.push_mapval": {
+        forms: [{ spelling: "adv.push_mapval", cycles: "3" }],
+        input: "[K, ... ]",
+        output: "[K, ... ]",
+        note: "Pushes `advice_map[K]`.",
+      },
+      dup: {
+        forms: [{ spelling: "dup.n", cycles: "1-3" }],
+        input: "[ ..., a, ... ]",
+        output: "[a, ..., a, ... ]",
+        note: "Copies.",
+      },
+      emit: {
+        forms: [{ spelling: "emit", cycles: "1" }],
+        input: "[event_id, ...]",
+        output: "[event_id, ...]",
+        note: "From the stack.",
+      },
+      eqw: {
+        forms: [{ spelling: "eqw", cycles: "15" }],
+        input: "[A, B, ...]",
+        output: "[c, A, B, ...]",
+        note: "Compares words.",
+      },
+      lte: {
+        forms: [
+          { spelling: "lte", cycles: "18" },
+          { spelling: "lte.b", cycles: "19" },
+        ],
+        input: "[b, a, ...]",
+        output: "[c, ...]",
+        note: "$$c = 1$$",
+      },
+    });
+  });
+
+  test("the instruction of a spelling", () => {
+    assert.equal(instructionOf("lte.b", vocabulary), "lte");
+    assert.equal(instructionOf("emit.<event_id>", vocabulary), "emit");
+    assert.equal(
+      instructionOf("adv.push_mapval", vocabulary),
+      "adv.push_mapval",
+    );
+    assert.equal(instructionOf("unknown", vocabulary), undefined);
+  });
+
+  test("the instructions without a row", () => {
+    assert.deepEqual(
+      undocumentedInstructions({
+        instructions: vocabulary,
+        instructionDocs: extractInstructionDocs(
+          instructionReference,
+          vocabulary,
+        ),
+      }),
+      ["swap"],
+    );
+  });
+});
+
 describe("extractInstructions", () => {
   test("spellings, compact prefixes (dotted when split) and keywords", () => {
     assert.deepEqual(extractInstructions(instructions), [
@@ -113,7 +222,12 @@ describe("extractTypes", () => {
 describe("extractVocabulary", () => {
   test("keywords exclude types and instructions", () => {
     assert.deepEqual(
-      extractVocabulary({ instructions, parser, fragments }).keywords,
+      extractVocabulary({
+        instructions,
+        parser,
+        fragments,
+        instructionReference,
+      }).keywords,
       [
         "as",
         "begin",
@@ -140,7 +254,14 @@ describe("vocabulary.json", () => {
   test("an incomplete extraction is rejected", () => {
     assert.throws(
       () =>
-        checkVocabulary(extractVocabulary({ instructions, parser, fragments })),
+        checkVocabulary(
+          extractVocabulary({
+            instructions,
+            parser,
+            fragments,
+            instructionReference,
+          }),
+        ),
       /looks incomplete/,
     );
   });

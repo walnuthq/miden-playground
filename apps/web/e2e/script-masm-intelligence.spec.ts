@@ -210,6 +210,39 @@ test("script: MASM completions and hover docs", async ({ page }) => {
       "data-href",
       /^https:\/\/github\.com\/0xMiden\/protocol\/blob\/v0\.19\.0\/.*active_account\.masm#L\d+$/,
     );
+    await page.keyboard.press("Escape");
+  });
+
+  await test.step("hover an instruction", async () => {
+    // Near the end of `    add`: on the instruction, not its immediate.
+    await placeCursor(page, holding, "    add");
+    await run(page, holding, "editor.action.showHover");
+    await expect(hover(page)).toContainText("add.b");
+    await expect(hover(page)).toContainText("Cycles:");
+    await page.keyboard.press("Escape");
+  });
+
+  await test.step("instructions where an instruction goes", async () => {
+    await insertLine(page, "    add.1", "    swa");
+    await page.keyboard.type("p");
+    await expect(suggestions(page).filter({ hasText: /^swapw\b/ })).toHaveCount(
+      1,
+    );
+    await page.keyboard.press("Escape");
+  });
+
+  await test.step("attributes after @", async () => {
+    await insertLine(page, "const COUNT_KEY = [1, 0, 0, 0]", "@");
+    await run(page, holding, "editor.action.triggerSuggest");
+    await expect(
+      suggestions(page).filter({ hasText: /^@account_procedure\b/ }),
+    ).toHaveCount(1);
+    await suggestions(page)
+      .filter({ hasText: /^@locals\b/ })
+      .click();
+    await expect
+      .poll(() => editorValue(page, holding))
+      .toContain("const COUNT_KEY = [1, 0, 0, 0]\n@locals(1)");
   });
 
   await test.step("a built-in's read-only source shows hovers", async () => {

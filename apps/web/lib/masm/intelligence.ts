@@ -9,15 +9,25 @@
 // dynamic import, so it gets its own chunk, loaded on the first MASM editor's
 // mount. The providers wait for it rather than answer empty.
 import type { Monaco } from "@monaco-editor/react";
-import { completionContext, type PathAtCursor, pathAt } from "./context.ts";
+import vocabulary from "@/lib/masm/vocabulary.json";
+import {
+  completionContext,
+  type PathAtCursor,
+  pathAt,
+  tokenAt,
+} from "./context.ts";
 import {
   type DocumentedItem,
+  type InstructionDocumentation,
+  instructionMarkdown,
   itemMarkdown,
+  MASM_ATTRIBUTES,
   moduleMarkdown,
   signatureTypes,
 } from "./docs.ts";
 import type { LibraryItem, LibraryModule } from "./library.ts";
 import { type MasmModule, parseMasmModule } from "./module.ts";
+import { instructionOf } from "./vocabulary.ts";
 
 // `Monaco` is `any` here (monaco-editor isn't resolvable from the app): the
 // shapes this module uses.
@@ -39,8 +49,39 @@ type CompletionItem = {
   detail?: string;
   documentation?: { value: string };
   insertText: string;
+  // 4: insert as a snippet (`${1:1}` placeholders).
+  insertTextRules?: number;
   range: Range;
   command?: { id: string; title: string };
+};
+
+const instructionDocs = vocabulary.instructionDocs as Record<
+  string,
+  InstructionDocumentation
+>;
+
+// The block forms offered with the instructions.
+const BLOCK_KEYWORDS = [
+  "if.true",
+  "if.false",
+  "else",
+  "while.true",
+  "repeat",
+  "end",
+];
+
+// The hover of the instruction under the cursor, if the reference has it.
+const instructionHover = (line: string, column: number) => {
+  const token = tokenAt(line, column);
+  const name = token && instructionOf(token.text, vocabulary.instructions);
+  const doc = name ? instructionDocs[name] : undefined;
+  return token && doc
+    ? {
+        startColumn: token.startColumn,
+        endColumn: token.endColumn,
+        markdown: instructionMarkdown(doc),
+      }
+    : undefined;
 };
 
 type Library = { sources: Record<string, string>; modules: LibraryModule[] };
@@ -455,7 +496,7 @@ export const registerMasmIntelligence = (
   };
 
   monaco.languages.registerCompletionItemProvider(languageId, {
-    triggerCharacters: [".", ":"],
+    triggerCharacters: [".", ":", "@"],
     provideCompletionItems: async (
       model: Model,
       position: Position,
@@ -467,6 +508,50 @@ export const registerMasmIntelligence = (
       );
       if (cursor.kind === "none") {
         return { suggestions: [] };
+      }
+      const partialRange = {
+        startLineNumber: position.lineNumber,
+        endLineNumber: position.lineNumber,
+        startColumn: position.column - cursor.partial.length,
+        endColumn: position.column,
+      };
+      if (cursor.kind === "attribute") {
+        return {
+          suggestions: MASM_ATTRIBUTES.map(({ name, snippet, doc }) => ({
+            label: name,
+            kind: CompletionItemKind.Property,
+            documentation: { value: doc },
+            insertText: snippet,
+            insertTextRules:
+              monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range: partialRange,
+          })),
+        };
+      }
+      if (cursor.kind === "instruction") {
+        return {
+          suggestions: [
+            ...vocabulary.instructions.map((name) => {
+              const doc = instructionDocs[name];
+              return {
+                label: name,
+                kind: CompletionItemKind.Operator,
+                detail: doc ? `${doc.input} → ${doc.output}` : undefined,
+                documentation: doc
+                  ? { value: instructionMarkdown(doc) }
+                  : undefined,
+                insertText: name,
+                range: partialRange,
+              };
+            }),
+            ...BLOCK_KEYWORDS.map((keyword) => ({
+              label: keyword,
+              kind: CompletionItemKind.Keyword,
+              insertText: keyword,
+              range: partialRange,
+            })),
+          ],
+        };
       }
       const index = await loadMasmLibrary();
       const context = fileContext(model, index);
@@ -585,26 +670,24 @@ export const registerMasmIntelligence = (
 
   monaco.languages.registerHoverProvider(languageId, {
     provideHover: async (model: Model, position: Position) => {
-      const at = pathAt(
-        model.getLineContent(position.lineNumber),
-        position.column,
-      );
-      if (!at) {
-        return null;
-      }
-      const markdown = hoverMarkdown(
-        at,
-        fileContext(model, await loadMasmLibrary()),
-      );
-      return markdown
+      const line = model.getLineContent(position.lineNumber);
+      const at = pathAt(line, position.column);
+      const markdown =
+        at && hoverMarkdown(at, fileContext(model, await loadMasmLibrary()));
+      // A library or file item first, then an instruction (`push`, `dup.3`).
+      const hover =
+        at && markdown
+          ? { startColumn: at.startColumn, endColumn: at.endColumn, markdown }
+          : instructionHover(line, position.column);
+      return hover
         ? {
             range: {
               startLineNumber: position.lineNumber,
               endLineNumber: position.lineNumber,
-              startColumn: at.startColumn,
-              endColumn: at.endColumn,
+              startColumn: hover.startColumn,
+              endColumn: hover.endColumn,
             },
-            contents: [{ value: markdown }],
+            contents: [{ value: hover.markdown }],
           }
         : null;
     },

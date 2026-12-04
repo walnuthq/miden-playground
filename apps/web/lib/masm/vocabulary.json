@@ -197,5 +197,1667 @@
     "u32wrapping_sub",
     "u32xor",
     "xor"
-  ]
+  ],
+  "instructionDocs": {
+    "add": {
+      "forms": [
+        {
+          "spelling": "add",
+          "cycles": "1"
+        },
+        {
+          "spelling": "add.b",
+          "cycles": "1-2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a + b) \\bmod p$"
+    },
+    "adv.evaluate_deferred": {
+      "forms": [
+        {
+          "spelling": "adv.evaluate_deferred",
+          "cycles": "3"
+        }
+      ],
+      "input": "[NODE_DIGEST, ...]",
+      "output": "[NODE_DIGEST, ...]",
+      "note": "Evaluates a registered deferred node and pushes its canonical tag and payload felts to the advice stack. See deferred DAG details below."
+    },
+    "adv.evaluate_deferred_payload": {
+      "forms": [
+        {
+          "spelling": "adv.evaluate_deferred_payload",
+          "cycles": "3"
+        }
+      ],
+      "input": "[NODE_DIGEST, ...]",
+      "output": "[NODE_DIGEST, ...]",
+      "note": "Evaluates a registered deferred node and pushes only its canonical payload felts to the advice stack."
+    },
+    "adv.evaluate_deferred_tag": {
+      "forms": [
+        {
+          "spelling": "adv.evaluate_deferred_tag",
+          "cycles": "3"
+        }
+      ],
+      "input": "[NODE_DIGEST, ...]",
+      "output": "[NODE_DIGEST, ...]",
+      "note": "Evaluates a registered deferred node and pushes only its canonical tag to the advice stack."
+    },
+    "adv.insert_hdword": {
+      "forms": [
+        {
+          "spelling": "adv.insert_hdword",
+          "cycles": "3"
+        }
+      ],
+      "input": "[A, B, ... ]",
+      "output": "[A, B, ... ]",
+      "note": "`K ← hash(A || B)` (top first). `advice_map[K] ← [A,B]`. MASM: `hmerge`."
+    },
+    "adv.insert_hdword_d": {
+      "forms": [
+        {
+          "spelling": "adv.insert_hdword_d",
+          "cycles": "3"
+        }
+      ],
+      "input": "[A, B, d, ... ]",
+      "output": "[A, B, d, ... ]",
+      "note": "`K ← hash(A || B, domain=d)` (top first). `advice_map[K] ← [A,B]`."
+    },
+    "adv.insert_hperm": {
+      "forms": [
+        {
+          "spelling": "adv.insert_hperm",
+          "cycles": "3"
+        }
+      ],
+      "input": "[R0, R1, C, ...]",
+      "output": "[R0, R1, C, ...]",
+      "note": "`K ← permute(R0,R1,C).digest`. `advice_map[K] ← [R0,R1]`."
+    },
+    "adv.insert_hqword": {
+      "forms": [
+        {
+          "spelling": "adv.insert_hqword",
+          "cycles": "3"
+        }
+      ],
+      "input": "[A, B, C, D, ... ]",
+      "output": "[A, B, C, D, ... ]",
+      "note": "`K ← hash_elements([A,B,C,D])`. `advice_map[K] ← [A,B,C,D]`."
+    },
+    "adv.insert_mem": {
+      "forms": [
+        {
+          "spelling": "adv.insert_mem",
+          "cycles": "3"
+        }
+      ],
+      "input": "[K, a, b, ... ]",
+      "output": "[K, a, b, ... ]",
+      "note": "`advice_map[K] ← mem[a..b]`."
+    },
+    "adv.push_mapval": {
+      "forms": [
+        {
+          "spelling": "adv.push_mapval",
+          "cycles": "3"
+        }
+      ],
+      "input": "[K, ... ]",
+      "output": "[K, ... ]",
+      "note": "Pushes values from `advice_map[K]` to advice stack."
+    },
+    "adv.push_mapval_count": {
+      "forms": [
+        {
+          "spelling": "adv.push_mapval_count",
+          "cycles": "3"
+        }
+      ],
+      "input": "[K, ... ]",
+      "output": "[K, ... ]",
+      "note": "Pushes number of elements in `advice_map[K]` to advice stack."
+    },
+    "adv.push_mapvaln": {
+      "forms": [
+        {
+          "spelling": "adv.push_mapvaln",
+          "cycles": "3"
+        }
+      ],
+      "input": "[K, ... ]",
+      "output": "[K, ... ]",
+      "note": "Pushes `[n, ele1, ele2, ...]` from `advice_map[K]` to advice stack, where `n` is element count."
+    },
+    "adv.push_mtnode": {
+      "forms": [
+        {
+          "spelling": "adv.push_mtnode",
+          "cycles": "3"
+        }
+      ],
+      "input": "[d, i, R, ... ]",
+      "output": "[d, i, R, ... ]",
+      "note": "Pushes Merkle tree node (root `R`, depth `d`, index `i`) from Merkle store to advice stack."
+    },
+    "adv.register_deferred": {
+      "forms": [
+        {
+          "spelling": "adv.register_deferred",
+          "cycles": "3"
+        }
+      ],
+      "input": "[PAYLOAD_LO, PAYLOAD_HI, TAG, ...]",
+      "output": "[PAYLOAD_LO, PAYLOAD_HI, TAG, ...]",
+      "note": "Registers and eagerly evaluates an operand-stack deferred node. Produces no advice output. See deferred DAG details below."
+    },
+    "adv.register_deferred_data": {
+      "forms": [
+        {
+          "spelling": "adv.register_deferred_data",
+          "cycles": "3"
+        }
+      ],
+      "input": "[TAG, ptr, n_chunks, ...]",
+      "output": "[TAG, ptr, n_chunks, ...]",
+      "note": "Registers and eagerly evaluates a memory-backed deferred node. Produces no advice output. See deferred DAG details below."
+    },
+    "adv_loadw": {
+      "forms": [
+        {
+          "spelling": "adv_loadw",
+          "cycles": "1"
+        }
+      ],
+      "input": "[0,0,0,0, ...]",
+      "output": "[A, ...]",
+      "note": "Pops word `A` (4 elements) from advice stack, overwrites top word of operand stack. Fails if advice stack has `< 4` values."
+    },
+    "adv_pipe": {
+      "forms": [
+        {
+          "spelling": "adv_pipe",
+          "cycles": "1"
+        }
+      ],
+      "input": "[A,B,C,a,...]",
+      "output": "[A',B',C,a+8,...]",
+      "note": "Pops 2 words from advice stack, overwrites top 2 words (positions 0-7). C (positions 8-11) unchanged. Writes both words to memory at `a` and `a+4`. `a' = a+8`. Fails if advice stack has `< 8` values."
+    },
+    "adv_push": {
+      "forms": [
+        {
+          "spelling": "adv_push",
+          "cycles": "1"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[a, ...]",
+      "note": "Pops 1 value from advice stack and pushes onto operand stack. Fails if advice stack is empty."
+    },
+    "adv_pushw": {
+      "forms": [
+        {
+          "spelling": "adv_pushw",
+          "cycles": "5"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[A, ...]",
+      "note": "Equivalent to `padw adv_loadw`. Pushes a word from advice onto the stack (grows by 4). Fails if advice stack has `< 4` values."
+    },
+    "and": {
+      "forms": [
+        {
+          "spelling": "and",
+          "cycles": "1"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = a \\cdot b$. Fails if $\\max(a, b) > 1$."
+    },
+    "assert": {
+      "forms": [
+        {
+          "spelling": "assert",
+          "cycles": "1"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[...]",
+      "note": "Removes $a$ if $a = 1$. Fails if $a \\neq 1$."
+    },
+    "assert_eq": {
+      "forms": [
+        {
+          "spelling": "assert_eq",
+          "cycles": "2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[...]",
+      "note": "Removes $a, b$ if $a = b$. Fails if $a \\neq b$."
+    },
+    "assert_eqw": {
+      "forms": [
+        {
+          "spelling": "assert_eqw",
+          "cycles": "11"
+        }
+      ],
+      "input": "[B, A, ...]",
+      "output": "[...]",
+      "note": "Removes $A, B$ if $A = B$. Fails if $A \\neq B$."
+    },
+    "assertz": {
+      "forms": [
+        {
+          "spelling": "assertz",
+          "cycles": "2"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[...]",
+      "note": "Removes $a$ if $a = 0$. Fails if $a \\neq 0$."
+    },
+    "caller": {
+      "forms": [
+        {
+          "spelling": "caller",
+          "cycles": "1"
+        }
+      ],
+      "input": "[A, ...]",
+      "output": "[H, ...]",
+      "note": "In context 0, overwrites the top 4 stack items with hash `H` of the function that syscall'd into the current context, or `[0, 0, 0, 0]` when not servicing a `SYSCALL`. In any other context, `H` corresponds to the hash of the function that entered the current context."
+    },
+    "cdrop": {
+      "forms": [
+        {
+          "spelling": "cdrop",
+          "cycles": "2"
+        }
+      ],
+      "input": "[c, b, a, ... ]",
+      "output": "[d, ... ]",
+      "note": "If `c = 1`, `d=b`. If `c = 0`, `d=a`. Fails if `c > 1`."
+    },
+    "cdropw": {
+      "forms": [
+        {
+          "spelling": "cdropw",
+          "cycles": "5"
+        }
+      ],
+      "input": "[c, B, A, ... ]",
+      "output": "[D, ... ]",
+      "note": "If `c = 1`, `D=B`. If `c = 0`, `D=A`. Fails if `c > 1`."
+    },
+    "clk": {
+      "forms": [
+        {
+          "spelling": "clk",
+          "cycles": "1"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[t, ... ]",
+      "note": "Pushes current clock cycle `t`."
+    },
+    "crypto_stream": {
+      "forms": [
+        {
+          "spelling": "crypto_stream",
+          "cycles": "1"
+        }
+      ],
+      "input": "[rate(8), cap(4), src_ptr, dst_ptr, ...]",
+      "output": "[ciphertext(8), cap(4), src_ptr+8, dst_ptr+8, ...]",
+      "note": "Poseidon2-sponge keystream step against memory: loads two words from `src_ptr`, adds the rate (top 8 stack elements) element-wise to produce ciphertext, writes ciphertext to `dst_ptr`, replaces rate on stack with ciphertext, preserves capacity, increments both pointers by 8. Primitive used by `miden::core::crypto::aead`."
+    },
+    "cswap": {
+      "forms": [
+        {
+          "spelling": "cswap",
+          "cycles": "1"
+        }
+      ],
+      "input": "[c, b, a, ... ]",
+      "output": "[e, d, ... ]",
+      "note": "If `c = 1`, `d=b, e=a`. If `c = 0`, `d=a, e=b`. Fails if `c > 1`."
+    },
+    "cswapw": {
+      "forms": [
+        {
+          "spelling": "cswapw",
+          "cycles": "1"
+        }
+      ],
+      "input": "[c, B, A, ... ]",
+      "output": "[E, D, ... ]",
+      "note": "If `c = 1`, `D=B, E=A`. If `c = 0`, `D=A, E=B`. Fails if `c > 1`."
+    },
+    "div": {
+      "forms": [
+        {
+          "spelling": "div",
+          "cycles": "2"
+        },
+        {
+          "spelling": "div.b",
+          "cycles": "2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a \\cdot b^{-1}) \\bmod p$. Fails if $b = 0$. **Field division** — not integer floor division. Use `u32div` for floor division."
+    },
+    "drop": {
+      "forms": [
+        {
+          "spelling": "drop",
+          "cycles": "1"
+        }
+      ],
+      "input": "[a, ... ]",
+      "output": "[ ... ]",
+      "note": "Deletes the top stack item."
+    },
+    "dropw": {
+      "forms": [
+        {
+          "spelling": "dropw",
+          "cycles": "4"
+        }
+      ],
+      "input": "[A, ... ]",
+      "output": "[ ... ]",
+      "note": "Deletes a word (4 elements) from the top of the stack."
+    },
+    "dup": {
+      "forms": [
+        {
+          "spelling": "dup.n",
+          "cycles": "1-3"
+        }
+      ],
+      "input": "[ ..., a, ... ]",
+      "output": "[a, ..., a, ... ]",
+      "note": "Pushes a copy of the `n`th stack item (0-indexed) onto the stack. `dup` is `dup.0`. Valid for `n` in `0..=15`."
+    },
+    "dupw": {
+      "forms": [
+        {
+          "spelling": "dupw.n",
+          "cycles": "4"
+        }
+      ],
+      "input": "[ ..., A, ... ]",
+      "output": "[A, ..., A, ... ]",
+      "note": "Pushes a copy of the `n`th stack word (0-indexed) onto the stack. `dupw` is `dupw.0`. Valid for `n` in `0..=3`."
+    },
+    "emit": {
+      "forms": [
+        {
+          "spelling": "emit",
+          "cycles": "1"
+        }
+      ],
+      "input": "[event_id, ...]",
+      "output": "[event_id, ...]",
+      "note": "Emits an event using the `event_id` from the top of the stack. The stack remains unchanged as the event_id is read without consuming it. This instruction reads the event ID from the stack but does not modify the stack depth. Example: with `push.1230` on stack, `emit` reads the event ID 1230 and executes the corresponding event handler. Defined system events are reserved and use names in the `sys::` namespace."
+    },
+    "eq": {
+      "forms": [
+        {
+          "spelling": "eq",
+          "cycles": "1"
+        },
+        {
+          "spelling": "eq.b",
+          "cycles": "1-2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a = b \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "eqw": {
+      "forms": [
+        {
+          "spelling": "eqw",
+          "cycles": "15"
+        }
+      ],
+      "input": "[A, B, ...]",
+      "output": "[c, A, B, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a_i = b_i\\ \\forall i \\in \\{0,1,2,3\\} \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "exp": {
+      "forms": [
+        {
+          "spelling": "exp",
+          "cycles": "72"
+        },
+        {
+          "spelling": "exp.uxx",
+          "cycles": "9+xx"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = a^b$. `exp` is `exp.u63` and fails if $b \\ge 2^{63}$. `exp.uxx` requires $xx \\in [0, 63]$ and fails if $b \\ge 2^{xx}$."
+    },
+    "ext2add": {
+      "forms": [
+        {
+          "spelling": "ext2add",
+          "cycles": "5"
+        }
+      ],
+      "input": "[b0, b1, a0, a1, ...]",
+      "output": "[c0, c1, ...]",
+      "note": "$c0 = (a0 + b0) \\bmod p$ $c1 = (a1 + b1) \\bmod p$"
+    },
+    "ext2div": {
+      "forms": [
+        {
+          "spelling": "ext2div",
+          "cycles": "11"
+        }
+      ],
+      "input": "[b0, b1, a0, a1, ...]",
+      "output": "[c0, c1, ...]",
+      "note": "$c = a \\cdot b^{-1}$ in $\\mathbb{F}_p[x]/(x^2 - 7)$. Fails if $b = 0$."
+    },
+    "ext2inv": {
+      "forms": [
+        {
+          "spelling": "ext2inv",
+          "cycles": "8"
+        }
+      ],
+      "input": "[a0, a1, ...]",
+      "output": "[a0', a1', ...]",
+      "note": "$a' = a^{-1}$ in $\\mathbb{F}_p[x]/(x^2 - 7)$. Fails if $a = 0$."
+    },
+    "ext2mul": {
+      "forms": [
+        {
+          "spelling": "ext2mul",
+          "cycles": "3"
+        }
+      ],
+      "input": "[b0, b1, a0, a1, ...]",
+      "output": "[c0, c1, ...]",
+      "note": "$c0 = a0b0 + 7a1b1 \\bmod p$ $c1 = a0b1 + a1b0 \\bmod p$"
+    },
+    "ext2neg": {
+      "forms": [
+        {
+          "spelling": "ext2neg",
+          "cycles": "4"
+        }
+      ],
+      "input": "[a0, a1, ...]",
+      "output": "[a0', a1', ...]",
+      "note": "$a0' = -a0$ $a1' = -a1$"
+    },
+    "ext2sub": {
+      "forms": [
+        {
+          "spelling": "ext2sub",
+          "cycles": "7"
+        }
+      ],
+      "input": "[b0, b1, a0, a1, ...]",
+      "output": "[c0, c1, ...]",
+      "note": "$c0 = (a0 - b0) \\bmod p$ $c1 = (a1 - b1) \\bmod p$"
+    },
+    "gt": {
+      "forms": [
+        {
+          "spelling": "gt",
+          "cycles": "16"
+        },
+        {
+          "spelling": "gt.b",
+          "cycles": "17"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a > b \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "gte": {
+      "forms": [
+        {
+          "spelling": "gte",
+          "cycles": "17"
+        },
+        {
+          "spelling": "gte.b",
+          "cycles": "18"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a \\geq b \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "hash": {
+      "forms": [
+        {
+          "spelling": "hash",
+          "cycles": "19"
+        }
+      ],
+      "input": "[A, ...]",
+      "output": "[B, ...]",
+      "note": "`B ← hash(A)`. 1-to-1 Poseidon2 hash."
+    },
+    "hmerge": {
+      "forms": [
+        {
+          "spelling": "hmerge",
+          "cycles": "16"
+        }
+      ],
+      "input": "[A, B, ...]",
+      "output": "[C, ...]",
+      "note": "`C ← hash(A,B)`. 2-to-1 Poseidon2 hash."
+    },
+    "hperm": {
+      "forms": [
+        {
+          "spelling": "hperm",
+          "cycles": "1"
+        }
+      ],
+      "input": "[R0, R1, C, ...]",
+      "output": "[R0', R1', C', ...]",
+      "note": "Poseidon2 permutation. `R0,R1`=rate (R0 on top), `C`=capacity, `R0'`=digest."
+    },
+    "ilog2": {
+      "forms": [
+        {
+          "spelling": "ilog2",
+          "cycles": "70"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "$b = \\lfloor \\log_2(a) \\rfloor$. Fails if $a = 0$."
+    },
+    "inv": {
+      "forms": [
+        {
+          "spelling": "inv",
+          "cycles": "1"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "$b = a^{-1} \\bmod p$. Fails if $a = 0$."
+    },
+    "is_odd": {
+      "forms": [
+        {
+          "spelling": "is_odd",
+          "cycles": "6"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "$$b = \\begin{cases} 1, & \\text{if $a$ is odd} \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "loc_load": {
+      "forms": [
+        {
+          "spelling": "loc_load.i",
+          "cycles": "5-6"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[v, ... ]",
+      "note": "`v ← local[i]`. Pushes element from local memory at index `i`."
+    },
+    "loc_loadw_be": {
+      "forms": [
+        {
+          "spelling": "loc_loadw_be.i",
+          "cycles": "6-7"
+        }
+      ],
+      "input": "[0,0,0,0, ...]",
+      "output": "[A, ... ]",
+      "note": "`A ← local[i..i+3]`. Reads word in big-endian order, `local[i+3]` is top of stack. Equivalent to `loc_loadw_le reversew`. Fails if `i` not multiple of 4."
+    },
+    "loc_loadw_le": {
+      "forms": [
+        {
+          "spelling": "loc_loadw_le.i",
+          "cycles": "3-4"
+        }
+      ],
+      "input": "[0,0,0,0, ...]",
+      "output": "[A, ... ]",
+      "note": "`A ← local[i..i+3]`. Reads word in little-endian order, `local[i]` is top of stack. Fails if `i` not multiple of 4."
+    },
+    "loc_store": {
+      "forms": [
+        {
+          "spelling": "loc_store.i",
+          "cycles": "6-7"
+        }
+      ],
+      "input": "[v, ... ]",
+      "output": "[ ... ]",
+      "note": "`local[i] ← v`. Pops `v` to local memory at index `i`."
+    },
+    "loc_storew_be": {
+      "forms": [
+        {
+          "spelling": "loc_storew_be.i",
+          "cycles": "9-10"
+        }
+      ],
+      "input": "[A, ... ]",
+      "output": "[A, ... ]",
+      "note": "`local[i..i+3] ← A`. Stores word in big-endian order, top stack element at `local[i+3]`. Equivalent to `reversew loc_storew_le reversew`."
+    },
+    "loc_storew_le": {
+      "forms": [
+        {
+          "spelling": "loc_storew_le.i",
+          "cycles": "3-4"
+        }
+      ],
+      "input": "[A, ... ]",
+      "output": "[A, ... ]",
+      "note": "`local[i..i+3] ← A`. Stores word in little-endian order, top stack element at `local[i]`."
+    },
+    "locaddr": {
+      "forms": [
+        {
+          "spelling": "locaddr.i",
+          "cycles": "2"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[a, ... ]",
+      "note": "Pushes absolute memory address `a` of local memory at index `i`."
+    },
+    "log_deferred": {
+      "forms": [
+        {
+          "spelling": "log_deferred",
+          "cycles": "1"
+        }
+      ],
+      "input": "[_, STMNT, _, ...]",
+      "output": "[ROOT_NEW, OUT_RATE1, OUT_CAP, ...]",
+      "note": "Folds `STMNT` from `stack[4..8]` into the VM's rolling deferred root via `ROOT_NEW = rate0(Poseidon2([ROOT_PREV, STMNT, [1,0,0,0]]))`, using the internally maintained previous root and the `Tag::AND` capacity word `[1, 0, 0, 0]`. `STMNT` must be a registered statement for a precompile claim that evaluates to `TRUE`. Writes three output words, normally dropped by wrappers. Core-library facades and internal support code normally wrap this low-level opcode when precompile claims need to be logged."
+    },
+    "lt": {
+      "forms": [
+        {
+          "spelling": "lt",
+          "cycles": "17"
+        },
+        {
+          "spelling": "lt.b",
+          "cycles": "18"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a < b \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "lte": {
+      "forms": [
+        {
+          "spelling": "lte",
+          "cycles": "18"
+        },
+        {
+          "spelling": "lte.b",
+          "cycles": "19"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a \\leq b \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "mem_load": {
+      "forms": [
+        {
+          "spelling": "mem_load",
+          "cycles": "1"
+        },
+        {
+          "spelling": "mem_load.a",
+          "cycles": "2"
+        }
+      ],
+      "input": "[a, ... ]",
+      "output": "[v, ... ]",
+      "note": "`v ← mem[a]`. Pushes element from `mem[a]`. If `a` on stack, it's popped. Fails if `a >= 2^32`."
+    },
+    "mem_loadw_be": {
+      "forms": [
+        {
+          "spelling": "mem_loadw_be",
+          "cycles": "4"
+        },
+        {
+          "spelling": "mem_loadw_be.a",
+          "cycles": "5"
+        }
+      ],
+      "input": "[a, 0,0,0,0,...]",
+      "output": "[A, ... ]",
+      "note": "`A ← mem[a..a+3]` (word, big-endian). Overwrites top 4 stack elements (`mem[a+3]` is top). Equivalent to `mem_loadw_le reversew`. If `a` on stack, it's popped. Fails if `a >= 2^32` or `a` not multiple of 4."
+    },
+    "mem_loadw_le": {
+      "forms": [
+        {
+          "spelling": "mem_loadw_le",
+          "cycles": "1"
+        },
+        {
+          "spelling": "mem_loadw_le.a",
+          "cycles": "2"
+        }
+      ],
+      "input": "[a, 0,0,0,0,...]",
+      "output": "[A, ... ]",
+      "note": "`A ← mem[a..a+3]` (word, little-endian). Overwrites top 4 stack elements (`mem[a]` is top). If `a` on stack, it's popped. Fails if `a >= 2^32` or `a` not multiple of 4."
+    },
+    "mem_store": {
+      "forms": [
+        {
+          "spelling": "mem_store",
+          "cycles": "2"
+        },
+        {
+          "spelling": "mem_store.a",
+          "cycles": "3-4"
+        }
+      ],
+      "input": "[a, v, ... ]",
+      "output": "[ ... ]",
+      "note": "`mem[a] ← v`. Pops `v` to `mem[a]`. If `a` on stack, it's popped. Fails if `a >= 2^32`."
+    },
+    "mem_storew_be": {
+      "forms": [
+        {
+          "spelling": "mem_storew_be",
+          "cycles": "9"
+        },
+        {
+          "spelling": "mem_storew_be.a",
+          "cycles": "8-9"
+        }
+      ],
+      "input": "[a, A, ... ]",
+      "output": "[A, ... ]",
+      "note": "`mem[a..a+3] ← A`. Stores word `A` in big-endian order (top stack element at `mem[a+3]`). Equivalent to `reversew mem_storew_le reversew`. If `a` on stack, it's popped. Fails if `a >= 2^32` or `a` not multiple of 4."
+    },
+    "mem_storew_le": {
+      "forms": [
+        {
+          "spelling": "mem_storew_le",
+          "cycles": "1"
+        },
+        {
+          "spelling": "mem_storew_le.a",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[a, A, ... ]",
+      "output": "[A, ... ]",
+      "note": "`mem[a..a+3] ← A`. Stores word `A` in little-endian order (top stack element at `mem[a]`). If `a` on stack, it's popped. Fails if `a >= 2^32` or `a` not multiple of 4."
+    },
+    "mem_stream": {
+      "forms": [
+        {
+          "spelling": "mem_stream",
+          "cycles": "1"
+        }
+      ],
+      "input": "[R0, R1, C, a, ...]",
+      "output": "[D, E, C, a', ...]",
+      "note": "`[D, E] ← [mem[a..a+3], mem[a+4..a+7]]`. `a' ← a+8`. Reads 2 sequential words from memory, replacing R0 and R1 of the sponge state."
+    },
+    "movdn": {
+      "forms": [
+        {
+          "spelling": "movdn.n",
+          "cycles": "1-4"
+        }
+      ],
+      "input": "[a, ... ]",
+      "output": "[ ..., a, ... ]",
+      "note": "Moves the top stack item to the `n`th position (2-indexed). Valid for `n` in `2..=15`."
+    },
+    "movdnw": {
+      "forms": [
+        {
+          "spelling": "movdnw.n",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[A, ... ]",
+      "output": "[ ..., A, ... ]",
+      "note": "Moves the top stack word to the `n`th word position (2-indexed). Valid for `n` in `2..=3`."
+    },
+    "movup": {
+      "forms": [
+        {
+          "spelling": "movup.n",
+          "cycles": "1-4"
+        }
+      ],
+      "input": "[ ..., a, ... ]",
+      "output": "[a, ... ]",
+      "note": "Moves the `n`th stack item (2-indexed) to the top. Valid for `n` in `2..=15`."
+    },
+    "movupw": {
+      "forms": [
+        {
+          "spelling": "movupw.n",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[ ..., A, ... ]",
+      "output": "[A, ... ]",
+      "note": "Moves the `n`th stack word (2-indexed) to the top. Valid for `n` in `2..=3`."
+    },
+    "mtree_get": {
+      "forms": [
+        {
+          "spelling": "mtree_get",
+          "cycles": "10"
+        }
+      ],
+      "input": "[d, i, R, ...]",
+      "output": "[V, R, ...]",
+      "note": "Verifies Merkle path for node `V` at depth `d`, index `i` for tree `R` (from advice provider), returns `V`."
+    },
+    "mtree_merge": {
+      "forms": [
+        {
+          "spelling": "mtree_merge",
+          "cycles": "16"
+        }
+      ],
+      "input": "[L, R, ...]",
+      "output": "[M, ...]",
+      "note": "Merges Merkle trees with roots `L` (left) and `R` (right) into new tree `M`. Input trees retained."
+    },
+    "mtree_set": {
+      "forms": [
+        {
+          "spelling": "mtree_set",
+          "cycles": "30"
+        }
+      ],
+      "input": "[d, i, R, V', ...]",
+      "output": "[V, R', ...]",
+      "note": "Updates node in tree `R` at `d,i` to `V'`. Returns old value `V` and new root `R'`. Both trees in advice provider."
+    },
+    "mtree_verify": {
+      "forms": [
+        {
+          "spelling": "mtree_verify",
+          "cycles": "1"
+        }
+      ],
+      "input": "[V, d, i, R, ...]",
+      "output": "[V,d,i,R,...]",
+      "note": "Verifies Merkle path for node `V` at depth `d`, index `i` for tree `R` (from advice provider). _Can be parameterized with `err` code (e.g., `mtree_verify.err=123`). Default error code is 0._"
+    },
+    "mul": {
+      "forms": [
+        {
+          "spelling": "mul",
+          "cycles": "1"
+        },
+        {
+          "spelling": "mul.b",
+          "cycles": "2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a \\cdot b) \\bmod p$"
+    },
+    "neg": {
+      "forms": [
+        {
+          "spelling": "neg",
+          "cycles": "1"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "$b = -a \\bmod p$"
+    },
+    "neq": {
+      "forms": [
+        {
+          "spelling": "neq",
+          "cycles": "2"
+        },
+        {
+          "spelling": "neq.b",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a \\neq b \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "not": {
+      "forms": [
+        {
+          "spelling": "not",
+          "cycles": "1"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "$b = 1 - a$. Fails if $a > 1$."
+    },
+    "or": {
+      "forms": [
+        {
+          "spelling": "or",
+          "cycles": "1"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = a + b - a \\cdot b$. Fails if $\\max(a, b) > 1$."
+    },
+    "padw": {
+      "forms": [
+        {
+          "spelling": "padw",
+          "cycles": "4"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[0,0,0,0, ... ]",
+      "note": "Pushes four `0` values onto the stack."
+    },
+    "pow2": {
+      "forms": [
+        {
+          "spelling": "pow2",
+          "cycles": "16"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "$b = 2^a$. Fails if $a > 63$."
+    },
+    "procref": {
+      "forms": [
+        {
+          "spelling": "procref.name",
+          "cycles": "4"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[A, ... ]",
+      "note": "Pushes MAST root `A` of procedure `name`."
+    },
+    "push": {
+      "forms": [
+        {
+          "spelling": "push.a...",
+          "cycles": "1-2"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[c, b, a, ...]",
+      "note": "Pushes up to 16 field elements (decimal or hex) onto the stack. Hex words (32 bytes) are little-endian; short hex values are big-endian. Example: `push.0x1234.0x5678` or `push.0x34120000...78560000...`"
+    },
+    "sdepth": {
+      "forms": [
+        {
+          "spelling": "sdepth",
+          "cycles": "1"
+        }
+      ],
+      "input": "[ ... ]",
+      "output": "[d, ... ]",
+      "note": "Pushes current stack depth `d`."
+    },
+    "sub": {
+      "forms": [
+        {
+          "spelling": "sub",
+          "cycles": "2"
+        },
+        {
+          "spelling": "sub.b",
+          "cycles": "2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a - b) \\bmod p$"
+    },
+    "swap": {
+      "forms": [
+        {
+          "spelling": "swap.n",
+          "cycles": "1-6"
+        }
+      ],
+      "input": "[a, ..., b, ... ]",
+      "output": "[b, ..., a, ... ]",
+      "note": "Swaps the top stack item with the `n`th stack item (1-indexed). `swap` is `swap.1`. Valid for `n` in `1..=15`."
+    },
+    "swapdw": {
+      "forms": [
+        {
+          "spelling": "swapdw",
+          "cycles": "1"
+        }
+      ],
+      "input": "[D,C,B,A, ... ]",
+      "output": "[B,A,D,C ... ]",
+      "note": "Swaps words: 1st with 3rd, 2nd with 4th."
+    },
+    "swapw": {
+      "forms": [
+        {
+          "spelling": "swapw.n",
+          "cycles": "1"
+        }
+      ],
+      "input": "[A, ..., B, ... ]",
+      "output": "[B, ..., A, ... ]",
+      "note": "Swaps the top stack word with the `n`th stack word (1-indexed). `swapw` is `swapw.1`. Valid for `n` in `1..=3`."
+    },
+    "trace": {
+      "forms": [
+        {
+          "spelling": "trace",
+          "cycles": "3"
+        }
+      ],
+      "input": "[trace_id, ...]",
+      "output": "[trace_id, ...]",
+      "note": "Emits an optional, read-only trace event using the `trace_id` at the top of the stack without consuming it. Expands to `push.<sys::trace_event> emit drop`. Trace handlers can inspect processor state but cannot mutate VM state or the advice provider. If no handler is registered for the trace ID, the event is a no-op."
+    },
+    "u32and": {
+      "forms": [
+        {
+          "spelling": "u32and",
+          "cycles": "1"
+        },
+        {
+          "spelling": "u32and.b",
+          "cycles": "2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "Bitwise AND. Fails if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32assert": {
+      "forms": [
+        {
+          "spelling": "u32assert",
+          "cycles": "3"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[a, ...]",
+      "note": "Fails if $a \\geq 2^{32}$."
+    },
+    "u32assert2": {
+      "forms": [
+        {
+          "spelling": "u32assert2",
+          "cycles": "1"
+        }
+      ],
+      "input": "[b, a,...]",
+      "output": "[b, a,...]",
+      "note": "Fails if $a \\geq 2^{32}$ or $b \\geq 2^{32}$."
+    },
+    "u32assertw": {
+      "forms": [
+        {
+          "spelling": "u32assertw",
+          "cycles": "6"
+        }
+      ],
+      "input": "[A, ...]",
+      "output": "[A, ...]",
+      "note": "Fails if any element of $A$ is $\\geq 2^{32}$."
+    },
+    "u32cast": {
+      "forms": [
+        {
+          "spelling": "u32cast",
+          "cycles": "2"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "$b = a \\bmod 2^{32}$"
+    },
+    "u32clo": {
+      "forms": [
+        {
+          "spelling": "u32clo",
+          "cycles": "40"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "Count leading ones. Undefined if $a \\geq 2^{32}$."
+    },
+    "u32clz": {
+      "forms": [
+        {
+          "spelling": "u32clz",
+          "cycles": "48"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "Count leading zeros. Undefined if $a \\geq 2^{32}$."
+    },
+    "u32cto": {
+      "forms": [
+        {
+          "spelling": "u32cto",
+          "cycles": "33"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "Count trailing ones. Undefined if $a \\geq 2^{32}$."
+    },
+    "u32ctz": {
+      "forms": [
+        {
+          "spelling": "u32ctz",
+          "cycles": "34"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "Count trailing zeros. Undefined if $a \\geq 2^{32}$."
+    },
+    "u32div": {
+      "forms": [
+        {
+          "spelling": "u32div",
+          "cycles": "2"
+        },
+        {
+          "spelling": "u32div.b",
+          "cycles": "3-4"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = \\lfloor a/b \\rfloor$. Fails if $b=0$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32divmod": {
+      "forms": [
+        {
+          "spelling": "u32divmod",
+          "cycles": "1"
+        },
+        {
+          "spelling": "u32divmod.b",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[d, c, ...]",
+      "note": "$c = \\lfloor a/b \\rfloor$, $d = a \\bmod b$. Fails if $b=0$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32gt": {
+      "forms": [
+        {
+          "spelling": "u32gt",
+          "cycles": "4"
+        },
+        {
+          "spelling": "u32gt.b",
+          "cycles": "5"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a > b \\\\ 0, & \\text{otherwise} \\end{cases}$$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32gte": {
+      "forms": [
+        {
+          "spelling": "u32gte",
+          "cycles": "4"
+        },
+        {
+          "spelling": "u32gte.b",
+          "cycles": "5"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a \\geq b \\\\ 0, & \\text{otherwise} \\end{cases}$$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32lt": {
+      "forms": [
+        {
+          "spelling": "u32lt",
+          "cycles": "3"
+        },
+        {
+          "spelling": "u32lt.b",
+          "cycles": "4"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a < b \\\\ 0, & \\text{otherwise} \\end{cases}$$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32lte": {
+      "forms": [
+        {
+          "spelling": "u32lte",
+          "cycles": "5"
+        },
+        {
+          "spelling": "u32lte.b",
+          "cycles": "6"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$$c = \\begin{cases} 1, & \\text{if } a \\leq b \\\\ 0, & \\text{otherwise} \\end{cases}$$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32max": {
+      "forms": [
+        {
+          "spelling": "u32max",
+          "cycles": "9"
+        },
+        {
+          "spelling": "u32max.b",
+          "cycles": "10"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = \\max(a,b)$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32min": {
+      "forms": [
+        {
+          "spelling": "u32min",
+          "cycles": "8"
+        },
+        {
+          "spelling": "u32min.b",
+          "cycles": "9"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = \\min(a,b)$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32mod": {
+      "forms": [
+        {
+          "spelling": "u32mod",
+          "cycles": "3"
+        },
+        {
+          "spelling": "u32mod.b",
+          "cycles": "4-5"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = a \\bmod b$. Fails if $b=0$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32not": {
+      "forms": [
+        {
+          "spelling": "u32not",
+          "cycles": "5"
+        },
+        {
+          "spelling": "u32not.a",
+          "cycles": "6"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "Bitwise NOT. Fails if $a \\geq 2^{32}$."
+    },
+    "u32or": {
+      "forms": [
+        {
+          "spelling": "u32or",
+          "cycles": "6"
+        },
+        {
+          "spelling": "u32or.b",
+          "cycles": "7"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "Bitwise OR. Fails if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32overflowing_add": {
+      "forms": [
+        {
+          "spelling": "u32overflowing_add",
+          "cycles": "2"
+        },
+        {
+          "spelling": "u32overflowing_add.b",
+          "cycles": "3-4"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[d, c, ...]",
+      "note": "$c = (a + b) \\bmod 2^{32}$, $$d = \\begin{cases} 1, & \\text{if } (a + b) \\geq 2^{32} \\\\ 0, & \\text{otherwise} \\end{cases}$$. The pair $[c, d]$ forms the 64-bit sum with $c$ as the low limb. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32overflowing_add3": {
+      "forms": [
+        {
+          "spelling": "u32overflowing_add3",
+          "cycles": "2"
+        }
+      ],
+      "input": "[c, b, a, ...]",
+      "output": "[e, d, ...]",
+      "note": "$d = (a+b+c) \\bmod 2^{32}$, $e = \\lfloor (a+b+c)/2^{32} \\rfloor$. The pair $[d, e]$ forms the 64-bit sum with $d$ as the low limb. Undefined if $\\max(a,b,c) \\geq 2^{32}$."
+    },
+    "u32overflowing_sub": {
+      "forms": [
+        {
+          "spelling": "u32overflowing_sub",
+          "cycles": "1"
+        },
+        {
+          "spelling": "u32overflowing_sub.b",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[d, c, ...]",
+      "note": "$c = (a - b) \\bmod 2^{32}$, $$d = \\begin{cases} 1, & \\text{if } a < b \\\\ 0, & \\text{otherwise} \\end{cases}$$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32popcnt": {
+      "forms": [
+        {
+          "spelling": "u32popcnt",
+          "cycles": "32"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, ...]",
+      "note": "Population count (Hamming weight). Undefined if $a \\geq 2^{32}$."
+    },
+    "u32rotl": {
+      "forms": [
+        {
+          "spelling": "u32rotl",
+          "cycles": "18"
+        },
+        {
+          "spelling": "u32rotl.b",
+          "cycles": "3"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "Rotate left. Undefined if $a \\geq 2^{32}$ or $b > 31$."
+    },
+    "u32rotr": {
+      "forms": [
+        {
+          "spelling": "u32rotr",
+          "cycles": "22"
+        },
+        {
+          "spelling": "u32rotr.b",
+          "cycles": "3"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "Rotate right. Undefined if $a \\geq 2^{32}$ or $b > 31$."
+    },
+    "u32shl": {
+      "forms": [
+        {
+          "spelling": "u32shl",
+          "cycles": "19"
+        },
+        {
+          "spelling": "u32shl.b",
+          "cycles": "4"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a \\cdot 2^b) \\bmod 2^{32}$. Undefined if $a \\geq 2^{32}$ or $b > 31$."
+    },
+    "u32shr": {
+      "forms": [
+        {
+          "spelling": "u32shr",
+          "cycles": "20"
+        },
+        {
+          "spelling": "u32shr.b",
+          "cycles": "5"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = \\lfloor a / 2^b \\rfloor$. Undefined if $a \\geq 2^{32}$ or $b > 31$."
+    },
+    "u32split": {
+      "forms": [
+        {
+          "spelling": "u32split",
+          "cycles": "1"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, c, ...]",
+      "note": "$b = a \\bmod 2^{32}$, $c = \\lfloor a / 2^{32} \\rfloor$"
+    },
+    "u32test": {
+      "forms": [
+        {
+          "spelling": "u32test",
+          "cycles": "5"
+        }
+      ],
+      "input": "[a, ...]",
+      "output": "[b, a, ...]",
+      "note": "$$b = \\begin{cases} 1, & \\text{if } a < 2^{32} \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "u32testw": {
+      "forms": [
+        {
+          "spelling": "u32testw",
+          "cycles": "23"
+        }
+      ],
+      "input": "[A, ...]",
+      "output": "[b, A, ...]",
+      "note": "$$b = \\begin{cases} 1, & \\text{if } \\forall i \\in \\{0,1,2,3\\}, a_i < 2^{32} \\\\ 0, & \\text{otherwise} \\end{cases}$$"
+    },
+    "u32widening_add": {
+      "forms": [
+        {
+          "spelling": "u32widening_add",
+          "cycles": "1"
+        },
+        {
+          "spelling": "u32widening_add.b",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, d, ...]",
+      "note": "$c = (a + b) \\bmod 2^{32}$, $$d = \\begin{cases} 1, & \\text{if } (a + b) \\geq 2^{32} \\\\ 0, & \\text{otherwise} \\end{cases}$$. The pair $[c, d]$ forms the 64-bit sum with $c$ as the low limb. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32widening_add3": {
+      "forms": [
+        {
+          "spelling": "u32widening_add3",
+          "cycles": "1"
+        }
+      ],
+      "input": "[c, b, a, ...]",
+      "output": "[d, e, ...]",
+      "note": "$d = (a+b+c) \\bmod 2^{32}$, $e = \\lfloor (a+b+c)/2^{32} \\rfloor$. The pair $[d, e]$ forms the 64-bit sum with $d$ as the low limb. Undefined if $\\max(a,b,c) \\geq 2^{32}$."
+    },
+    "u32widening_madd": {
+      "forms": [
+        {
+          "spelling": "u32widening_madd",
+          "cycles": "1"
+        }
+      ],
+      "input": "[b, a, c, ...]",
+      "output": "[d, e, ...]",
+      "note": "$d = (a \\cdot b+c) \\bmod 2^{32}$, $e = \\lfloor(a \\cdot b+c) / 2^{32}\\rfloor$. Undefined if $\\max(a,b,c) \\geq 2^{32}$."
+    },
+    "u32widening_mul": {
+      "forms": [
+        {
+          "spelling": "u32widening_mul",
+          "cycles": "1"
+        },
+        {
+          "spelling": "u32widening_mul.b",
+          "cycles": "2-3"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, d, ...]",
+      "note": "$c = (a \\cdot b) \\bmod 2^{32}$, $d = \\lfloor(a \\cdot b) / 2^{32}\\rfloor$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32wrapping_add": {
+      "forms": [
+        {
+          "spelling": "u32wrapping_add",
+          "cycles": "3"
+        },
+        {
+          "spelling": "u32wrapping_add.b",
+          "cycles": "4-5"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a + b) \\bmod 2^{32}$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32wrapping_add3": {
+      "forms": [
+        {
+          "spelling": "u32wrapping_add3",
+          "cycles": "3"
+        }
+      ],
+      "input": "[c, b, a, ...]",
+      "output": "[d, ...]",
+      "note": "$d = (a+b+c) \\bmod 2^{32}$. Undefined if $\\max(a,b,c) \\geq 2^{32}$."
+    },
+    "u32wrapping_madd": {
+      "forms": [
+        {
+          "spelling": "u32wrapping_madd",
+          "cycles": "3"
+        }
+      ],
+      "input": "[b, a, c, ...]",
+      "output": "[d, ...]",
+      "note": "$d = (a \\cdot b+c) \\bmod 2^{32}$. Undefined if $\\max(a,b,c) \\geq 2^{32}$."
+    },
+    "u32wrapping_mul": {
+      "forms": [
+        {
+          "spelling": "u32wrapping_mul",
+          "cycles": "2"
+        },
+        {
+          "spelling": "u32wrapping_mul.b",
+          "cycles": "3-4"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a \\cdot b) \\bmod 2^{32}$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32wrapping_sub": {
+      "forms": [
+        {
+          "spelling": "u32wrapping_sub",
+          "cycles": "2"
+        },
+        {
+          "spelling": "u32wrapping_sub.b",
+          "cycles": "3-4"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = (a - b) \\bmod 2^{32}$. Undefined if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "u32xor": {
+      "forms": [
+        {
+          "spelling": "u32xor",
+          "cycles": "1"
+        },
+        {
+          "spelling": "u32xor.b",
+          "cycles": "2"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "Bitwise XOR. Fails if $\\max(a,b) \\geq 2^{32}$."
+    },
+    "xor": {
+      "forms": [
+        {
+          "spelling": "xor",
+          "cycles": "7"
+        }
+      ],
+      "input": "[b, a, ...]",
+      "output": "[c, ...]",
+      "note": "$c = a + b - 2 \\cdot a \\cdot b$. Fails if $\\max(a, b) > 1$."
+    }
+  }
 }

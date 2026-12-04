@@ -17,6 +17,11 @@ export type CompletionContext =
   | { kind: "absolute"; parent: string[]; partial: string }
   // `push.` and an uppercase partial name: constants.
   | { kind: "constant"; partial: string }
+  // `@` at a line's start: attributes. The partial includes the `@`.
+  | { kind: "attribute"; partial: string }
+  // A partial lowercase word where an instruction goes (an indented line, at
+  // its start or after other instructions): instructions and block keywords.
+  | { kind: "instruction"; partial: string }
   | { kind: "none" };
 
 const NAME = String.raw`(?:[\w$]+|"[^"]*")`;
@@ -123,7 +128,52 @@ export const completionContext = (
     return { kind: "constant", partial: constant[1] ?? "" };
   }
 
+  const attribute = code.match(/^\s*(@[\w]*)$/);
+  if (attribute) {
+    return { kind: "attribute", partial: attribute[1] as string };
+  }
+
+  // Declarations start a line; instructions are indented. An immediate
+  // (`push.1`) is no instruction's name.
+  const instruction = code.match(/^\s+(?:.*\s)?([a-z_]\w*(?:\.(?:[a-z_]\w*)?)?)$/);
+  if (
+    instruction &&
+    !/^\s*(?:pub\s|use\s|const\s|type\s|enum\s|proc\s)/.test(code)
+  ) {
+    return { kind: "instruction", partial: instruction[1] as string };
+  }
+
   return { kind: "none" };
+};
+
+// The instruction-like token under the 1-based `column` (`dup.3`,
+// `adv.push_mapval`, `u32assert.err`): the text from its start, dotted parts
+// included, without the `::` of a path or an `=` value. `undefined` in a
+// comment or a string, or on a path.
+export const tokenAt = (line: string, column: number) => {
+  const offset = column - 1;
+  if (offset > commentStart(line)) {
+    return undefined;
+  }
+  for (const match of line.matchAll(/[A-Za-z_][\w]*(?:\.[\w<>$]+)*/g)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (offset < start || offset > end) {
+      continue;
+    }
+    const before = line.slice(0, start);
+    const quotes = before.split('"').length - 1;
+    if (
+      quotes % 2 === 1 ||
+      before.endsWith("::") ||
+      before.endsWith(".") ||
+      line.slice(end).startsWith("::")
+    ) {
+      return undefined;
+    }
+    return { text: match[0], startColumn: start + 1, endColumn: end + 1 };
+  }
+  return undefined;
 };
 
 export type PathAtCursor = {
