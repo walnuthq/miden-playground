@@ -14,4 +14,5 @@ export type TutorialId =
   | "foreign-procedure-invocation"
   | "your-first-smart-contract-and-custom-note"
   | "contract-verification"
+  | "upgrade-a-contract"
   | "wallet-backup-using-miden-guardian";

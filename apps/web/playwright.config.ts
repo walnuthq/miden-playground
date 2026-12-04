@@ -62,7 +62,8 @@ export default defineConfig({
     // widest), must fit there too.
     {
       name: "mobile-small",
-      testMatch: /mobile\/mobile-(sandbox|header|tutorial-script)\.spec\.ts/,
+      testMatch:
+        /mobile\/mobile-(sandbox|header|tutorial-script|upgrade-tutorial)\.spec\.ts/,
       use: { ...devices["Galaxy S9+"] },
     },
   ],

@@ -152,6 +152,18 @@ export const tutorialMetas: TutorialMeta[] = [
     stepCount: 7,
     requiresWallet: false,
   },
+  {
+    id: "upgrade-a-contract",
+    number: 13,
+    title: "Upgrade a contract",
+    tagline: "Replace a deployed contract's code and keep its storage.",
+    description:
+      "In this tutorial, you'll deploy an upgradable counter contract on testnet, change its code and upgrade it in place, keeping its address and its count.",
+    category: "advanced",
+    initialRoute: "/scripts",
+    stepCount: 7,
+    requiresWallet: false,
+  },
 ];
 
 export const tutorialMeta = (id: Exclude<TutorialId, "">): TutorialMeta => {
