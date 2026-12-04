@@ -58,10 +58,14 @@ const AccountComponentTable = ({
   account,
   script,
   codeStatus,
+  fromRegistry,
 }: {
   account: Account;
   script: Script;
   codeStatus: AccountCodeStatus;
+  // A package the registry verified for the account's code, not one of the
+  // workspace's scripts.
+  fromRegistry: boolean;
 }) => {
   const storageSlots = componentStorageSlots(script, account.storage);
   const stale = codeStatus.staleComponents.includes(script.id);
@@ -75,7 +79,15 @@ const AccountComponentTable = ({
               <div className="flex flex-wrap items-center gap-2">
                 {componentTitle(script)}
                 {stale && <Badge variant="destructive">Out of date</Badge>}
+                {fromRegistry && (
+                  <Badge variant="secondary">Verified build</Badge>
+                )}
               </div>
+              {fromRegistry && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The build this account runs, as verified on the registry.
+                </p>
+              )}
               {stale && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   The account runs an older build of this script.{" "}

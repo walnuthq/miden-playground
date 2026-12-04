@@ -101,7 +101,16 @@ test("example: counter contract", async ({ page }) => {
       timeout: TRANSACTION_TIMEOUT,
     });
     // The workspace's script comes first. Below it, the registry's copy of
-    // the build the account runs (verified at launch) keeps its Invoke.
+    // the build the account runs (verified at launch), labelled so, keeps its
+    // Invoke.
+    await expect(page.getByText("Verified build", { exact: true })).toBeVisible(
+      { timeout: TRANSACTION_TIMEOUT },
+    );
+    await expect(
+      page.getByText(
+        "The build this account runs, as verified on the registry.",
+      ),
+    ).toBeVisible();
     await expect(
       page
         .getByRole("row")

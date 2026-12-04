@@ -78,12 +78,14 @@ const AccountComponents = ({
     scripts.filter(({ id }) => id === scriptId),
   );
   const commitments = accountScripts.map(({ commitment }) => commitment);
-  const componentScripts = [
-    ...accountScripts,
-    ...verifiedAccountComponents.filter(
-      ({ commitment }) => !commitments.includes(commitment),
-    ),
-  ];
+  const registryScripts = verifiedAccountComponents.filter(
+    ({ commitment }) => !commitments.includes(commitment),
+  );
+  // Labelled as the registry's: after a recompile the workspace's script of
+  // the same name is another build, so both are listed, and only this one is
+  // what the account runs.
+  const registryIds = new Set(registryScripts.map(({ id }) => id));
+  const componentScripts = [...accountScripts, ...registryScripts];
   const authenticationComponents = componentScripts.filter(
     ({ type }) => type === "authentication-component",
   );
@@ -109,6 +111,7 @@ const AccountComponents = ({
               account={account}
               script={script}
               codeStatus={codeStatus}
+              fromRegistry={registryIds.has(script.id)}
             />
           ))}
           <AddCustomComponents
@@ -127,6 +130,7 @@ const AccountComponents = ({
               account={account}
               script={script}
               codeStatus={codeStatus}
+              fromRegistry={registryIds.has(script.id)}
             />
           ))}
         </div>
