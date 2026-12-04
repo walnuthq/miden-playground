@@ -59,14 +59,36 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
     await expect(
       page.getByText("counter_v2.masm", { exact: true }).first(),
     ).toBeVisible();
+    // A compile that leaves the step undone says why.
+    await page.getByRole("button", { name: "Compile" }).click();
+    await expect(scriptHeader(page).status).toHaveText("Compiled", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expect(
+      panel.root.getByText("Your script compiled, but increment_count"),
+    ).toBeVisible();
+    await expect(panel.nextStepButton).toBeDisabled();
     await replaceInEditor(page, "add.1", `add.${INCREMENT}`);
     await expect(scriptHeader(page).status).toHaveText("Draft");
+    // A draft gets the plain instructions again.
+    await expect(
+      panel.root.getByText("Your script compiled, but increment_count"),
+    ).toBeHidden();
     await expect(panel.nextStepButton).toBeDisabled();
+    // The compile that completes the step opens the closed panel on its Next
+    // button.
+    await panel.root.getByRole("button", { name: "Close tutorial" }).click();
+    await expect(panel.nextStepButton).toBeHidden();
     await page.getByRole("button", { name: "Compile" }).click();
     await expect(page.getByText(COMPILED).last()).toBeVisible({
       timeout: TRANSACTION_TIMEOUT,
     });
     await expect(scriptHeader(page).status).toHaveText("Compiled");
+    await expect(panel.nextStepButton).toBeEnabled();
+    await expect(panel.nextStepButton).toBeInViewport();
+    await expect(
+      page.getByRole("button", { name: "Toggle tutorial" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await nextStep(page);
   });
 

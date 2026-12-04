@@ -55,6 +55,9 @@ const Step2: TutorialStep = {
     const completed = useCompleted();
     const script = useScript();
     const tag = useRunTag();
+    // Compiled, but without this run's `reset_count`. A draft, edited since,
+    // gets the plain instructions.
+    const compiledUndone = script?.status === "compiled" && !completed;
     return (
       <>
         <p>
@@ -163,6 +166,16 @@ const Step2: TutorialStep = {
               <strong>push.{tag} drop</strong> line (or use the button under the
               code), then click the <em>"Compile"</em> button.
             </p>
+          }
+          hint={
+            compiledUndone && (
+              <p>
+                Your script compiled, but <strong>reset_count</strong> is
+                missing or lacks its <strong>push.{tag} drop</strong> line. Add
+                it (or use the button under the code), then click the{" "}
+                <em>"Compile"</em> button again.
+              </p>
+            )
           }
         />
       </>

@@ -33,6 +33,9 @@ const Step2: TutorialStep = {
   Content: () => {
     const completed = useCompleted();
     const { script } = useCounter();
+    // Compiled, but the increment is still 1 (or can't be read). A draft,
+    // edited since, gets the plain instructions.
+    const compiledUndone = script?.status === "compiled" && !completed;
     return (
       <>
         <p>
@@ -158,6 +161,16 @@ dropw`}
               above), then click the <em>"Compile"</em> button above the editor
               to compile your script.
             </p>
+          }
+          hint={
+            compiledUndone && (
+              <p>
+                Your script compiled, but <strong>increment_count</strong> still
+                adds <strong>1</strong>. Change <strong>add.1</strong> to a
+                greater number (or use the button above), then click the{" "}
+                <em>"Compile"</em> button again.
+              </p>
+            )
           }
         />
       </>

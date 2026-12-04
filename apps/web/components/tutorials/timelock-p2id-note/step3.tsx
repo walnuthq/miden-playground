@@ -28,6 +28,9 @@ const Step3: TutorialStep = {
   Content: () => {
     const completed = useCompleted();
     const script = useNoteScript();
+    // Compiled, but some of the timelock code is missing. A draft, edited
+    // since, gets the plain instructions.
+    const compiledUndone = script?.status === "compiled" && !completed;
     // The buttons add each snippet, and the earlier edits it builds on (their
     // order is in lib/utils/tutorial-code.ts).
     const addButton = (upTo: number) => (
@@ -130,6 +133,16 @@ lte assert.err=ERR_P2ID_TIMELOCKED
               script (or use the buttons under the code), then click the{" "}
               <em>"Compile"</em> button above the editor to compile it.
             </p>
+          }
+          hint={
+            compiledUndone && (
+              <p>
+                Your script compiled, but part of the timelock logic is missing:
+                add the code of every block whose button doesn't read{" "}
+                <em>"Added"</em>, then click the <em>"Compile"</em> button
+                again.
+              </p>
+            )
           }
         />
       </>

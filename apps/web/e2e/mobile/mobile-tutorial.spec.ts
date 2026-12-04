@@ -19,6 +19,11 @@ const expectReopenedForNext = async (page: Page) => {
   const { nextStepButton } = tutorialPanel(page);
   await expect(nextStepButton).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
   await expect(nextStepButton).toBeInViewport();
+  // Scrolled to the end of the step's text: its alert, which says what was
+  // done.
+  await expect(
+    tutorialPanel(page).root.getByRole("alert").last(),
+  ).toBeInViewport();
   await expect(
     page.getByRole("button", { name: "Open tutorial" }),
   ).toBeHidden();
@@ -59,6 +64,19 @@ test("mobile: tutorial panel", async ({ page }) => {
         panel.root.locator(".overflow-y-auto").evaluate((el) => el.scrollTop),
       )
       .toBe(0);
+    // The step's text scrolls between its header and its Back/Next row,
+    // which stays on screen without scrolling.
+    await expect
+      .poll(() =>
+        panel.root
+          .locator(".overflow-y-auto")
+          .evaluate((el) => el.scrollHeight > el.clientHeight),
+      )
+      .toBe(true);
+    await expect(panel.nextStepButton).toBeInViewport();
+    await expect(
+      panel.root.getByRole("button", { name: "Back" }),
+    ).toBeInViewport();
     await nextStep(page);
     await expectStep(page, 3);
   });
