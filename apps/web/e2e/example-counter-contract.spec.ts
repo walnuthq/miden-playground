@@ -100,20 +100,16 @@ test("example: counter contract", async ({ page }) => {
     await expect(
       page.getByText("This account runs an older build of", { exact: false }),
     ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    // The registry has the build the account runs (verified at launch): the
+    // tab lists that copy alone, unlabelled, with its Invoke, and the newer
+    // workspace build only through the notice's link.
     await expect(
       page.getByText("Changed since deploy", { exact: true }),
-    ).toBeVisible();
-    // The workspace's script comes first. Below it, the registry's copy of
-    // the build the account runs (verified at launch), labelled so, keeps its
-    // Invoke.
+    ).toHaveCount(0, { timeout: TRANSACTION_TIMEOUT });
+    await expect(page.getByText("Not on the account")).toHaveCount(0);
     await expect(
       page.getByText("Running on the account", { exact: true }),
-    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    await expect(
-      page.getByText(
-        "The build this account runs, as verified on the registry.",
-      ),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(
       page
         .getByRole("row")
@@ -121,8 +117,11 @@ test("example: counter contract", async ({ page }) => {
         // The procedure's own row, not the tables' rows holding it.
         .filter({ hasNotText: "get_count" })
         .first()
-        .getByText("Not on the account"),
-    ).toBeVisible();
+        .getByRole("button", { name: "Invoke" }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("alert").getByRole("link", { name: "counter-account" }),
+    ).toHaveAttribute("href", /\/scripts\/[0-9a-f-]{36}$/);
   });
 
   await test.step("upgrade the account", async () => {

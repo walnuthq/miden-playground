@@ -6,6 +6,7 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { Info } from "lucide-react";
 import { Fragment } from "react";
+import { Link } from "react-router";
 import useAccountCodeStatus from "@/hooks/use-account-code-status";
 import useAccounts from "@/hooks/use-accounts";
 import useScripts from "@/hooks/use-scripts";
@@ -18,10 +19,12 @@ const AccountCodeNotice = ({ account }: { account: Account }) => {
   const { staleComponents, upgradable } = useAccountCodeStatus(account);
   const { openUpgradeAccountDialog } = useAccounts();
   const { scripts } = useScripts();
-  const names = staleComponents.flatMap((id) =>
-    scripts.filter((script) => script.id === id).map(({ name }) => name),
+  // Linked: the Components tab may list the registry's copy of the build the
+  // account runs instead, so this is the way to the newer build's editor.
+  const staleScripts = staleComponents.flatMap((id) =>
+    scripts.filter((script) => script.id === id),
   );
-  if (names.length === 0) {
+  if (staleScripts.length === 0) {
     return null;
   }
   return (
@@ -29,10 +32,15 @@ const AccountCodeNotice = ({ account }: { account: Account }) => {
       <Info />
       <AlertTitle>
         This account runs an older build of{" "}
-        {names.map((name, index) => (
-          <Fragment key={name}>
+        {staleScripts.map(({ id, name }, index) => (
+          <Fragment key={id}>
             {index > 0 && ", "}
-            <code>{name}</code>
+            <Link
+              className="text-primary underline underline-offset-4"
+              to={`/scripts/${id}`}
+            >
+              <code>{name}</code>
+            </Link>
           </Fragment>
         ))}
         .

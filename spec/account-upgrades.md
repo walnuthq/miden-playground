@@ -572,8 +572,10 @@ the shell's static graph, but check `vite build`.
   the build from before your last compile"; and a procedure whose root is in
   `missingRoots` shows "Not on the account" in place of Invoke, instead of
   failing in the preview with `procedure with root digest`. Don't parse that
-  error's text. A component listed from the registry carries "Running on the
-  account".
+  error's text. When the registry has a verified copy of the build the account
+  runs, it replaces the workspace's script of the same name on the
+  Components tab (the notice links to the newer build); a registry component
+  with no workspace script carries "Running on the account".
 
 **The dialog.** `components/accounts/upgrade-account-dialog.tsx`, mounted in
 `components/account/account.tsx` with the page's other dialogs, opened by
