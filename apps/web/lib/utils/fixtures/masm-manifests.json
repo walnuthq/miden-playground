@@ -1,5 +1,5 @@
 {
-  "//": "Procedure exports as the local api-compile builds them, through the API: plan 02 of spec/remove-rust templates, and probe-types (its source below), which declares a parameter of each kind. Re-capture them when miden-assembly changes how it lays out types.",
+  "//": "Procedure exports as the local api-compile builds them, through the API: plan 02 of spec/remove-rust.md: the templates, and probe-types (its source below), which declares a parameter of each kind. Re-capture them when miden-assembly changes how it lays out types.",
   "templates": {
     "counter-account": [
       {

@@ -1,46 +1,46 @@
 # Mobile UX
 
-Status: first pass shipped in PR #760 (merged and deployed 2026-11-05);
-items 1 and 2 of "Left out" (the shell before the WASM, the precompressed WASM)
-shipped on 2026-11-05 too. Left: items 3 and 4.
+Status: first pass shipped in PR #760 (merged and deployed 2026-11-05); items
+1 and 2 of "Left out" (the shell before the WASM, #764; the precompressed
+WASM, #768) shipped on 2026-11-05 too. Left: items 3 and 4.
 
 The playground was built for desktop. A pass at iPhone 14 size (390 px) on
-2026-11-04 listed fixes, scored by priority and effort. This document records
-what #760 implemented and what it left out, with the context needed to pick
-the open items up again. The conventions the work set are in
-`docs/claude/phone-layout.md`, `docs/claude/tutorial-copy.md` and
-`docs/claude/script-editor.md`.
+2026-11-04 listed fixes, scored by priority and effort. The conventions the
+work set are in `docs/claude/phone-layout.md`, `docs/claude/tutorial-copy.md`
+and `docs/claude/script-editor.md`.
 
-## Implemented in #760
+## Shipped in #760
 
-Delegated proving was already in place everywhere it matters. The app client
-(`MidenProvider`'s `prover`), the Para client and the multisig client prove
-on the network's remote prover (testnet, devnet, mainnet). Only the Local
-network proves in the browser.
+The phone sidebar closes after navigating; the header fits down to 320 px;
+tables hide secondary columns below `md`; the script editor gets a files menu,
+a collapsed console and no minimap; the tutorial is a bottom panel that
+reopens when a step's action is done; the app shell renders the real layout,
+actions disabled, while the client initializes; the `e2e/mobile` projects
+(`mobile-safari`, `mobile-chrome`, `mobile-small` at 320 px) run the phone
+layout, and found an off-screen Submit, unnamed icon buttons and three 320 px
+overflows.
 
-| Item                       | What shipped                                                                                                                                                                                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sidebar                    | The phone sidebar (a sheet) closes after navigating.                                                                                                                                                                                                                           |
-| Header                     | Fits down to 320 px: the GitHub button and the badge's block height hide, and the breadcrumb truncates first.                                                                                                                                                                  |
-| Tables                     | Secondary columns hide below `md` (CSS only), so row actions stay on screen. Nested tables (account components) go under their label. Below `sm`, account names wrap and IDs give way, and the digest's copy button hides.                                                     |
-| Script editor              | A files menu replaces the file tree. The console starts collapsed, and the minimap is off by default. The tabs row wraps under ~380 px.                                                                                                                                        |
-| Tutorial panel             | A bottom panel instead of a full-screen takeover. It reopens by itself when a step's action is done, and toasts move to the top.                                                                                                                                               |
-| App shell                  | While the Miden client (then Para) initializes, the real layout renders from the app state with actions disabled, instead of a blank loader. Built from view/container splits of the real components. See the caveat in "Left out".                                            |
-| Background sync            | Auto-sync and the app's own sync pause while the tab is hidden. That's 0 requests a minute instead of ~92 to the node and the note transport.                                                                                                                                  |
-| Phone e2e                  | `e2e/mobile` runs in `mobile-safari` (iPhone 14, WebKit), `mobile-chrome` (Pixel 7) and `mobile-small` (Galaxy S9+, 320 px). The specs found and fixed: a transaction preview's Submit pushed off-screen, icon buttons without an accessible name, and three 320 px overflows. |
-| Read-only editor on phones | Monaco is read-only below 768 px. Tutorials 7, 8 and 12, the only steps that ask for typed code, have "Add to my script" buttons that insert it. Desktop users can type or use them.                                                                                           |
-| Tutorial copy              | One wording for both layouts. Icon-only buttons are named with their icon (`ButtonName`), with no sidebar references; "click" stays.                                                                                                                                           |
+Decisions:
+
+- Delegated proving was already in place on every remote network: only the
+  Local network proves in the browser.
+- Auto-sync and the app's own sync pause while the tab is hidden: 0 requests
+  a minute instead of ~92 to the node and the note transport.
+- Monaco is read-only below 768 px. Tutorials 7, 8 and 12, the only steps
+  that ask for typed code, got "Add to my script" buttons instead.
+- One tutorial wording for both layouts: icon-only buttons are named with
+  their icon, with no sidebar references; "click" stays.
 
 ## Left out
 
 ### 1. App shell before the WASM loads (first visits): done
 
-Shipped on 2026-11-05 (the entry split, below). Before it, the shell only
-painted once the client WASM was downloaded and compiled: the SDK's eager
-entry (`@miden-sdk/miden-sdk`, which `@miden-sdk/react` uses) awaits the WASM
-when its module loads, and every app module, the shell included, was in that
-one static graph. On a reload, with the WASM cached, the shell painted at
-~0.6 s.
+Shipped in #764. Before it, the shell only painted once the client WASM was
+downloaded and compiled: the SDK's eager entry awaits the WASM when its module
+loads, and every app module, the shell included, was in that one static
+graph. Now the entry's static graph is SDK-free and the root route is lazy
+with `AppShell` as its `HydrateFallback`; `vite build` enforces it
+(`shellIsSdkFree`). Rules in `docs/claude/phone-layout.md`.
 
 **Measured** (fresh browser context per visit, Pixel 7 emulation, CDP
 throttling, medians of 3; `performance` marks from a `MutationObserver` on the
@@ -65,24 +65,9 @@ After the split (local build, same profiles; the entry's graph is 30 chunks,
 | Local, 4G-ish  | 1.4 s            | 2.7 → 8.6 s | 1.5 s | 10.7 s     |
 | Local, LTE-ish | 0.5 s            | 0.9 → 2.7 s | 0.6 s | 4.2 s      |
 
-Without the low-priority modulepreloads for the lazy layouts (below), the app
-came 0.4–0.65 s later than before the split: their chunks were only
-discovered once the entry had run.
-
-**What shipped.** The entry's static module graph (`main.tsx`, `routes.tsx`,
-`AppShell` and the `*View` modules it renders) imports nothing from the SDK
-or Para; `vite build` fails if it does (`shellIsSdkFree` in
-`vite.config.ts`). The root route and the app's layout are lazy, with
-`AppShell` as the root's `HydrateFallback`, so the router renders the shell
-alone, inside its context, until the root layout (where `Providers` pulls the
-SDK in) has loaded. The shell's providers (theme, query client, network, app
-state) are `OuterProviders`, around the router. Tutorials and examples reach
-the shell through metadata modules (`components/tutorials/meta.ts`,
-`lib/examples/meta.tsx`), their steps and states staying with the SDK.
-`index.html` also modulepreloads the two layout chunks and their static
-imports at low priority (`preloadLazyLayouts`), so the usable app doesn't
-move. An e2e holds the `.wasm` request and asserts the shell meanwhile
-(`e2e/mobile/mobile-shell.spec.ts`). Rules in `docs/claude/phone-layout.md`.
+Without the low-priority modulepreloads for the lazy layouts
+(`preloadLazyLayouts`), the app came 0.4–0.65 s later than before the split:
+their chunks were only discovered once the entry had run.
 
 **Tried and dropped: preloading the WASM from `index.html`**
 (`<link rel="preload" as="fetch" crossorigin fetchpriority="low">`, injected
@@ -109,20 +94,16 @@ sizes aren't production's: `wrangler dev` sends browsers gzip (see
 
 ### 2. Precompressed WASM: done
 
-Shipped in #768 on 2026-11-05. The client WASM is 21.6 MB raw, and it was the
-largest part of a phone's first visit (see item 1). Workers static assets don't
-serve prebuilt `.br` files, so `precompressWasm` in `vite.config.ts` writes
-`assets/*.wasm.br` (3.97 MB; ~35 s of build time locally, ~59 s on CI), and the
-Worker serves it for `/assets/*.wasm` with `encodeBody: "manual"`. Clients
-without brotli, and a missing `.br`, get the raw asset. Rules in
-`docs/claude/vite-build.md`.
+Shipped in #768. The client WASM is 21.6 MB raw. Workers static assets don't
+serve prebuilt `.br` files, so the build writes `assets/*.wasm.br` (3.97 MB;
+~35 s of build time locally, ~59 s on CI) and the Worker serves it with
+`encodeBody: "manual"`. Rules in `docs/claude/vite-build.md`.
 
-**Measured** on a `wrangler versions upload` preview URL before the merge, so on
-Cloudflare's edge but not behind Vercel's proxy, against production. After the
-deploy, `playground.miden.xyz` serves browsers the same 3,968,598 bytes through
-Vercel, and the timings weren't repeated there. Chromium, fresh context,
-9 Mbps, 170 ms RTT, no CPU throttling, medians of 3. The preview was a
-`--mode development` build.
+**Measured** on a `wrangler versions upload` preview URL (a `--mode
+development` build, Cloudflare's edge, not behind Vercel's proxy) against
+production. Chromium, fresh context, 9 Mbps, 170 ms RTT, no CPU throttling,
+medians of 3. After the deploy, `playground.miden.xyz` serves the same
+3,968,598 bytes through Vercel; the timings weren't repeated there.
 
 |               | Production | Preview | Gain   |
 | ------------- | ---------- | ------- | ------ |
@@ -148,12 +129,11 @@ the build, 2026-11-05:
 Playwright's WebKit doesn't use an HTTP cache, so don't count downloads with it.
 No real iPhone or iOS simulator was checked; Safari on macOS is the closest.
 
-Chromium's 304 came from a `Vary` on client hints in `public/_headers`, inherited
-from `@simpleanalytics/next`: the worker's fetch doesn't send them. No response
-depends on them, so `Vary` is now `Accept-Encoding` alone. `Accept-CH` stays, and
-Chromium still sends the hints that the Worker's analytics proxy forwards. Same
-build on two preview URLs, alternating, Chromium, 9 Mbps, 170 ms RTT, medians of
-5:
+Chromium's 304 came from a `Vary` on client hints in `public/_headers`,
+inherited from `@simpleanalytics/next`: the worker's fetch doesn't send them.
+`Vary` became `Accept-Encoding` alone (the hints went with Simple Analytics on
+2026-11-30). Same build on two preview URLs, alternating, Chromium, 9 Mbps,
+170 ms RTT, medians of 5:
 
 |                                | Vary on hints | `Vary: Accept-Encoding` |
 | ------------------------------ | ------------- | ----------------------- |
@@ -199,5 +179,4 @@ Workers, so a real phone measurement would be the only reason to reopen it.
 ### Not done: touch editing
 
 Editing code on a phone isn't supported, on purpose: the editor is read-only
-below 768 px (see "Read-only editor on phones" above). Reconsider only if
-tutorials start asking for free-form code.
+below 768 px. Reconsider only if tutorials start asking for free-form code.
