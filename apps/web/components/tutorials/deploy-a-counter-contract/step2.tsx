@@ -50,6 +50,7 @@ const Step2: TutorialStep = {
           Its storage is declared under the <em>STORAGE</em> comment:
         </p>
         <CodeBlock
+          script={script}
           code={`const COUNT_MAP_SLOT = word("counter_account::count_map")
 const COUNT_KEY = [1, 0, 0, 0]`}
         />
@@ -102,6 +103,7 @@ const COUNT_KEY = [1, 0, 0, 0]`}
           procedure reads the count the same way, then:
         </p>
         <CodeBlock
+          script={script}
           code={`add.1
 dupw
 push.COUNT_KEY push.COUNT_MAP_SLOT[0..2]

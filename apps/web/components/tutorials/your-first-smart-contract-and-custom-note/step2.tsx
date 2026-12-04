@@ -9,14 +9,16 @@ import useScripts from "@/hooks/use-scripts";
 import { defaultScriptIds } from "@/lib/types/default-scripts";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
-const useCompleted = () => {
+// The script the user created, whose code the step quotes.
+const useScript = () => {
   const { scripts } = useScripts();
-  const script = scripts.find(
+  return scripts.find(
     ({ id, type }) =>
       !defaultScriptIds.includes(id) && type === "account-component",
   );
-  return script?.status === "compiled";
 };
+
+const useCompleted = () => useScript()?.status === "compiled";
 
 // The lines quoted here are apps/api/templates/counter-account.masm's, the
 // source the script is created from: after editing the template, check them.
@@ -24,6 +26,7 @@ const Step2: TutorialStep = {
   title: "Understand and compile the counter contract script.",
   Content: () => {
     const completed = useCompleted();
+    const script = useScript();
     return (
       <>
         <p>
@@ -39,6 +42,7 @@ const Step2: TutorialStep = {
           <strong>Imports</strong>
         </p>
         <CodeBlock
+          script={script}
           code={`use miden::protocol::active_account
 use miden::protocol::native_account
 use miden::core::sys`}
@@ -64,6 +68,7 @@ use miden::core::sys`}
           <strong>Storage</strong>
         </p>
         <CodeBlock
+          script={script}
           code={`const COUNT_MAP_SLOT = word("counter_account::count_map")
 const COUNT_KEY = [1, 0, 0, 0]`}
         />
@@ -100,6 +105,7 @@ const COUNT_KEY = [1, 0, 0, 0]`}
           <strong>Account Procedures</strong>
         </p>
         <CodeBlock
+          script={script}
           code={`@account_procedure
 pub proc get_count() -> felt
     push.COUNT_KEY push.COUNT_MAP_SLOT[0..2]
@@ -141,6 +147,7 @@ end`}
           what's left over below them.
         </p>
         <CodeBlock
+          script={script}
           code={`@account_procedure
 pub proc increment_count() -> felt`}
         />

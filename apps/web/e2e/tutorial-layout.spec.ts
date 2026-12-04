@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { replaceInEditor, scriptHeader, waitForEditorText } from "./editor";
+import {
+  replaceInEditor,
+  scriptHeader,
+  selectedLine,
+  waitForEditorText,
+} from "./editor";
 import {
   logBrowserErrors,
   nextStep,
@@ -132,6 +137,19 @@ test("tutorial layout: compact Explorer, panel width", async ({ page }) => {
     await expect.poll(() => panelWidth(page)).toBeLessThan(5);
     await toggle.click();
     await expect.poll(() => panelWidth(page)).toBe(dragged);
+  });
+
+  await test.step("Show in editor, from another page", async () => {
+    await page.goto("/accounts");
+    await expect(
+      page.locator('header [data-slot="breadcrumb-page"]'),
+    ).toHaveText("accounts");
+    await panel.root
+      .getByRole("button", { name: "Show in editor" })
+      .last()
+      .click();
+    await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
+    await expect.poll(() => selectedLine(page)).toMatch(/^\s*add\.1$/);
   });
 
   await test.step("dragged shut, the tutorial is closed", async () => {

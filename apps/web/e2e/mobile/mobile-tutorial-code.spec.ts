@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, waitForEditorText } from "../editor";
+import { COMPILED, selectedLine, waitForEditorText } from "../editor";
 import {
   logBrowserErrors,
   nextStep,
@@ -74,6 +74,18 @@ test("mobile: tutorial 7's increment, added by its button", async ({
     await page.locator(".monaco-editor textarea").first().focus();
     await page.keyboard.type("typed");
     expect(await editorSource(page)).toBe(before);
+  });
+
+  await test.step("Show in editor closes the panel on the selection", async () => {
+    await panel.root
+      .getByRole("button", { name: "Show in editor" })
+      .last()
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Open tutorial" }),
+    ).toBeVisible();
+    await expect.poll(() => selectedLine(page)).toMatch(/^\s*add\.1$/);
+    await page.getByRole("button", { name: "Open tutorial" }).click();
   });
 
   await test.step("2. change the increment and compile", async () => {

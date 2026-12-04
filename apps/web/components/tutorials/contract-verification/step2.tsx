@@ -77,6 +77,7 @@ const Step2: TutorialStep = {
           :
         </p>
         <CodeBlock
+          script={script}
           code={resetCountProcedure(tag).join("\n")}
           action={
             <ApplyCodeButton script={script} edits={resetCountEdits(tag)} />

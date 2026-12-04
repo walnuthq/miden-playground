@@ -10,13 +10,15 @@ import useScripts from "@/hooks/use-scripts";
 import { defaultScriptIds } from "@/lib/types/default-scripts";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
-const useCompleted = () => {
+// The script the user created, whose code the step quotes.
+const useScript = () => {
   const { scripts } = useScripts();
-  const script = scripts.find(
+  return scripts.find(
     ({ id, type }) => !defaultScriptIds.includes(id) && type === "note",
   );
-  return script?.status === "compiled";
 };
+
+const useCompleted = () => useScript()?.status === "compiled";
 
 // The lines quoted here are apps/api/templates/counter-note.masm's, the
 // source the script is created from: after editing the template, check them.
@@ -24,6 +26,7 @@ const Step4: TutorialStep = {
   title: "Understand and compile the counter note script.",
   Content: () => {
     const completed = useCompleted();
+    const script = useScript();
     return (
       <>
         <p>
@@ -39,6 +42,7 @@ const Step4: TutorialStep = {
           <strong>Imports and Errors</strong>
         </p>
         <CodeBlock
+          script={script}
           code={`use counter_account
 
 const ERR_COUNT_NOT_INCREMENTED = "the count didn't go up by one"`}
@@ -55,6 +59,7 @@ const ERR_COUNT_NOT_INCREMENTED = "the count didn't go up by one"`}
           <strong>The Note Script Procedure</strong>
         </p>
         <CodeBlock
+          script={script}
           code={`@note_script
 @locals(1)
 pub proc main()

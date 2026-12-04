@@ -8,8 +8,9 @@ and #748: header, Explorer with file tabs), item 14 (PR #749: minimap and font
 size; word wrap and Vim dropped), item 11 (PRs #831 to #834: the console's
 Simulate tab), item 16 (PR #915: cycle counts), item 8 (PRs #921 and #923:
 MASM completions and hover docs; instructions and attributes follow in
-`spec/masm-autocomplete-hover.md`'s PR 3). Next: the P2 items 9 and 10, each a
-separate product decision; then 13 and 15, and item 11's follow-ups.
+`spec/masm-autocomplete-hover.md`'s PR 3), item 9 (PRs #926 to #928:
+tutorials next to the editor). Next: the P2 item 10, a separate product
+decision; then 13 and 15, and item 11's follow-ups.
 
 The scripts feature (`/scripts/:id`) was written in Rust until the switch to
 MASM (#884, 2026-11-26, `spec/remove-rust.md`). The parts of this roadmap that
@@ -159,7 +160,7 @@ instruction vocabulary, for static completions and hover docs. That spec has
 the spike's results and the plan (four PRs). Done: the libraries' API extracted in #921,
 completions and hover docs in #923.
 
-### 9. Tutorials next to the live editor (P2, impact 4, effort M)
+### 9. Tutorials next to the live editor: done (#926, #927, #928)
 
 Solana Playground: tutorial text on the right of the editor and terminal,
 Previous/Next, progress tracking.
@@ -172,6 +173,13 @@ complete the step automatically when the compile succeeds. Must fit the
 resumable tutorials (`State.tutorialProgress`, `hooks/use-tutorials.ts`).
 The phone layout's "Add to my script" buttons (`lib/utils/tutorial-code.ts`,
 `spec/mobile-ux.md`) are a start on "Apply".
+
+Scoped 2026-12-04 in `spec/tutorials-next-to-editor.md`: the side panel, the
+"Apply" buttons and completion on compile already exist, so the plan covers
+what's left (the editor's width next to the panel, feedback after a compile,
+and showing quoted code in the editor). Decisions confirmed the same day,
+shipped as #926 (room for the editor), #927 (what the compile did to the
+step) and #928 ("Show in editor").
 
 ### 10. Fill in boilerplate automatically on compile (P2, impact 3, effort M)
 

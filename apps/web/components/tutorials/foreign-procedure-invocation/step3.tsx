@@ -45,6 +45,7 @@ const Step3: TutorialStep = {
         </p>
         <p>The file starts with the modules it uses:</p>
         <CodeBlock
+          script={countReaderScript}
           code={`use counter_account
 use {AccountId} from miden::protocol::types
 use miden::protocol::native_account
@@ -75,7 +76,10 @@ use miden::core::sys`}
           </ExternalLink>
           , named by a string:
         </p>
-        <CodeBlock code={`const COUNT_SLOT = word("count_reader::count")`} />
+        <CodeBlock
+          script={countReaderScript}
+          code={`const COUNT_SLOT = word("count_reader::count")`}
+        />
         <p>
           A value slot holds one word, four{" "}
           <ExternalLink href="https://docs.miden.xyz/builder/glossary/#felt">
@@ -93,6 +97,7 @@ use miden::core::sys`}
           :
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`@account_procedure
 @locals(2)
 pub proc copy_count(counter_account_id: AccountId)`}
@@ -106,7 +111,10 @@ pub proc copy_count(counter_account_id: AccountId)`}
           A procedure gets its arguments on the stack, padded to 16 felts, the
           suffix on top. The comment above the procedure says so:
         </p>
-        <CodeBlock code="#! Inputs:  [counter_account_id_suffix, counter_account_id_prefix, pad(14)]" />
+        <CodeBlock
+          script={countReaderScript}
+          code="#! Inputs:  [counter_account_id_suffix, counter_account_id_prefix, pad(14)]"
+        />
         <p>
           The body is a sequence of instructions, each of which changes the
           stack. The comments starting with <InlineCode>{"# =>"}</InlineCode>{" "}
@@ -114,6 +122,7 @@ pub proc copy_count(counter_account_id: AccountId)`}
           through it.
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`loc_store.0 loc_store.1
 # => [pad(16)]`}
         />
@@ -124,6 +133,7 @@ pub proc copy_count(counter_account_id: AccountId)`}
           The stack is never shallower than 16 felts: zeros fill it from below.
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`padw padw padw padw
 # => [pad(16), pad(16)]`}
         />
@@ -134,6 +144,7 @@ pub proc copy_count(counter_account_id: AccountId)`}
           passes 16 felts.
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`procref.counter_account::get_count
 # => [GET_COUNT_ROOT, pad(16), pad(16)]`}
         />
@@ -145,6 +156,7 @@ pub proc copy_count(counter_account_id: AccountId)`}
           whose code holds a procedure with that root can run it.
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`loc_load.1 loc_load.0
 # => [counter_account_id_suffix, counter_account_id_prefix, GET_COUNT_ROOT, pad(32)]`}
         />
@@ -156,6 +168,7 @@ pub proc copy_count(counter_account_id: AccountId)`}
           16 inputs.
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`exec.tx::execute_foreign_procedure
 # => [count, pad(15), pad(16)]`}
         />
@@ -174,6 +187,7 @@ pub proc copy_count(counter_account_id: AccountId)`}
           <InlineCode>[1, 0, 0, 0]</InlineCode>, and keeps the top 16 felts:
         </p>
         <CodeBlock
+          script={counterScript}
           code={`push.COUNT_KEY push.COUNT_MAP_SLOT[0..2]
 # => [slot_id_suffix, slot_id_prefix, COUNT_KEY, pad(16)]
 
@@ -193,6 +207,7 @@ exec.sys::truncate_stack
           the Count Reader's own storage:
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`push.0.0.0 movup.3
 # => [count, 0, 0, 0, pad(15), pad(16)]`}
         />
@@ -203,6 +218,7 @@ exec.sys::truncate_stack
           <InlineCode>[count, 0, 0, 0]</InlineCode>.
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`push.COUNT_SLOT[0..2] exec.native_account::set_item
 # => [OLD_VALUE, pad(15), pad(16)]`}
         />
@@ -214,6 +230,7 @@ exec.sys::truncate_stack
           returns the slot's previous value.
         </p>
         <CodeBlock
+          script={countReaderScript}
           code={`dropw exec.sys::truncate_stack
 # => [pad(16)]`}
         />

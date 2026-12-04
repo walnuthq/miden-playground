@@ -65,6 +65,7 @@ const Step3: TutorialStep = {
           declares it with:
         </p>
         <CodeBlock
+          script={script}
           code={`const COUNT_MAP_SLOT = word("counter_account::count_map")`}
         />
         <p>
