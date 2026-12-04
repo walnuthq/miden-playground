@@ -22,6 +22,7 @@ import TransactionPreviewForm, {
   SubmitTransactionToastDescription,
 } from "@/components/transactions/transaction-preview-form";
 import useAccounts from "@/hooks/use-accounts";
+import useFaucetTokens from "@/hooks/use-faucet-tokens";
 import useTransactions from "@/hooks/use-transactions";
 
 const CreateTransactionDialog = () => {
@@ -58,7 +59,10 @@ const CreateTransactionDialog = () => {
   );
   const [scriptId, setScriptId] = useState("");
   const [faucetAccountId, setFaucetAccountId] = useState("");
-  const faucetAccount = accounts.find(({ id }) => id === faucetAccountId);
+  // Sendable once its token's decimals are known.
+  const faucetToken = useFaucetTokens(faucetAccountId ? [faucetAccountId] : [])[
+    faucetAccountId
+  ];
   const [loading, setLoading] = useState(false);
   const [transactionRequest, setTransactionRequest] =
     useState<WasmTransactionRequestType | null>(
@@ -207,7 +211,7 @@ const CreateTransactionDialog = () => {
                     (transactionType === "mint" && !targetAccount) ||
                     (transactionType === "consume" && noteIds.length === 0) ||
                     (transactionType === "send" &&
-                      (!targetAccountId || !faucetAccount)) ||
+                      (!targetAccountId || faucetToken?.status !== "ready")) ||
                     (transactionType === "custom" && !scriptId) ||
                     loading
                   }

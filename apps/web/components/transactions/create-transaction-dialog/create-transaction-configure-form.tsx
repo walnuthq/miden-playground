@@ -23,8 +23,10 @@ import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
 import SelectAccountCombobox from "@/components/transactions/select-account-combobox";
 import SelectAccountDropdownMenu from "@/components/transactions/select-account-dropdown-menu";
+import SelectAssetDropdownMenu from "@/components/transactions/select-asset-dropdown-menu";
 import SelectConsumableNotesCombobox from "@/components/transactions/select-consumable-notes-combobox";
 import useAccounts from "@/hooks/use-accounts";
+import useFaucetTokens from "@/hooks/use-faucet-tokens";
 import useMultisig from "@/hooks/use-multisig";
 import useNetwork from "@/hooks/use-network";
 import useParaTransaction from "@/hooks/use-para-transaction";
@@ -39,7 +41,10 @@ import type {
 } from "@/lib/types/transaction";
 import { formatAmount, parseAmount } from "@/lib/utils/asset";
 import { toSafeNumber } from "@/lib/utils/safe-amount";
-import { clientCreateTransactionFromScript } from "@/lib/web-client";
+import {
+  accountAddress,
+  clientCreateTransactionFromScript,
+} from "@/lib/web-client";
 
 const CreateTransactionConfigureForm = ({
   transactionType,
@@ -99,11 +104,22 @@ const CreateTransactionConfigureForm = ({
   const { isTutorial } = useTutorials();
   const executingAccount = accounts.find(({ id }) => id === executingAccountId);
   const targetAccount = accounts.find(({ id }) => id === targetAccountId);
-  const faucetAccount = accounts.find(({ id }) => id === faucetAccountId);
+  // The faucet of the asset to send: one the app holds, or only known by the
+  // id an account's vault carries, its token then read from the node.
+  const faucetToken = useFaucetTokens(faucetAccountId ? [faucetAccountId] : [])[
+    faucetAccountId
+  ];
+  // A faucet the app doesn't hold has no stored address: from its id.
+  const faucetAddress = faucetAccountId
+    ? (accounts.find(({ id }) => id === faucetAccountId)?.address ??
+      accountAddress(faucetAccountId))
+    : "";
   const decimals =
     transactionType === "mint"
       ? executingAccount?.decimals
-      : faucetAccount?.decimals;
+      : faucetToken?.status === "ready"
+        ? faucetToken.decimals
+        : undefined;
   const balance =
     executingAccount?.fungibleAssets.find(
       ({ faucetId }) => faucetId === faucetAccountId,
@@ -176,7 +192,8 @@ const CreateTransactionConfigureForm = ({
             transactionType === "send" &&
             executingAccount &&
             targetAccountId &&
-            faucetAccount
+            faucetAccountId &&
+            decimals !== undefined
           ) {
             // Accounts the Playground holds itself (e.g. No Auth contracts) send
             // locally, like they consume; connected wallets and multisigs sign.
@@ -190,7 +207,7 @@ const CreateTransactionConfigureForm = ({
                 await newSendTransactionRequest({
                   senderAccountId: executingAccount.id,
                   targetAccountId,
-                  faucetId: faucetAccount.id,
+                  faucetId: faucetAccountId,
                   noteType: formData.getAll("is-public").includes("on")
                     ? "public"
                     : "private",
@@ -206,7 +223,7 @@ const CreateTransactionConfigureForm = ({
               // Para's signing modal is the confirmation step.
               const transactionRecord = await sendWithPara({
                 targetAccountId,
-                faucetId: faucetAccount.id,
+                faucetId: faucetAccountId,
                 noteType: formData.getAll("is-public").includes("on")
                   ? "public"
                   : "private",
@@ -238,7 +255,7 @@ const CreateTransactionConfigureForm = ({
                 const transaction = new SendTransaction(
                   executingAccount.address,
                   normalizeAccountId(targetAccountId),
-                  faucetAccount.address,
+                  faucetAddress,
                   formData.getAll("is-public").includes("on")
                     ? "public"
                     : "private",
@@ -357,11 +374,10 @@ const CreateTransactionConfigureForm = ({
             </div>
             <div className="grid gap-3 col-span-2">
               <Label>Asset</Label>
-              <SelectAccountDropdownMenu
+              <SelectAssetDropdownMenu
                 value={faucetAccountId}
                 onValueChange={setFaucetAccountId}
-                selectFaucets
-                showFaucetsAsAssets
+                assets={executingAccount?.fungibleAssets ?? []}
                 without={
                   isTutorial ? midenFaucetAccountId(networkId) : undefined
                 }
