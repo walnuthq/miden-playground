@@ -21,6 +21,19 @@ export const noteStates = {
 
 export type NoteState = keyof typeof noteStates;
 
+// A standard note's decoded storage, read by the SDK (`P2idNote`,
+// `P2ideNote`) when the note enters the app state. Ids are written as
+// `senderId` is. Read the target through `noteTargetId`
+// (lib/utils/note-target.ts): notes persisted before this field existed lack
+// it.
+export type StandardNote = {
+  kind: "p2id" | "p2ide";
+  targetId: string;
+  // P2IDE only, when set.
+  reclaimHeight?: number;
+  timelockHeight?: number;
+};
+
 export type InputNote = {
   id: string;
   type: NoteType;
@@ -32,6 +45,7 @@ export type InputNote = {
   scriptId: string;
   fungibleAssets: FungibleAsset[];
   storage: string[];
+  standard?: StandardNote;
   nullifier: string;
   // The block the note was included in, 0 until it's committed.
   blockNum: number;

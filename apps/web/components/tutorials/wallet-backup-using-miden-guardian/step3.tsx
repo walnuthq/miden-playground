@@ -12,7 +12,7 @@ import {
   P2ID_NOTE_CODE,
 } from "@/lib/constants";
 import type { TutorialStep } from "@/lib/types/tutorial";
-import { accountIdFromPrefixSuffix } from "@/lib/utils/account";
+import { noteTargetId } from "@/lib/utils/note-target";
 
 const useCompleted = () => {
   const { networkId } = useNetwork();
@@ -20,16 +20,15 @@ const useCompleted = () => {
   const [multisig] = multisigs;
   const { inputNotes } = useNotes();
   const note = inputNotes.find(
-    ({ fungibleAssets, senderId, scriptRoot, storage, state, type }) =>
-      fungibleAssets.some(
+    (inputNote) =>
+      inputNote.fungibleAssets.some(
         ({ faucetId }) => faucetId === midenFaucetAccountId(networkId),
       ) &&
-      senderId === midenFaucetFunderAccountId(networkId) &&
-      scriptRoot === P2ID_NOTE_CODE &&
-      accountIdFromPrefixSuffix(storage[1] ?? "", storage[0] ?? "") ===
-        multisig?.id &&
-      state === "committed" &&
-      type === "public",
+      inputNote.senderId === midenFaucetFunderAccountId(networkId) &&
+      inputNote.scriptRoot === P2ID_NOTE_CODE &&
+      noteTargetId(inputNote) === multisig?.id &&
+      inputNote.state === "committed" &&
+      inputNote.type === "public",
   );
   return !!note;
 };

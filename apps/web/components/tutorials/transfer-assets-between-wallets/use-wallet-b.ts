@@ -11,7 +11,7 @@ import {
 } from "@/lib/constants";
 import { requestFundingNote } from "@/lib/miden-faucet";
 import type { NetworkId } from "@/lib/types/network";
-import { accountIdFromPrefixSuffix } from "@/lib/utils/account";
+import { noteTargetId } from "@/lib/utils/note-target";
 
 // Every user gets their own Wallet B: a shared one collects every note ever
 // sent to it, which the client then has to sync. It's created unfunded when the
@@ -70,13 +70,12 @@ const useWalletB = () => {
   const walletA = wallets.find(({ name }) => name === "Wallet A");
   const walletB = wallets.find(({ name }) => name === "Wallet B");
   const feeNote = inputNotes.find(
-    ({ senderId, scriptRoot, storage, fungibleAssets }) =>
+    (inputNote) =>
       !!walletB &&
-      senderId === midenFaucetFunderAccountId(networkId) &&
-      scriptRoot === P2ID_NOTE_CODE &&
-      accountIdFromPrefixSuffix(storage[1] ?? "", storage[0] ?? "") ===
-        walletB.id &&
-      fungibleAssets.some(
+      inputNote.senderId === midenFaucetFunderAccountId(networkId) &&
+      inputNote.scriptRoot === P2ID_NOTE_CODE &&
+      noteTargetId(inputNote) === walletB.id &&
+      inputNote.fungibleAssets.some(
         ({ faucetId }) => faucetId === midenFaucetAccountId(networkId),
       ),
   );

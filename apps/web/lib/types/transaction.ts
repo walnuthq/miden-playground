@@ -1,5 +1,5 @@
 import type { FungibleAsset } from "@/lib/types/asset";
-import type { NoteType } from "@/lib/types/note";
+import type { NoteType, StandardNote } from "@/lib/types/note";
 
 export const transactionTypes = {
   mint: "Mint",
@@ -20,6 +20,7 @@ export type TransactionNote = {
   senderId: string;
   fungibleAssets: FungibleAsset[];
   storage: string[];
+  standard?: StandardNote;
 };
 
 export type Transaction = {

@@ -17,7 +17,9 @@ import {
 // A committed public note from the connected wallet, running the user's script
 // (a note takes its `scriptId` from the script whose entry point is its script
 // root) and targeted at the Test Wallet: the first two storage items are the
-// target account's id, prefix then suffix.
+// target account's id, prefix then suffix. That is the layout of the
+// tutorial's own note script, not of a standard note: read by hand here, not
+// with `noteTargetId`, which decodes P2ID and P2IDE notes (suffix first).
 const useCompleted = () => {
   const { connectedWallet, wallets } = useAccounts();
   const { inputNotes } = useNotes();

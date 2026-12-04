@@ -33,6 +33,8 @@ import {
   NoteStorage as WasmNoteStorage,
   NoteTag as WasmNoteTag,
   NoteType as WasmNoteType,
+  P2ideNote as WasmP2ideNote,
+  P2idNote as WasmP2idNote,
   Package as WasmPackage,
   RpcClient as WasmRpcClient,
   StorageMap as WasmStorageMap,
@@ -56,7 +58,7 @@ import type {
 } from "@/lib/types/account";
 import defaultScripts from "@/lib/types/default-scripts";
 import type { NetworkId } from "@/lib/types/network";
-import type { InputNote, NoteType } from "@/lib/types/note";
+import type { InputNote, NoteType, StandardNote } from "@/lib/types/note";
 import type { MidenInput, ProcedureExport, Script } from "@/lib/types/script";
 import type { State } from "@/lib/types/state";
 import type { StorageSlot } from "@/lib/types/storage-slot";
@@ -795,6 +797,85 @@ const verifyStandardNotes = ({
     .filter(({ type }) => type === "note")
     .find((script) => entryPointExport(script)?.digest === scriptRoot);
 
+// The standard notes' script roots, read once. The decoders below are gated on
+// them so that no other note throws: the sync converts every record every few
+// seconds.
+let standardScriptRoots: { p2id: string; p2ide: string } | undefined;
+const standardNoteScriptRoots = () => {
+  standardScriptRoots ??= {
+    p2id: WasmNoteScript.p2id().root().toHex(),
+    p2ide: WasmNoteScript.p2ide().root().toHex(),
+  };
+  return standardScriptRoots;
+};
+
+const isStandardNoteScriptRoot = (scriptRoot: string) => {
+  const { p2id, p2ide } = standardNoteScriptRoots();
+  return scriptRoot === p2id || scriptRoot === p2ide;
+};
+
+// A P2ID or P2IDE note's storage, decoded by the SDK. `undefined` for any
+// other note, and for one whose storage doesn't decode. The decoders borrow
+// the note: it stays usable.
+const decodeStandardNote = (
+  note: WasmNote,
+  scriptRoot: string,
+): StandardNote | undefined => {
+  const roots = standardNoteScriptRoots();
+  try {
+    if (scriptRoot === roots.p2id) {
+      const p2id = WasmP2idNote.tryFromNote(note);
+      try {
+        return { kind: "p2id", targetId: p2id.target().toString() };
+      } finally {
+        p2id.free();
+      }
+    }
+    if (scriptRoot === roots.p2ide) {
+      const p2ide = WasmP2ideNote.tryFromNote(note);
+      try {
+        const reclaimHeight = p2ide.reclaimHeight();
+        const timelockHeight = p2ide.timelockHeight();
+        return {
+          kind: "p2ide",
+          targetId: p2ide.target().toString(),
+          ...(reclaimHeight === undefined ? {} : { reclaimHeight }),
+          ...(timelockHeight === undefined ? {} : { timelockHeight }),
+        };
+      } finally {
+        p2ide.free();
+      }
+    }
+  } catch (error) {
+    console.warn(`A standard note's storage doesn't decode: ${error}`);
+  }
+  return undefined;
+};
+
+// A record gives a `Note` only once its metadata is known: an imported note
+// (one delivered by the note transport, say) has none until the sync finds it
+// on chain, and stays undecoded until then. `noteTargetId` reads its storage
+// meanwhile.
+const decodeStandardNoteRecord = (
+  record: WasmInputNoteRecordType,
+  scriptRoot: string,
+) => {
+  if (!isStandardNoteScriptRoot(scriptRoot) || !record.metadata()) {
+    return undefined;
+  }
+  try {
+    const note = record.toNote();
+    try {
+      return decodeStandardNote(note, scriptRoot);
+    } finally {
+      note.free();
+    }
+  } catch (error) {
+    console.warn(`A note record doesn't give its note: ${error}`);
+    return undefined;
+  }
+};
+
 export const wasmInputNoteRecordToInputNote = ({
   record,
   previousInputNote,
@@ -846,6 +927,10 @@ export const wasmInputNoteRecordToInputNote = ({
       .storage()
       .items()
       .map((item) => item.toString()),
+    // Decoded once: a record is converted again on every sync.
+    standard:
+      previousInputNote?.standard ??
+      decodeStandardNoteRecord(record, scriptRoot),
     nullifier: record.nullifier() ?? "",
     // Kept once known: consumed notes can drop their inclusion proof.
     blockNum:
@@ -924,20 +1009,14 @@ export const outputNoteSummaries = (
     .userOutputNotes()
     .map((outputNote) => {
       const type = noteType(outputNote.metadata());
-      const recipient = outputNote.intoFull()?.recipient();
-      return recipient
-        ? {
-            type,
-            scriptRoot: recipient.script().root().toHex(),
-            storage: recipient
-              .storage()
-              .items()
-              .map((item) => item.toString()),
-          }
-        : { type };
+      const note = outputNote.intoFull();
+      if (!note) {
+        return { type };
+      }
+      const scriptRoot = note.recipient().script().root().toHex();
+      const standard = decodeStandardNote(note, scriptRoot);
+      return standard ? { type, scriptRoot, standard } : { type, scriptRoot };
     });
-
-export const p2idScriptRoot = () => WasmNoteScript.p2id().root().toHex();
 
 export const wasmNoteToNote = ({
   note,
@@ -966,6 +1045,7 @@ export const wasmNoteToNote = ({
       .storage()
       .items()
       .map((item) => item.toString()),
+    standard: decodeStandardNote(note, scriptRoot),
   };
 };
 
