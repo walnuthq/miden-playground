@@ -4,12 +4,13 @@
 // imports only.
 import {
   MANIFEST_FILE,
+  masmNamespace,
   scriptFilePaths as packageFilePaths,
   sourceFilePath,
 } from "../../../api/lib/source-file.ts";
 import type { Script, ScriptFiles } from "../types/script.ts";
 
-export { MANIFEST_FILE, sourceFilePath };
+export { MANIFEST_FILE, masmNamespace, sourceFilePath };
 
 // The file a script is assembled from, and the only one edited:
 // `counter-account` is `counter_account.masm`.
