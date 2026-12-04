@@ -234,9 +234,12 @@ Point by point:
    `::upgrade_manager::upgrade`, signature two words in, nothing out, marked
    `@account_procedure`, `readOnly` false. That package's commitment is
    `0x480f5bcba0b55340a0a8e76f05c39a2de0f8e601b45794a3fc129ffab929d50b`.
-   (The basic wallet built-in's stored commitment, `0xf2e5b2d0…`, is no longer
-   what api-compile gives its MASM today, `0xfd8ca0d1…`; its three digests
-   still match. Nothing reads a built-in's commitment for a decision.)
+   (The basic wallet built-in's stored commitment, `0xf2e5b2d0…`, was no longer
+   what api-compile gives its MASM, `0xfd8ca0d1…`, and the same held for every
+   built-in component, all set on 2026-10-07 and never checked since; their
+   digests all still matched. Since then the built-in components carry no
+   commitment, the Upgrade Manager included: they're assembled in the
+   browser, not packages.)
 6. `storage().getSlotNames()`, on the deployed account, the throwaway and the
    upgraded account alike: `counter_account::count_map`,
    `miden::standards::access::authority::authority_config`,

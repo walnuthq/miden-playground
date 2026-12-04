@@ -26,9 +26,10 @@ const upgradeManager: Script = {
   readOnly: true,
   files: sourceFiles("upgrade-manager", masm),
   masm,
-  // api-compile's, for this source in a package named `upgrade-manager`.
-  commitment:
-    "0x480f5bcba0b55340a0a8e76f05c39a2de0f8e601b45794a3fc129ffab929d50b",
+  // Assembled in the browser, not a package: no package commitment to give.
+  // A value copied from api-compile goes stale with every bump, and nothing
+  // identifies a built-in by it (its procedure roots do).
+  commitment: "",
   metadata: { storage: upgradeManagerStorage },
   procedureExports: [
     {
