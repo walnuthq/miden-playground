@@ -1,5 +1,9 @@
 import { type LucideIcon, SquareArrowOutUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import ShowInEditorButton from "@/components/tutorials/show-in-editor-button";
+import { currentSource } from "@/hooks/use-apply-code";
+import type { Script } from "@/lib/types/script";
+import { findCodeRange } from "@/lib/utils/code-range";
 
 // Tutorial step prose, styled as the markdown of the former MDX steps.
 
@@ -34,24 +38,36 @@ export const InlineCode = ({ children }: { children: ReactNode }) => (
 
 // Takes the code as a string so that braces need no JSX escaping. `action`
 // (a button adding the code to the user's script) goes under it, on the right.
+// With the `script` it quotes, a "Show in editor" button goes there too, while
+// the script's source has the code (lib/utils/code-range): not once the user
+// changed it, nor before its "Add to my script". The source is the open
+// editor's, and the step re-renders with each edit (they update the script).
 // A line wider than the panel scrolls inside the block: the panel would clip
 // it on desktop, and scroll as a whole on a phone.
 export const CodeBlock = ({
   code,
   action,
+  script,
 }: {
   code: string;
   action?: ReactNode;
+  script?: Script;
 }) => {
+  const range = script ? findCodeRange(currentSource(script), code) : null;
   const block = (
     <pre className="overflow-x-auto">
       <InlineCode>{code}</InlineCode>
     </pre>
   );
-  return action ? (
+  return action || range ? (
     <div className="flex flex-col gap-2">
       {block}
-      <div className="flex justify-end">{action}</div>
+      <div className="flex flex-wrap justify-end gap-2">
+        {script && range && (
+          <ShowInEditorButton script={script} range={range} />
+        )}
+        {action}
+      </div>
     </div>
   ) : (
     block

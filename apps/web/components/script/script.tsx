@@ -46,16 +46,27 @@ import useScriptShortcuts, {
 import useTutorials from "@/hooks/use-tutorials";
 import { clearConsoleLog } from "@/lib/console-log";
 import { canSimulate } from "@/lib/simulation/can-simulate";
+import { onRevealRequest } from "@/lib/source-editors";
 import type { Script } from "@/lib/types/script";
 import { isValidUUIDv4 } from "@/lib/utils";
+import type { CodeRange } from "@/lib/utils/code-range";
 import { scriptSourcePath } from "@/lib/utils/script-files";
 
-// Puts the cursor on a location of the last compile's output. The code may have
-// changed since the compile: follow the location.
-const reveal = (editor: CodeEditor, location: EditorLocation) => {
-  const position = currentPosition(editor, location);
-  editor.setPosition(position);
-  editor.revealPositionInCenter(position);
+// What to show in the source: a location of the last compile's output (the
+// console's links), or a range to select (a tutorial's "Show in editor").
+type RevealTarget = EditorLocation | { range: CodeRange };
+
+// Puts the cursor on a location of the last compile's output (the code may
+// have changed since the compile: follow the location), or selects a range.
+const reveal = (editor: CodeEditor, target: RevealTarget) => {
+  if ("range" in target) {
+    editor.setSelection(target.range);
+    editor.revealRangeInCenter(target.range);
+  } else {
+    const position = currentPosition(editor, target);
+    editor.setPosition(position);
+    editor.revealPositionInCenter(position);
+  }
   editor.focus();
 };
 
@@ -86,7 +97,7 @@ const ScriptComponent = ({
   const editorRef = useRef<CodeEditor | null>(null);
   // A link clicked while the source is hidden (another tab or file), revealed
   // once it shows.
-  const pendingReveal = useRef<EditorLocation | null>(null);
+  const pendingReveal = useRef<RevealTarget | null>(null);
   // The source's path, named after the script: "" until a shared script
   // arrives from the API.
   const sourcePath = script ? scriptSourcePath(script) : "";
@@ -191,22 +202,48 @@ const ScriptComponent = ({
       ),
     onClearConsole: () => clearConsoleLog(id),
   });
-  useEffect(() => {
+  // Reveals a pending target once the source shows (its tab, its file and
+  // its editor, which mounts late on a page just opened).
+  const revealPending = () => {
     const editor = editorRef.current;
-    const location = pendingReveal.current;
-    if (
-      tab !== "explorer" ||
-      activePath !== sourcePath ||
-      !editor ||
-      !location
-    ) {
+    const target = pendingReveal.current;
+    if (tab !== "explorer" || activePath !== sourcePath || !editor || !target) {
       return;
     }
     pendingReveal.current = null;
     // Measure it now it's visible, or the reveal centers in a zero-size view.
     editor.layout();
-    reveal(editor, location);
-  }, [tab, activePath, sourcePath]);
+    reveal(editor, target);
+  };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- revealPending reads these
+  useEffect(revealPending, [tab, activePath, sourcePath]);
+  // "Show in editor" requests from a tutorial's quoted code: like a console
+  // link, show the source first.
+  const [revealRequests, setRevealRequests] = useState(0);
+  useEffect(
+    () =>
+      onRevealRequest(id, (range) => {
+        pendingReveal.current = { range };
+        setRevealRequests((count) => count + 1);
+      }),
+    [id],
+  );
+  useEffect(() => {
+    if (revealRequests === 0 || !pendingReveal.current) {
+      return;
+    }
+    // Maximized console: show the editor again.
+    editorPanelRef.current?.expand();
+    if (activePath !== sourcePath) {
+      openFile(sourcePath);
+    }
+    if (tab !== "explorer") {
+      navigate(pathname);
+    }
+    revealPending();
+    // Runs per request, with the page's state as of it.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealRequests]);
   if (!script) {
     return <NotFound />;
   }
@@ -243,6 +280,8 @@ const ScriptComponent = ({
           onClose={closeFile}
           onMountSource={(editor) => {
             editorRef.current = editor;
+            // A target requested before the editor mounted.
+            revealPending();
           }}
         />
       </TabsContent>

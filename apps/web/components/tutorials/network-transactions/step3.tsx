@@ -33,7 +33,7 @@ const Step3: TutorialStep = {
           </strong>
           . It starts by naming the module its procedures come from:
         </p>
-        <CodeBlock code="use counter_account" />
+        <CodeBlock script={noteScript} code="use counter_account" />
         <p>
           <InlineCode>counter_account</InlineCode> is the{" "}
           <TutorialLink
@@ -58,6 +58,7 @@ const Step3: TutorialStep = {
           Note. It first reads the count:
         </p>
         <CodeBlock
+          script={noteScript}
           code={`call.counter_account::get_count
 add.1 loc_store.0`}
         />
@@ -72,6 +73,7 @@ add.1 loc_store.0`}
           slot for it.
         </p>
         <CodeBlock
+          script={noteScript}
           code={`call.counter_account::increment_count
 drop call.counter_account::get_count
 loc_load.0 assert_eq.err=ERR_COUNT_NOT_INCREMENTED`}

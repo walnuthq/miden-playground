@@ -50,7 +50,11 @@ const Step3: TutorialStep = {
           </strong>{" "}
           lines at the top of the script:
         </p>
-        <CodeBlock code="use miden::protocol::tx" action={addButton(0)} />
+        <CodeBlock
+          script={script}
+          code="use miden::protocol::tx"
+          action={addButton(0)}
+        />
         <p>
           The timelock height is a new parameter of the Note: a third storage
           item, after the target Account ID. A block height fits in a single
@@ -62,6 +66,7 @@ const Step3: TutorialStep = {
           the suffix's:
         </p>
         <CodeBlock
+          script={script}
           code={`const NUM_STORAGE_ITEMS = 3
 
 const STORAGE_PTR = 0
@@ -77,6 +82,7 @@ const TIMELOCK_HEIGHT_PTR = STORAGE_PTR + 2`}
           other two:
         </p>
         <CodeBlock
+          script={script}
           // Wrapped to fit the panel: in the script it's a single line.
           code={`const ERR_P2ID_TIMELOCKED =
     "P2ID note is timelocked until its timelock height"`}
@@ -91,6 +97,7 @@ const TIMELOCK_HEIGHT_PTR = STORAGE_PTR + 2`}
           its <InlineCode>{"# => []"}</InlineCode> comment, add:
         </p>
         <CodeBlock
+          script={script}
           code={`# the timelock height, then the transaction's reference block
 mem_load.TIMELOCK_HEIGHT_PTR exec.tx::get_reference_block_number
 # => [block_number, timelock_height]

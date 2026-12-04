@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, replaceInEditor, scriptHeader } from "./editor";
+import {
+  COMPILED,
+  replaceInEditor,
+  scriptHeader,
+  selectedLine,
+} from "./editor";
 import { submitPreview } from "./example";
 import {
   logBrowserErrors,
@@ -59,6 +64,14 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
     await expect(
       page.getByText("counter_v2.masm", { exact: true }).first(),
     ).toBeVisible();
+    // "Show in editor" selects the quoted increment in the source.
+    await panel.root
+      .locator("div")
+      .filter({ has: page.locator("pre", { hasText: /^add\.1\s+dupw/ }) })
+      .getByRole("button", { name: "Show in editor" })
+      .last()
+      .click();
+    await expect.poll(() => selectedLine(page)).toMatch(/^\s*add\.1$/);
     // A compile that leaves the step undone says why.
     await page.getByRole("button", { name: "Compile" }).click();
     await expect(scriptHeader(page).status).toHaveText("Compiled", {

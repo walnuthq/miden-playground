@@ -90,3 +90,21 @@ export const createCounterScript = async (page: Page) => {
   await expect(page).toHaveURL(/\/scripts\/[0-9a-z_-]+$/);
   await waitForEditorText(page, "pub proc get_count() -> felt");
 };
+
+// The line the source editor's selection starts on (the source editor is the
+// first of the page's editors), or "" without a selection.
+export const selectedLine = (page: Page) =>
+  page.evaluate(() => {
+    type Editor = {
+      getSelection: () => { startLineNumber: number } | null;
+      getModel: () => { getLineContent: (line: number) => string } | null;
+    };
+    const { monaco } = window as unknown as {
+      monaco?: { editor: { getEditors: () => Editor[] } };
+    };
+    const editor = monaco?.editor.getEditors()[0];
+    const selection = editor?.getSelection();
+    return selection
+      ? (editor?.getModel()?.getLineContent(selection.startLineNumber) ?? "")
+      : "";
+  });
