@@ -1,7 +1,8 @@
 # MASM autocomplete and hover docs
 
-Status: PR 1 (extract the libraries) merged as #921; PR 2 (completions and
-hover) in review as #923; PR 3 not started; decisions settled 2026-12-04
+Status: PR 1 (extract the libraries) merged as #921, PR 2 (completions and
+hover) merged as #923, PR 3 (instructions and attributes) in review as #924;
+PR 4 not scheduled (decision 7); decisions settled 2026-12-04
 (see "Decisions"): implement PRs 1 to 3, one at a time. Written 2026-12-04 at `d476f59d` (SDK
 0.19.0, `miden-assembly` 0.36.6, `miden-protocol` and `miden-standards`
 0.19.0). The re-scoping spike is done and written up here ("What the spike
