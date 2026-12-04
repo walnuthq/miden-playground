@@ -374,8 +374,8 @@ account, No Auth and a private account, on the mock chain.
 
 - **A private account on Testnet.** The private run was on the mock chain only.
 - **Mainnet.** Its node is 0.18.3, so protocol 0.19 by inference only (step
-  0.9). The feature stays off there: an upgrade has now been seen on Testnet
-  (step 0.8), and turning it on is left to a decision.
+  0.9). The feature stays off there, by decision (2026-12-04), although an
+  upgrade has now been seen on Testnet (step 0.8).
 - **A synced update**: another client learning of the new code of a public
   account through sync. The playground's own client is the one that submits,
   so this matters for an account imported by address elsewhere.
