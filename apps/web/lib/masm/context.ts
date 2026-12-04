@@ -22,6 +22,9 @@ export type CompletionContext =
   // A partial lowercase word where an instruction goes (an indented line, at
   // its start or after other instructions): instructions and block keywords.
   | { kind: "instruction"; partial: string }
+  // A partial lowercase word alone at an unindented line's start, where a
+  // declaration goes: the declaration snippets.
+  | { kind: "declaration"; partial: string }
   | { kind: "none" };
 
 const NAME = String.raw`(?:[\w$]+|"[^"]*")`;
@@ -143,6 +146,11 @@ export const completionContext = (
     !/^\s*(?:pub\s|use\s|const\s|type\s|enum\s|proc\s)/.test(code)
   ) {
     return { kind: "instruction", partial: instruction[1] as string };
+  }
+
+  const declaration = code.match(/^([a-z_]\w*)$/);
+  if (declaration) {
+    return { kind: "declaration", partial: declaration[1] as string };
   }
 
   return { kind: "none" };

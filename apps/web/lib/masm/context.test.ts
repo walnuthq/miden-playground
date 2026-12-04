@@ -158,6 +158,19 @@ describe("completionContext", () => {
     });
   });
 
+  test("declarations at an unindented line's start", () => {
+    assert.deepEqual(completionContext("pro"), {
+      kind: "declaration",
+      partial: "pro",
+    });
+    assert.deepEqual(completionContext("c"), {
+      kind: "declaration",
+      partial: "c",
+    });
+    assert.deepEqual(completionContext("pub pro"), { kind: "none" });
+    assert.deepEqual(completionContext("MAX"), { kind: "none" });
+  });
+
   test("nothing in comments, strings, syscalls, or elsewhere", () => {
     assert.deepEqual(completionContext("# exec."), { kind: "none" });
     assert.deepEqual(completionContext("    drop # use exec.foo::"), {
