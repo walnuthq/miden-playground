@@ -18,7 +18,7 @@ export const UPGRADE_PROCEDURE_ROOT =
 
 // Off on Mainnet until an upgrade has been seen on Testnet. Its node runs
 // protocol 0.19 like Testnet's, by inference only (step 0.9 of the spec).
-const upgradeNetworks: NetworkId[] = ["mmck", "mtst", "mdev"];
+const upgradeNetworks: NetworkId[] = ["mmck", "mtst", "mdev", "mlcl"];
 
 export const supportsAccountUpgrades = (networkId: NetworkId) =>
   upgradeNetworks.includes(networkId);

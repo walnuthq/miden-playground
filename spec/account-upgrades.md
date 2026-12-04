@@ -522,8 +522,9 @@ design below rests on each of them.
   account imported by address or from a project link, and add it if built-in
   account components are skipped there.
 - **A network gate.** `supportsAccountUpgrades(networkId)` in an SDK-free
-  util: true on `mmck`, `mtst` and `mdev`, false on `mm` until step 0.9 says
-  otherwise.
+  util: true on `mmck`, `mtst`, `mdev` and `mlcl` (Local, added on the user's
+  decision 2026-12-04), false on `mm`: kept off by decision 2026-12-04, after
+  step 0.8 saw an upgrade on Testnet.
 
 ### PR B: the out-of-date state and the upgrade action
 
