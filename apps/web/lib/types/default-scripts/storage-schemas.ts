@@ -262,3 +262,18 @@ export const fungibleFaucetStorage: StorageSchema = {
     },
   ],
 };
+
+// The standard `Authority` slot, which the Upgrade Manager's `upgrade` reads:
+// `[authority, is_frozen, 0, 0]`, where authority 0 is `AuthControlled`. The
+// empty word lets the account's auth procedure alone authorise an upgrade.
+export const upgradeManagerStorage: StorageSchema = {
+  slots: [
+    {
+      name: "miden::standards::access::authority::authority_config",
+      description:
+        "0 = the account's auth procedure alone authorises an upgrade",
+      type: "value",
+      valueType: "word",
+    },
+  ],
+};

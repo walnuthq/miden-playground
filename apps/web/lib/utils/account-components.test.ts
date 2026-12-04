@@ -34,6 +34,7 @@ describe("account components", () => {
   test("the built-ins, the retired counter's copy included", () => {
     assert.equal(isBuiltInScript({ id: "basic-wallet" }), true);
     assert.equal(isBuiltInScript({ id: "counter-contract" }), true);
+    assert.equal(isBuiltInScript({ id: "upgrade-manager" }), true);
     assert.equal(isBuiltInScript(counter), false);
   });
 
@@ -43,10 +44,14 @@ describe("account components", () => {
       componentTitle({ id: "basic-wallet", name: "x" }),
       "Basic Wallet",
     );
+    assert.equal(
+      componentTitle({ id: "upgrade-manager", name: "x" }),
+      "Upgrade Manager",
+    );
     assert.equal(componentTitle(counter), "counter-account");
   });
 
-  test("deploys the user's compiled account components", () => {
+  test("deploys the user's compiled account components, no built-in", () => {
     assert.deepEqual(
       deployableAccountComponents(scripts).map(({ id }) => id),
       ["c"],

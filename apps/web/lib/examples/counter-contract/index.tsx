@@ -6,6 +6,7 @@ const counterContract: Example = {
   ...exampleMeta("counter-account"),
   state,
   accountName: "Counter Contract",
+  upgradable: true,
 };
 
 export default counterContract;
