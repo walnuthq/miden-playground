@@ -52,7 +52,7 @@
     "wagmi": "3.7.12"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261201.1",
+    "@cloudflare/workers-types": "5.20261202.1",
     "@miden-sdk/vite-plugin": "0.19.0",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
@@ -65,6 +65,6 @@
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vite-plugin-node-polyfills": "0.28.0",
-    "wrangler": "4.170.0"
+    "wrangler": "4.171.0"
   }
 }
