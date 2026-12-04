@@ -9,11 +9,15 @@ const TutorialStepAlert = ({
   title,
   titleWhenCompleted,
   description,
+  hint,
 }: {
   completed?: boolean;
   title: string;
   titleWhenCompleted?: string;
   description: ReactNode;
+  // Why the step's action didn't complete it (a compile that leaves it
+  // undone): shown in place of the description while the step isn't done.
+  hint?: ReactNode;
 }) => {
   const { tutorialStep, tutorialMaxStep } = useTutorials();
   const previouslyCompleted = tutorialStep < tutorialMaxStep;
@@ -32,7 +36,9 @@ const TutorialStepAlert = ({
             ? titleWhenCompleted
             : title}
       </AlertTitle>
-      {!stepCompleted && <AlertDescription>{description}</AlertDescription>}
+      {!stepCompleted && (
+        <AlertDescription>{hint || description}</AlertDescription>
+      )}
     </TutorialAlert>
   );
 };

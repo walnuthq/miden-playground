@@ -22,27 +22,25 @@ import { defaultTutorialStep } from "@/lib/utils/tutorial";
 // the page, which stays usable above it (and the header with it). Closed, it
 // shrinks to a bar naming the step, which opens it again. In the page's flow
 // (sticky, not fixed), so the page's end can scroll out from under it.
-const MobileTutorialPanel = ({ tutorial }: { tutorial: Tutorial }) => {
+const MobileTutorialPanel = ({
+  tutorial,
+  reopened,
+}: {
+  tutorial: Tutorial;
+  // Counts the times a completed step reopened the panel.
+  reopened: number;
+}) => {
   const { tutorialOpen, tutorialStep, nextTutorialStepDisabled, openTutorial } =
     useTutorials();
+  // The step's text, which scrolls between its header and its Back/Next row.
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const reopenedRef = useRef(false);
-  const wasDisabledRef = useRef(nextTutorialStepDisabled);
-  // A step's action is done (in the page, so the panel is likely closed):
-  // show the step again, scrolled to its Next button.
+  // Reopened by a completed step: show the end of its text, where its alert
+  // says what was done.
   useEffect(() => {
-    if (wasDisabledRef.current && !nextTutorialStepDisabled) {
-      reopenedRef.current = true;
-      openTutorial();
-    }
-    wasDisabledRef.current = nextTutorialStepDisabled;
-  }, [nextTutorialStepDisabled, openTutorial]);
-  useEffect(() => {
-    if (tutorialOpen && reopenedRef.current && scrollRef.current) {
-      reopenedRef.current = false;
+    if (tutorialOpen && reopened > 0 && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [tutorialOpen]);
+  }, [tutorialOpen, reopened]);
   // A new step starts at its top.
   // Runs on step changes.
   useEffect(() => {
@@ -60,13 +58,12 @@ const MobileTutorialPanel = ({ tutorial }: { tutorial: Tutorial }) => {
       {/* Mounted while closed: its step's Next button reports whether the
           step is done (`nextTutorialStepDisabled`). */}
       <div
-        ref={scrollRef}
         className={cn(
-          "max-h-[60dvh] overflow-y-auto",
-          !tutorialOpen && "hidden",
+          "max-h-[60dvh] flex-col",
+          tutorialOpen ? "flex" : "hidden",
         )}
       >
-        <TutorialStep tutorial={tutorial} />
+        <TutorialStep tutorial={tutorial} scrollRef={scrollRef} />
       </div>
       {!tutorialOpen && (
         <button
@@ -182,8 +179,14 @@ const DesktopTutorialLayout = ({
         maxSize="50%"
         onResize={onResize}
         className="bg-background border z-10 shadow-2xl"
+        // The page scrolls the window, and the panel grows with it: the step
+        // sticks to the screen, the height of it, so its Back/Next row stays
+        // in view. The panel's own scrolling would hold it in place instead.
+        style={{ overflow: "visible" }}
       >
-        {tutorial && <TutorialStep tutorial={tutorial} />}
+        {tutorial && (
+          <TutorialStep tutorial={tutorial} className="sticky top-0 h-svh" />
+        )}
       </ResizablePanel>
     </ResizablePanelGroup>
   );
@@ -192,10 +195,25 @@ const DesktopTutorialLayout = ({
 const InnerTutorialLayout = ({ children }: { children: ReactNode }) => {
   const tutorial = useLoadedTutorial();
   const isMobile = useIsMobile();
+  const { nextTutorialStepDisabled, openTutorial } = useTutorials();
+  const [reopened, setReopened] = useState(0);
+  // A step's action is done (in the page, so the panel may be closed): show
+  // the step again, on both layouts. Starts at the current value: a resumed
+  // tutorial whose step is already done leaves a closed panel closed.
+  const wasDisabledRef = useRef(nextTutorialStepDisabled);
+  useEffect(() => {
+    if (wasDisabledRef.current && !nextTutorialStepDisabled) {
+      setReopened((count) => count + 1);
+      openTutorial();
+    }
+    wasDisabledRef.current = nextTutorialStepDisabled;
+  }, [nextTutorialStepDisabled, openTutorial]);
   return isMobile ? (
     <>
       {children}
-      {tutorial && <MobileTutorialPanel tutorial={tutorial} />}
+      {tutorial && (
+        <MobileTutorialPanel tutorial={tutorial} reopened={reopened} />
+      )}
     </>
   ) : (
     <DesktopTutorialLayout tutorial={tutorial}>
