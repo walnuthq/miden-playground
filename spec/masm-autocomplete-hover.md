@@ -1,7 +1,7 @@
 # MASM autocomplete and hover docs
 
 Status: PRs 1 to 3 merged and deployed (#921, #923, #924); PR 4 (snippets
-and auto-import), scheduled by the maintainer on 2026-12-04, in review;
+and auto-import), scheduled by the maintainer on 2026-12-04, in review as #925;
 decisions settled 2026-12-04
 (see "Decisions"): implement PRs 1 to 3, one at a time. Written 2026-12-04 at `d476f59d` (SDK
 0.19.0, `miden-assembly` 0.36.6, `miden-protocol` and `miden-standards`
