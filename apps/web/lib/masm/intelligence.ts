@@ -10,6 +10,7 @@
 // mount. The providers wait for it rather than answer empty.
 import type { Monaco } from "@monaco-editor/react";
 import vocabulary from "@/lib/masm/vocabulary.json";
+import { importInsertion } from "./auto-import.ts";
 import {
   completionContext,
   type PathAtCursor,
@@ -27,6 +28,7 @@ import {
 } from "./docs.ts";
 import type { LibraryItem, LibraryModule } from "./library.ts";
 import { type MasmModule, parseMasmModule } from "./module.ts";
+import { expandSnippet, MASM_SNIPPETS, type MasmSnippet } from "./snippets.ts";
 import { instructionOf } from "./vocabulary.ts";
 
 // `Monaco` is `any` here (monaco-editor isn't resolvable from the app): the
@@ -51,7 +53,10 @@ type CompletionItem = {
   insertText: string;
   // 4: insert as a snippet (`${1:1}` placeholders).
   insertTextRules?: number;
+  filterText?: string;
   range: Range;
+  // An auto-import's `use` line.
+  additionalTextEdits?: { range: Range; text: string }[];
   command?: { id: string; title: string };
 };
 
@@ -495,6 +500,26 @@ export const registerMasmIntelligence = (
     return [...children, ...dependencies];
   };
 
+  const snippetSuggestions = (
+    position: MasmSnippet["position"],
+    range: Range,
+  ): CompletionItem[] =>
+    MASM_SNIPPETS.filter((snippet) => snippet.position === position).map(
+      ({ label, filterText, description, body }) => ({
+        label,
+        kind: CompletionItemKind.Snippet,
+        detail: "snippet",
+        documentation: {
+          value: `${description}\n\n\`\`\`masm\n${expandSnippet(body)}\n\`\`\``,
+        },
+        insertText: body,
+        insertTextRules:
+          monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+        filterText,
+        range,
+      }),
+    );
+
   monaco.languages.registerCompletionItemProvider(languageId, {
     triggerCharacters: [".", ":", "@"],
     provideCompletionItems: async (
@@ -550,8 +575,12 @@ export const registerMasmIntelligence = (
               insertText: keyword,
               range: partialRange,
             })),
+            ...snippetSuggestions("block", partialRange),
           ],
         };
+      }
+      if (cursor.kind === "declaration") {
+        return { suggestions: snippetSuggestions("declaration", partialRange) };
       }
       const index = await loadMasmLibrary();
       const context = fileContext(model, index);
@@ -626,15 +655,59 @@ export const registerMasmIntelligence = (
         case "member": {
           const path = aliasPath(cursor.alias, context);
           const scope = path ? scopeOf(path, context) : undefined;
+          if (scope) {
+            return {
+              suggestions: scopeSuggestions(
+                scope,
+                context,
+                range,
+                ({ kind }) => kind === "proc",
+              ),
+            };
+          }
+          if (path) {
+            return { suggestions: [] };
+          }
+          // Not imported: the procedures of every module of that name (a
+          // library's, a dependency's), each adding its `use`.
+          const candidates = [
+            ...[...index.modules.keys()].filter(
+              (modulePath) => modulePath.split("::").at(-1) === cursor.alias,
+            ),
+            ...(context.dependencies.has(cursor.alias) ? [cursor.alias] : []),
+          ].flatMap((modulePath) => {
+            const candidate = scopeOf(modulePath, context);
+            return candidate ? [candidate] : [];
+          });
           return {
-            suggestions: scope
-              ? scopeSuggestions(
-                  scope,
-                  context,
-                  range,
-                  ({ kind }) => kind === "proc",
-                )
-              : [],
+            suggestions: candidates.flatMap((candidate) => {
+              const insertion = importInsertion(
+                model.getValue(),
+                candidate.path,
+              );
+              return scopeSuggestions(
+                candidate,
+                context,
+                range,
+                ({ kind }) => kind === "proc",
+              ).map((suggestion) => ({
+                ...suggestion,
+                // Names the module, for two of the same name
+                // (`miden::protocol::note`, `miden::standards::note`).
+                detail: `use ${candidate.path} · ${suggestion.detail ?? ""}`,
+                additionalTextEdits: [
+                  {
+                    range: {
+                      startLineNumber: insertion.lineNumber,
+                      endLineNumber: insertion.lineNumber,
+                      startColumn: insertion.column,
+                      endColumn: insertion.column,
+                    },
+                    text: insertion.text,
+                  },
+                ],
+              }));
+            }),
           };
         }
         case "absolute": {

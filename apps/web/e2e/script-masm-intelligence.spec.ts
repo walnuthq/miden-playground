@@ -245,6 +245,35 @@ test("script: MASM completions and hover docs", async ({ page }) => {
       .toContain("const COUNT_KEY = [1, 0, 0, 0]\n@locals(1)");
   });
 
+  await test.step("auto-import a module the file doesn't use", async () => {
+    // The `use` goes after the file's last one: the line an earlier step
+    // left (`use miden::protocol::`).
+    await insertLine(page, "    add.1", "    exec.tx::get_block_t");
+    await run(page, holding, "editor.action.triggerSuggest");
+    const row = suggestions(page).filter({
+      hasText: /^get_block_timestamp(?!_)/,
+    });
+    await expect(row).toHaveCount(1);
+    await row.click();
+    await expect
+      .poll(() => editorValue(page, holding))
+      .toMatch(
+        /use miden::protocol::\nuse miden::protocol::tx\n[\s\S]*exec\.tx::get_block_timestamp\n/,
+      );
+  });
+
+  await test.step("snippets", async () => {
+    await insertLine(page, "    exec.tx::get_block_timestamp", "    repea");
+    await page.keyboard.type("t");
+    const snippet = suggestions(page).filter({ hasText: /^repeat\.n … end/ });
+    await expect(snippet).toHaveCount(1);
+    await snippet.click();
+    await expect
+      .poll(() => editorValue(page, holding))
+      .toMatch(/get_block_timestamp\n {4}repeat\.4\n {8}nop\n {4}end\n/);
+    await page.keyboard.press("Escape");
+  });
+
   await test.step("a built-in's read-only source shows hovers", async () => {
     await page.goto("/scripts/auth-no-auth");
     await waitForEditorText(page, "pub proc auth_no_auth(");

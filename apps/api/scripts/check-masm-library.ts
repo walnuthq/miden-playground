@@ -12,6 +12,9 @@
 // they're unused. Compiled through a running API like check-templates.ts does
 // (POST /scripts, PATCH /scripts/:id, DELETE /scripts/:id).
 //
+// The editor's snippets too (apps/web/lib/masm/snippets.ts): one more account
+// component holds each, as inserted with its defaults.
+//
 //   node scripts/check-masm-library.ts
 //
 // API_URL defaults to the local API (http://localhost:3001). Exits with 1 when
@@ -19,6 +22,7 @@
 // diagnostics. Not in CI: it needs api-compile.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { snippetsCheckSource } from "../../web/lib/masm/snippets.ts";
 import { sourceFilePath } from "../lib/source-file.ts";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
@@ -99,13 +103,9 @@ const counts = (modules: LibraryModule[]) => {
   return `${modules.length} modules, ${of("proc")} procedures, ${of("const")} constants, ${of("type", "enum")} types`;
 };
 
-const failures: string[] = [];
-for (const namespace of Object.keys(library.sources)) {
-  const modules = library.modules.filter(
-    ({ path }) => path === namespace || path.startsWith(`${namespace}::`),
-  );
-  const name = `masm-verify-${namespace.split("::").at(-1)}`;
-  const label = `${namespace} (${counts(modules)})`;
+// Compiles one account component through the API; its diagnostics, or
+// `undefined` when it builds.
+const compile = async (name: string, source: string) => {
   const { package: created } = await request<{ package: CreatedPackage }>(
     "/scripts",
     {
@@ -123,28 +123,52 @@ for (const namespace of Object.keys(library.sources)) {
       {
         method: "PATCH",
         body: JSON.stringify({
-          files: { [sourceFilePath(name)]: componentSource(modules) },
+          files: { [sourceFilePath(name)]: source },
           dependencies: created.dependencies.map(({ id }) => id),
         }),
       },
     );
-    if (compiled.status === "compiled") {
-      console.info(`ok    ${label}`);
-    } else {
-      failures.push(namespace);
-      console.error(`FAIL  ${label}\n${compiled.stderr}\n`);
-    }
+    return compiled.status === "compiled" ? undefined : compiled.stderr;
   } finally {
     await request(`/scripts/${created.id}`, { method: "DELETE" });
   }
+};
+
+const failures: string[] = [];
+for (const namespace of Object.keys(library.sources)) {
+  const modules = library.modules.filter(
+    ({ path }) => path === namespace || path.startsWith(`${namespace}::`),
+  );
+  const label = `${namespace} (${counts(modules)})`;
+  const stderr = await compile(
+    `masm-verify-${namespace.split("::").at(-1)}`,
+    componentSource(modules),
+  );
+  if (stderr === undefined) {
+    console.info(`ok    ${label}`);
+  } else {
+    failures.push(namespace);
+    console.error(`FAIL  ${label}\n${stderr}\n`);
+  }
+}
+
+const snippetsError = await compile(
+  "masm-verify-snippets",
+  snippetsCheckSource(),
+);
+if (snippetsError === undefined) {
+  console.info("ok    the editor's snippets");
+} else {
+  failures.push("snippets");
+  console.error(`FAIL  the editor's snippets\n${snippetsError}\n`);
 }
 
 if (failures.length > 0) {
   console.error(
-    `${failures.length}/${Object.keys(library.sources).length} libraries don't assemble: library.json offers names api-compile refuses.`,
+    `${failures.join(", ")} don't assemble: library.json or the snippets offer what api-compile refuses.`,
   );
   process.exit(1);
 }
 console.info(
-  `Every module, procedure, constant and type of library.json assembles.`,
+  "Every module, procedure, constant and type of library.json, and every snippet, assembles.",
 );
