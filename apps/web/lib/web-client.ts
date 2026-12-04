@@ -138,6 +138,36 @@ export const clientGetNotesById = ({
     noteIds.map((noteId) => WasmNoteId.fromHex(noteId)),
   );
 
+// A faucet's token as the node knows it, read without adding the faucet to
+// the client: for the assets an account holds from a faucet the app hasn't
+// imported. Null when it can't be read: a private faucet (the node only has
+// its commitment) or one that isn't a basic fungible faucet. Rejects when the
+// node can't be reached. Never on "mmck": the mock chain has no node.
+export const clientGetFaucetToken = async ({
+  networkId,
+  faucetId,
+}: {
+  networkId: NetworkId;
+  faucetId: string;
+}) => {
+  const wasmFetchedAccount = await wasmRpcClient(networkId).getAccountDetails(
+    WasmAccountId.fromHex(faucetId),
+  );
+  const wasmAccount = wasmFetchedAccount.account();
+  if (!wasmAccount?.isFaucet()) {
+    return null;
+  }
+  try {
+    const component = WasmBasicFungibleFaucetComponent.fromAccount(wasmAccount);
+    return {
+      symbol: component.symbol().toString(),
+      decimals: component.decimals(),
+    };
+  } catch {
+    return null;
+  }
+};
+
 export const clientGetLatestBlockNum = async (networkId: NetworkId) => {
   const blockHeader = await wasmRpcClient(networkId).getBlockHeaderByNumber();
   return blockHeader.blockNum();
