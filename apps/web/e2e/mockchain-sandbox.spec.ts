@@ -1,6 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, createCounterScript } from "./editor";
-import { invoke, previewDialog, submitPreview } from "./example";
+import { COMPILED, createCounterScript, replaceInEditor } from "./editor";
+import {
+  componentRow,
+  invoke,
+  invokeAndSubmit,
+  previewDialog,
+  submitPreview,
+} from "./example";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
 import {
   logBrowserErrors,
@@ -248,6 +254,127 @@ test("MockChain sandbox: deploy a counter and increment it", async ({
   // The registry has no MockChain.
   expect(verifications).toEqual([]);
   await expect(page.getByRole("button", { name: /^Verify/ })).toHaveCount(0);
+});
+
+const codeCommitment = async (page: Page) => {
+  await page.getByRole("tab", { name: "Information" }).click();
+  const row = page.getByRole("row").filter({ hasText: "Code commitment" });
+  await expect(row).toContainText(/0x[0-9a-f]{64}/);
+  return /0x[0-9a-f]{64}/.exec((await row.textContent()) ?? "")?.[0];
+};
+
+const expectCount = async (page: Page, count: number) =>
+  expect(async () => {
+    const row = await invoke(page, "get_count");
+    await expect(row).toHaveText(
+      new RegExp(`^get_count\\s*${count}\\s*Invoke$`),
+      { timeout: 5_000 },
+    );
+  }).toPass({ timeout: MOCK_TIMEOUT });
+
+// spec/account-upgrades.md: an upgradable counter, recompiled to add 5,
+// upgraded in place: same account, same count, new code.
+test("MockChain sandbox: upgrade a counter to a new build", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  await newMockChainSandbox(page);
+
+  await test.step("deploy an upgradable counter and increment it", async () => {
+    await page.getByRole("button", { name: "Create new account" }).click();
+    await page.getByRole("menuitem", { name: "Deploy account" }).click();
+    const dialog = page
+      .getByRole("dialog")
+      .filter({ hasText: "Deploy Account" });
+    await dialog.getByLabel("Name").fill("Upgradable Counter");
+    await selectOption(page, "Account Component", "counter-account");
+    const upgradable = dialog.getByRole("checkbox", { name: "Upgradable" });
+    await expect(upgradable).not.toBeChecked();
+    await upgradable.click();
+    await expect(upgradable).toBeChecked();
+    await dialog.getByRole("button", { name: "Deploy" }).click();
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await openAccount(page, "Upgradable Counter");
+    await page.getByRole("tab", { name: "Components" }).click();
+    // The Upgrade Manager is listed, with no Invoke on `upgrade`.
+    await expect(
+      page.getByText("Upgrade Manager", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      componentRow(page, "upgrade").getByRole("button", { name: "Invoke" }),
+    ).toHaveCount(0);
+    await expectCount(page, 0);
+    await invokeAndSubmit(page, "increment_count");
+    await expectCount(page, 1);
+  });
+
+  const before = await codeCommitment(page);
+
+  await test.step("recompile the counter to add 5", async () => {
+    await page.getByRole("tab", { name: "Components" }).click();
+    await page.getByRole("link", { name: "counter-account" }).click();
+    await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
+    await replaceInEditor(page, "add.1", "add.5");
+    await page.getByRole("button", { name: "Compile" }).click();
+    await expect(page.getByText(COMPILED).last()).toBeVisible({
+      timeout: TRANSACTION_TIMEOUT,
+    });
+  });
+
+  await test.step("the account runs an older build", async () => {
+    await openAccount(page, "Upgradable Counter");
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(
+      page.getByText("This account runs an older build of", { exact: false }),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toBeVisible();
+    // The edited procedure isn't in the account's code: no Invoke, a label.
+    await expect(
+      componentRow(page, "increment_count").getByText("Not on the account"),
+    ).toBeVisible();
+    await expect(
+      componentRow(page, "increment_count").getByRole("button", {
+        name: "Invoke",
+      }),
+    ).toHaveCount(0);
+  });
+
+  // From the notice above the tabs; the example's spec upgrades from the
+  // Code commitment row.
+  await test.step("upgrade it", async () => {
+    await page.getByRole("button", { name: "Upgrade account" }).click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    await expect(
+      dialog.getByText("The new code declares the account's storage slots."),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expect(
+      dialog.getByText("anyone can submit this upgrade", { exact: false }),
+    ).toBeVisible();
+    await expect(dialog.getByText("Already up to date.")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Preview" }).click();
+    const upgrade = dialog.getByRole("button", { name: "Upgrade" });
+    await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
+    await upgrade.click();
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  });
+
+  await test.step("same account and count, new code", async () => {
+    await expect(async () => {
+      expect(await codeCommitment(page)).not.toBe(before);
+    }).toPass({ timeout: MOCK_TIMEOUT });
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*3$/);
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toHaveCount(0, {
+      timeout: MOCK_TIMEOUT,
+    });
+    await expectCount(page, 1);
+    await invokeAndSubmit(page, "increment_count");
+    await expectCount(page, 6);
+  });
 });
 
 // The home page's card starts one too.

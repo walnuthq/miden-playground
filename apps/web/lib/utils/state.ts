@@ -32,6 +32,8 @@ export const defaultState = (): State => ({
   deployAccountDialogOpen: false,
   verifyAccountComponentDialogOpen: false,
   verifyAccountComponentDialogAccountId: "",
+  upgradeAccountDialogOpen: false,
+  upgradeAccountDialogAccountId: "",
   deployMultisigDialogOpen: false,
   accounts: [],
   // TRANSACTIONS

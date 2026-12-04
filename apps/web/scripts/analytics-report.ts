@@ -108,6 +108,7 @@ const productEvents = [
   "compile_script",
   "simulate",
   "deploy_account",
+  "upgrade_account",
 ];
 const productQuery = `
   SELECT

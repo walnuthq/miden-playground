@@ -1,3 +1,4 @@
+import { Badge } from "@workspace/ui/components/badge";
 import {
   Table,
   TableBody,
@@ -9,6 +10,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import ProceduresTable from "@/components/account/procedures-table";
 import StorageSlotsTable from "@/components/account/storage-slots-table";
+import type { AccountCodeStatus } from "@/hooks/use-account-code-status";
 import type { Account } from "@/lib/types/account";
 import type { Script } from "@/lib/types/script";
 import {
@@ -55,18 +57,45 @@ const NestedTableRow = ({
 const AccountComponentTable = ({
   account,
   script,
+  codeStatus,
+  fromRegistry,
 }: {
   account: Account;
   script: Script;
+  codeStatus: AccountCodeStatus;
+  // A package the registry verified for the account's code, not one of the
+  // workspace's scripts.
+  fromRegistry: boolean;
 }) => {
   const storageSlots = componentStorageSlots(script, account.storage);
+  const stale = codeStatus.staleComponents.includes(script.id);
   return (
     <div className="rounded-md border">
       <Table>
         <TableBody>
           <TableRow>
             <TableCell>Name</TableCell>
-            <TableCell>{componentTitle(script)}</TableCell>
+            <TableCell className="whitespace-normal">
+              <div className="flex flex-wrap items-center gap-2">
+                {componentTitle(script)}
+                {stale && (
+                  <Badge variant="secondary">Changed since deploy</Badge>
+                )}
+                {fromRegistry && (
+                  <Badge variant="secondary">Running on the account</Badge>
+                )}
+              </div>
+              {fromRegistry && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The build this account runs, as verified on the registry.
+                </p>
+              )}
+              {stale && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The account runs the build from before your last compile.
+                </p>
+              )}
+            </TableCell>
           </TableRow>
           <TableRow>
             <TableCell>Script</TableCell>
@@ -89,7 +118,11 @@ const AccountComponentTable = ({
           )}
           {script.procedureExports.length > 0 && (
             <NestedTableRow label="Procedures">
-              <ProceduresTable account={account} script={script} />
+              <ProceduresTable
+                account={account}
+                script={script}
+                missingRoots={codeStatus.missingRoots}
+              />
             </NestedTableRow>
           )}
         </TableBody>

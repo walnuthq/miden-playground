@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { COMPILED, replaceInEditor } from "./editor";
 import {
   componentRow,
   invoke,
@@ -72,5 +73,83 @@ test("example: counter contract", async ({ page }) => {
     await expect(page.getByText("Transaction submitted.")).toBeVisible();
     // Procedures can't be invoked while the transaction is submitted.
     await expectCount(page, 1);
+  });
+
+  // spec/account-upgrades.md: the example's account carries the Upgrade
+  // Manager, so a new build of the counter replaces its code in place.
+  const accountUrl = page.url();
+  const codeCommitment = async () => {
+    await page.getByRole("tab", { name: "Information" }).click();
+    const row = page.getByRole("row").filter({ hasText: "Code commitment" });
+    await expect(row).toContainText(/0x[0-9a-f]{64}/);
+    return /0x[0-9a-f]{64}/.exec((await row.textContent()) ?? "")?.[0];
+  };
+  const before = await codeCommitment();
+
+  await test.step("change the increment to 5 and compile", async () => {
+    await page.getByRole("tab", { name: "Components" }).click();
+    await page.getByRole("link", { name: "counter-account" }).click();
+    await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
+    await replaceInEditor(page, "add.1", "add.5");
+    await page.getByRole("button", { name: "Compile" }).click();
+    await expect(page.getByText(COMPILED).last()).toBeVisible({
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await page.goto(accountUrl);
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(
+      page.getByText("This account runs an older build of", { exact: false }),
+    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    // The registry has the build the account runs (verified at launch): the
+    // tab lists that copy alone, unlabelled, with its Invoke, and the newer
+    // workspace build only through the notice's link.
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toHaveCount(0, { timeout: TRANSACTION_TIMEOUT });
+    await expect(page.getByText("Not on the account")).toHaveCount(0);
+    await expect(
+      page.getByText("Running on the account", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ has: page.getByText("increment_count", { exact: true }) })
+        // The procedure's own row, not the tables' rows holding it.
+        .filter({ hasNotText: "get_count" })
+        .first()
+        .getByRole("button", { name: "Invoke" }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("alert").getByRole("link", { name: "counter-account" }),
+    ).toHaveAttribute("href", /\/scripts\/[0-9a-f-]{36}$/);
+  });
+
+  await test.step("upgrade the account", async () => {
+    await page.getByRole("tab", { name: "Information" }).click();
+    await page.getByRole("button", { name: "Upgrade", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    await expect(
+      dialog.getByText("The new code declares the account's storage slots."),
+    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await dialog.getByRole("button", { name: "Preview" }).click();
+    const upgrade = dialog.getByRole("button", { name: "Upgrade" });
+    await expect(upgrade).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+    await upgrade.click();
+    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expect(async () => {
+      expect(await codeCommitment()).not.toBe(before);
+    }).toPass({ timeout: TRANSACTION_TIMEOUT });
+  });
+
+  await test.step("the count is kept and the next increment adds 5", async () => {
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toHaveCount(0, {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expectCount(page, 1);
+    await invokeAndSubmit(page, "increment_count");
+    await expectCount(page, 6);
   });
 });

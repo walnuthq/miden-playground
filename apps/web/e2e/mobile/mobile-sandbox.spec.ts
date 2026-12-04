@@ -73,6 +73,54 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     }).toPass({ timeout: TRANSACTION_TIMEOUT });
   });
 
+  // A map slot's entries go under the slot, not into its Value column: both
+  // the key and the value stay on screen.
+  await test.step("the count map's entry fits", async () => {
+    const entry = page
+      .getByRole("columnheader", { name: "Key" })
+      .locator("xpath=ancestor::table[1]")
+      .getByRole("button");
+    await expect(entry).toHaveCount(2, { timeout: TRANSACTION_TIMEOUT });
+    for (const button of await entry.all()) {
+      await button.scrollIntoViewIfNeeded();
+      await expectWithinWidth(button);
+    }
+    await expectNoHorizontalOverflow(page);
+  });
+
+  // The example's account carries the Upgrade Manager
+  // (spec/account-upgrades.md): its code commitment wraps rather than push
+  // the Upgrade button off the screen, and the dialog fits.
+  await test.step("the Upgrade button and dialog fit", async () => {
+    await page.getByRole("tab", { name: "Information" }).click();
+    const upgrade = page.getByRole("button", { name: "Upgrade", exact: true });
+    await expect(upgrade).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expectWithinWidth(upgrade);
+    // The ID wraps rather than widen the table, which would scroll sideways.
+    const id = page
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell", { name: "ID", exact: true }) });
+    await expectWithinWidth(id.getByRole("button"));
+    await expectNoHorizontalOverflow(page);
+    await upgrade.click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    // Nothing was recompiled: the new code is the account's.
+    await expect(dialog.getByText("Already up to date.")).toBeVisible({
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expect(
+      dialog.getByRole("button", { name: "Preview" }),
+    ).toBeDisabled();
+    for (const name of ["Cancel", "Preview"]) {
+      const button = dialog.getByRole("button", { name });
+      await button.scrollIntoViewIfNeeded();
+      await expectWithinWidth(button);
+    }
+    await expectNoHorizontalOverflow(page);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+  });
+
   await test.step("every page fits, opened from the sidebar", async () => {
     for (const [title, url] of [
       ["Accounts", /\/accounts$/],

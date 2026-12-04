@@ -57,6 +57,8 @@ const reducer = (state: State, action: Action): State => {
     case "CLOSE_DEPLOY_ACCOUNT_DIALOG":
     case "OPEN_VERIFY_ACCOUNT_COMPONENT_DIALOG":
     case "CLOSE_VERIFY_ACCOUNT_COMPONENT_DIALOG":
+    case "OPEN_UPGRADE_ACCOUNT_DIALOG":
+    case "CLOSE_UPGRADE_ACCOUNT_DIALOG":
     case "OPEN_DEPLOY_MULTISIG_DIALOG":
     case "CLOSE_DEPLOY_MULTISIG_DIALOG": {
       return accountReducer(state, action);

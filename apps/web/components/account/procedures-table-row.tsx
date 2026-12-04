@@ -36,12 +36,17 @@ const ProceduresTableRow = ({
   script,
   procedureExport,
   showResultColumn,
+  missing,
 }: {
   account: Account;
   script: Script;
   procedureExport: ProcedureExport;
   // Whether the table has a Result column, which this row then fills.
   showResultColumn: boolean;
+  // Whether the account's code lacks this build of the procedure: it runs an
+  // older build of the script, so there's nothing to invoke, and the row says
+  // so in place of the button.
+  missing: boolean;
 }) => {
   const {
     openInvokeProcedureArgumentsDialog,
@@ -90,42 +95,50 @@ const ProceduresTableRow = ({
       {canInvokeProcedure({ account, script, procedureExport }) && (
         <TableCell className="flex items-center justify-between gap-2">
           <span>{result}</span>
-          <Button
-            disabled={loading || submittingTransaction}
-            onClick={async () => {
-              // A state-changing procedure opens the dialog, with or without
-              // arguments: it previews the transaction before submitting it.
-              if (
-                procedureParams(procedureExport).length > 0 ||
-                !procedureExport.readOnly
-              ) {
-                openInvokeProcedureArgumentsDialog({
-                  senderAccountId: account.id,
-                  script,
-                  procedureExport,
-                });
-                return;
-              }
-              setLoading(true);
-              try {
-                const word = await readWord({
-                  accountId: account.id,
-                  script,
-                  procedureExport,
-                });
-                setResult(
-                  procedureResult(procedureExport, Array.from(word.toU64s())),
-                );
-              } catch (error) {
-                console.error(error);
-                setResult("ERROR");
-              }
-              setLoading(false);
-            }}
-          >
-            {loading && <Spinner />}
-            {loading ? "Invoking…" : "Invoke"}
-          </Button>
+          {missing ? (
+            // Its root isn't in the account's code: the account runs the
+            // build from before the script's last compile.
+            <span className="text-xs whitespace-nowrap text-muted-foreground">
+              Not on the account
+            </span>
+          ) : (
+            <Button
+              disabled={loading || submittingTransaction}
+              onClick={async () => {
+                // A state-changing procedure opens the dialog, with or without
+                // arguments: it previews the transaction before submitting it.
+                if (
+                  procedureParams(procedureExport).length > 0 ||
+                  !procedureExport.readOnly
+                ) {
+                  openInvokeProcedureArgumentsDialog({
+                    senderAccountId: account.id,
+                    script,
+                    procedureExport,
+                  });
+                  return;
+                }
+                setLoading(true);
+                try {
+                  const word = await readWord({
+                    accountId: account.id,
+                    script,
+                    procedureExport,
+                  });
+                  setResult(
+                    procedureResult(procedureExport, Array.from(word.toU64s())),
+                  );
+                } catch (error) {
+                  console.error(error);
+                  setResult("ERROR");
+                }
+                setLoading(false);
+              }}
+            >
+              {loading && <Spinner />}
+              {loading ? "Invoking…" : "Invoke"}
+            </Button>
+          )}
         </TableCell>
       )}
     </TableRow>

@@ -48,6 +48,13 @@ export type AccountAction =
       type: "CLOSE_VERIFY_ACCOUNT_COMPONENT_DIALOG";
     }
   | {
+      type: "OPEN_UPGRADE_ACCOUNT_DIALOG";
+      payload: { accountId: string };
+    }
+  | {
+      type: "CLOSE_UPGRADE_ACCOUNT_DIALOG";
+    }
+  | {
       type: "OPEN_DEPLOY_MULTISIG_DIALOG";
     }
   | {
@@ -168,6 +175,20 @@ const reducer = (state: State, action: AccountAction): State => {
         ...state,
         verifyAccountComponentDialogOpen: false,
         verifyAccountComponentDialogAccountId: "",
+      };
+    }
+    case "OPEN_UPGRADE_ACCOUNT_DIALOG": {
+      return {
+        ...state,
+        upgradeAccountDialogOpen: true,
+        upgradeAccountDialogAccountId: action.payload.accountId,
+      };
+    }
+    case "CLOSE_UPGRADE_ACCOUNT_DIALOG": {
+      return {
+        ...state,
+        upgradeAccountDialogOpen: false,
+        upgradeAccountDialogAccountId: "",
       };
     }
     case "OPEN_DEPLOY_MULTISIG_DIALOG": {

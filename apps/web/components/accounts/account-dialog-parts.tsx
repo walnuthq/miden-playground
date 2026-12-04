@@ -1,0 +1,54 @@
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
+import type { Script } from "@/lib/types/script";
+import { componentTitle } from "@/lib/utils/account-components";
+
+// What the Deploy and Upgrade account dialogs share. Both are non-modal
+// (`modal={false}`, `disablePointerDismissal`) and hold wide content: a
+// column that shrinks to the dialog's width, scrolling when taller than the
+// screen (phone-layout.md).
+export const accountDialogContentClassName =
+  "max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-160";
+
+// A choice among account components, by title.
+export const AccountComponentSelect = ({
+  id,
+  scripts,
+  value,
+  onValueChange,
+  placeholder,
+  disabled,
+}: {
+  id: string;
+  scripts: Script[];
+  value: string;
+  onValueChange: (scriptId: string) => void;
+  placeholder: string;
+  disabled?: boolean;
+}) => (
+  <Select
+    items={scripts.map((script) => ({
+      value: script.id,
+      label: componentTitle(script),
+    }))}
+    onValueChange={(value) => onValueChange(value ?? "")}
+    value={value || null}
+    disabled={disabled}
+  >
+    <SelectTrigger id={id} className="w-full sm:w-45">
+      <SelectValue placeholder={placeholder} />
+    </SelectTrigger>
+    <SelectContent>
+      {scripts.map((script) => (
+        <SelectItem key={script.id} value={script.id}>
+          {componentTitle(script)}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
+);

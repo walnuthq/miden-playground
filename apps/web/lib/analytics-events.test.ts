@@ -69,6 +69,7 @@ describe("toDataPoint", () => {
       "deploy_account",
       "open_project_link",
       "share_project",
+      "upgrade_account",
     ]) {
       assert.notEqual(toDataPoint({ name }), null);
     }
