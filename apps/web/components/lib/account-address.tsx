@@ -19,6 +19,7 @@ const AccountAddress = ({
   withTooltip = true,
   withCopyButton = true,
   withName = true,
+  wrap = false,
 }: {
   id?: string;
   address?: string;
@@ -28,6 +29,10 @@ const AccountAddress = ({
   withTooltip?: boolean;
   withCopyButton?: boolean;
   withName?: boolean;
+  // Breaks the full address over lines instead of cutting it short: in a
+  // table cell a truncated label still widens its column to the whole
+  // address, and the table scrolls sideways on a phone.
+  wrap?: boolean;
 }) => {
   const { networkId } = useNetwork();
   const { accounts } = useAccounts();
@@ -53,7 +58,7 @@ const AccountAddress = ({
   // In a narrow container (the tutorial panel on a phone) the name is cut
   // short rather than pushing the copy button off screen.
   const label = (
-    <span className="truncate">
+    <span className={wrap ? "min-w-0 break-all" : "truncate"}>
       {displayedAddress}
       {withName && ` (${displayedAccount.name})`}
     </span>

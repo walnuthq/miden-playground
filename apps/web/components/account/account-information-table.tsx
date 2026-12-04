@@ -23,13 +23,11 @@ const CodeCommitment = ({ account }: { account: Account }) => {
       <span className="min-w-0 break-all">{account.code}</span>
       <CopyButton content="Copy Code Commitment" copy={account.code} />
       {upgradable && (
-        // At the row's right end on the desktop layout. Not on a phone: the
-        // table is wider than the screen there (the ID doesn't break), so the
-        // end of the row is off the screen.
+        // At the row's right end, also once it wraps under the commitment.
         <Button
           size="sm"
           variant="outline"
-          className="md:ml-auto"
+          className="ml-auto"
           onClick={() => openUpgradeAccountDialog(account.id)}
         >
           Upgrade
@@ -49,20 +47,25 @@ const AccountInformationTable = ({ account }: { account: Account }) => (
         </TableRow>
         <TableRow>
           <TableCell>ID</TableCell>
-          <TableCell className="flex items-center gap-2">
-            {account.id}
-            <CopyButton content="Copy Account ID" copy={account.id} />
+          {/* Wraps: the ID is wider than a phone, and the table would scroll
+              sideways, taking the rows' ends (the Upgrade button) off screen. */}
+          <TableCell className="whitespace-normal">
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 break-all">{account.id}</span>
+              <CopyButton content="Copy Account ID" copy={account.id} />
+            </div>
           </TableCell>
         </TableRow>
         <TableRow>
           <TableCell>Address</TableCell>
-          <TableCell>
+          <TableCell className="break-all whitespace-normal">
             <AccountAddress
               address={account.address}
               withLink={false}
               withName={false}
               withTooltip={false}
               formatted={false}
+              wrap
             />
           </TableCell>
         </TableRow>
