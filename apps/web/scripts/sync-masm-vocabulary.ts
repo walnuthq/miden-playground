@@ -1,7 +1,7 @@
 // Regenerates lib/masm/vocabulary.json (the editor's MASM keywords, types and
 // instructions) from the Miden assembler's sources, at the miden-vm tag of
-// `MIDEN_ASSEMBLY_VERSION`. Run it after bumping the SDK or api-compile's
-// assembler (docs/claude/upgrading-miden.md).
+// `MIDEN_ASSEMBLY_VERSION` (scripts/masm-versions.ts). Run it after bumping
+// the SDK or api-compile's assembler (docs/claude/upgrading-miden.md).
 //
 //   node scripts/sync-masm-vocabulary.ts                 # rewrites the file
 //   node scripts/sync-masm-vocabulary.ts --check         # exits with 1 on drift
@@ -15,11 +15,7 @@ import {
   MIDEN_VM_REPO,
   MIDEN_VM_SOURCES,
 } from "../lib/masm/vocabulary.ts";
-
-// The `miden-assembly` that assembles the scripts: api-compile's
-// `miden-assemble` tool pins it (`crates/miden-assemble/Cargo.toml` in the
-// verifier repo). Bump it with the SDK.
-const MIDEN_ASSEMBLY_VERSION = "0.36.6";
+import { MIDEN_ASSEMBLY_VERSION } from "./masm-versions.ts";
 
 const VOCABULARY = join(import.meta.dirname, "../lib/masm/vocabulary.json");
 
