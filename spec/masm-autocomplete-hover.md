@@ -1,6 +1,6 @@
 # MASM autocomplete and hover docs
 
-Status: PR 1 (extract the libraries) in review on `feat/masm-library-extract`,
+Status: PR 1 (extract the libraries) in review as #921,
 PRs 2 and 3 not started; decisions settled 2026-12-04 (see "Decisions"):
 implement PRs 1 to 3, one at a time. Written 2026-12-04 at `d476f59d` (SDK
 0.19.0, `miden-assembly` 0.36.6, `miden-protocol` and `miden-standards`
