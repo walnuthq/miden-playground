@@ -407,6 +407,29 @@ export const clientDeployAccount = async (options: AccountBuilderOptions) => {
   return account;
 };
 
+// The code an account would have with these components, and its storage's
+// slot names: an account built like a deploy of them (`accountBuilderFor`),
+// never stored. Its seed and slot values don't change the code, which is what
+// `buildAccountCodeUpgrade` takes (spec/account-upgrades.md).
+export const clientAccountUpgradeCode = async ({
+  client,
+  storageMode,
+  components,
+  scripts,
+}: Omit<AccountBuilderOptions, "networkNoteFee">) => {
+  const accountBuilder = await accountBuilderFor({
+    client,
+    storageMode,
+    components,
+    scripts,
+  });
+  const { account } = accountBuilder.build();
+  return {
+    code: account.code(),
+    slotNames: account.storage().getSlotNames(),
+  };
+};
+
 // A transaction script that calls one of an account component's procedures
 // with the given inputs, linked against the component.
 export const procedureCallScript = async ({

@@ -43,6 +43,8 @@ export type State = {
   deployAccountDialogOpen: boolean;
   verifyAccountComponentDialogOpen: boolean;
   verifyAccountComponentDialogAccountId: string;
+  upgradeAccountDialogOpen: boolean;
+  upgradeAccountDialogAccountId: string;
   deployMultisigDialogOpen: boolean;
   accounts: Account[];
   // TRANSACTIONS

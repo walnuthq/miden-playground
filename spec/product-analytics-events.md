@@ -56,7 +56,10 @@ failed for real users.
 
 Since: project links (`spec/project-links.md`) added `open_project_link`,
 `share_project`, and `script_count`/`account_count` as `double3…4`. The
-`blob11` `count` the plan reserved was never used.
+`blob11` `count` the plan reserved was never used. Account upgrades
+(`spec/account-upgrades.md`) added `upgrade_account`, with `network_id` and
+`outcome`: `ok` once the upgrade is submitted, `error` when its preview fails,
+`failed` when the submit does. No account id, script name or error text.
 
 ## Out of scope, still open
 

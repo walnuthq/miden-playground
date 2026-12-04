@@ -21,6 +21,10 @@ import {
 import { Spinner } from "@workspace/ui/components/spinner";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  AccountComponentSelect,
+  accountDialogContentClassName,
+} from "@/components/accounts/account-dialog-parts";
 import SelectScriptsCombobox from "@/components/accounts/select-scripts-combobox";
 import AccountAddress from "@/components/lib/account-address";
 import StorageSlotsEditor from "@/components/procedures/storage-slots-editor";
@@ -176,7 +180,7 @@ const DeployAccountDialog = () => {
     >
       <DialogContent
         data-modal="false"
-        className="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-160"
+        className={accountDialogContentClassName}
       >
         <DialogHeader>
           <DialogTitle>Deploy Account</DialogTitle>
@@ -281,57 +285,33 @@ const DeployAccountDialog = () => {
             </div>
             <div className="grid gap-3">
               <Label htmlFor="auth-component">Auth Component</Label>
-              <Select
-                items={authScripts.map((script) => ({
-                  value: script.id,
-                  label: componentTitle(script),
-                }))}
+              <AccountComponentSelect
+                id="auth-component"
+                scripts={authScripts}
+                value={authScriptId}
                 onValueChange={(value) => {
-                  setAuthScriptId(value ?? "");
+                  setAuthScriptId(value);
                   setAuthStorageSlots(
                     initialSlots(authScripts.find(({ id }) => id === value)),
                   );
                 }}
-                value={authScriptId || null}
-              >
-                <SelectTrigger id="auth-component" className="w-full sm:w-45">
-                  <SelectValue placeholder="Select auth component…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {authScripts.map((script) => (
-                    <SelectItem key={script.id} value={script.id}>
-                      {componentTitle(script)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder="Select auth component…"
+              />
             </div>
             <div className="grid gap-3">
               <Label htmlFor="component">Account Component</Label>
-              <Select
-                items={accountScripts.map((script) => ({
-                  value: script.id,
-                  label: componentTitle(script),
-                }))}
+              <AccountComponentSelect
+                id="component"
+                scripts={accountScripts}
+                value={scriptId}
                 onValueChange={(value) => {
-                  setScriptId(value ?? "");
+                  setScriptId(value);
                   setStorageSlots(
                     initialSlots(accountScripts.find(({ id }) => id === value)),
                   );
                 }}
-                value={scriptId || null}
-              >
-                <SelectTrigger id="component" className="w-full sm:w-45">
-                  <SelectValue placeholder="Select component…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {accountScripts.map((script) => (
-                    <SelectItem key={script.id} value={script.id}>
-                      {componentTitle(script)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder="Select component…"
+              />
             </div>
             {canBeUpgradable && (
               <div className="flex items-start gap-2 sm:col-span-2">

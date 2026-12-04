@@ -1,8 +1,8 @@
 # Upgrading the code of a deployed account
 
-Status: step 0 run 2026-12-04, every point held but Testnet (0.8, left for
-PR B). PR A (the Upgrade Manager, upgradable deploys) in review; PR B not
-started. Decisions taken 2026-12-04; the plan is in "Implementation" below,
+Status: step 0 run 2026-12-04, every point held, Testnet (0.8) through PR B's
+e2e. PR A (the Upgrade Manager, upgradable deploys, #919) and PR B (the
+out-of-date state and the upgrade action) in review. Decisions taken 2026-12-04; the plan is in "Implementation" below,
 written for the agent that builds it.
 
 History: explored 2026-11-23 on SDK 0.18.0, where an upgrade took two
@@ -244,7 +244,18 @@ Point by point:
    the last one, so both sides of a comparison carry it, and a comparison by
    names holds.
 7. A private account: the same rows, the same commitments.
-8. Testnet by hand: not run yet, left for when PR B runs locally.
+8. Testnet: run through the app once PR B ran locally, as
+   `example-counter-contract.spec.ts` (local web app and API against Testnet,
+   2026-12-04): the example's account, funded by the faucet and so paying
+   fees, incremented to 1, upgraded to the `add.5` build from the dialog, kept
+   its count and went to 6 on the next increment. The code commitment changed;
+   the commitments themselves weren't recorded. Same day, the MockChain
+   sandbox through the wasm build (`mockchain-sandbox.spec.ts`): the same
+   counts, nonce 3 after the upgrade.
+   Also on the mock chain: the basic wallet, No Auth, the Upgrade Manager and
+   the counter added in three different orders give the same code commitment, so
+   the order of `account.components` doesn't matter to the rebuild.
+
 9. `RpcClient.getStatus()` from the Node binding (the browser's is refused,
    `spec/sdk-features.md` N6): Mainnet's node is `0.18.3`, Testnet's `0.18.4`.
    `miden-client` 0.19.0, which SDK 0.19.0 wraps, builds its protos from
@@ -361,15 +372,10 @@ root digest 0x…`. Still true, no longer the way to do it.
 Step 0 (2026-12-04) settled 0.19.0, the playground's way of building an
 account, No Auth and a private account, on the mock chain.
 
-- **The wasm build.** Step 0 ran the Node binding. The app runs the wasm one;
-  PR B's e2e specs are the first upgrades through it.
-- **A real node.** Testnet runs protocol 0.19, and the Rust client's
-  integration tests upgrade accounts on a node
-  (`bin/integration-tests/src/tests/code_upgrade.rs` in `0xMiden/rust-sdk`), but
-  every run here was on the mock chain. Fees were not involved either. Step
-  0.8 is still to do.
+- **A private account on Testnet.** The private run was on the mock chain only.
 - **Mainnet.** Its node is 0.18.3, so protocol 0.19 by inference only (step
-  0.9). The feature stays off there until an upgrade has been seen on Testnet.
+  0.9). The feature stays off there: an upgrade has now been seen on Testnet
+  (step 0.8), and turning it on is left to a decision.
 - **A synced update**: another client learning of the new code of a public
   account through sync. The playground's own client is the one that submits,
   so this matters for an account imported by address elsewhere.

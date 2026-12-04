@@ -1,3 +1,4 @@
+import { Badge } from "@workspace/ui/components/badge";
 import {
   Table,
   TableBody,
@@ -9,6 +10,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import ProceduresTable from "@/components/account/procedures-table";
 import StorageSlotsTable from "@/components/account/storage-slots-table";
+import type { AccountCodeStatus } from "@/hooks/use-account-code-status";
 import type { Account } from "@/lib/types/account";
 import type { Script } from "@/lib/types/script";
 import {
@@ -55,18 +57,34 @@ const NestedTableRow = ({
 const AccountComponentTable = ({
   account,
   script,
+  codeStatus,
 }: {
   account: Account;
   script: Script;
+  codeStatus: AccountCodeStatus;
 }) => {
   const storageSlots = componentStorageSlots(script, account.storage);
+  const stale = codeStatus.staleComponents.includes(script.id);
   return (
     <div className="rounded-md border">
       <Table>
         <TableBody>
           <TableRow>
             <TableCell>Name</TableCell>
-            <TableCell>{componentTitle(script)}</TableCell>
+            <TableCell className="whitespace-normal">
+              <div className="flex flex-wrap items-center gap-2">
+                {componentTitle(script)}
+                {stale && <Badge variant="destructive">Out of date</Badge>}
+              </div>
+              {stale && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The account runs an older build of this script.{" "}
+                  {codeStatus.upgradable
+                    ? "Upgrade it from the Code commitment row of the Information tab."
+                    : "Deploy a new account to run this build."}
+                </p>
+              )}
+            </TableCell>
           </TableRow>
           <TableRow>
             <TableCell>Script</TableCell>
@@ -89,7 +107,11 @@ const AccountComponentTable = ({
           )}
           {script.procedureExports.length > 0 && (
             <NestedTableRow label="Procedures">
-              <ProceduresTable account={account} script={script} />
+              <ProceduresTable
+                account={account}
+                script={script}
+                missingRoots={codeStatus.missingRoots}
+              />
             </NestedTableRow>
           )}
         </TableBody>

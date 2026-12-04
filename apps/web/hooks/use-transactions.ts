@@ -318,10 +318,14 @@ const useTransactions = () => {
     accountId,
     transactionRequest,
     transactionResult,
+    components,
   }: {
     accountId: string;
     transactionRequest: WasmTransactionRequestType;
     transactionResult: WasmTransactionResultType;
+    // The account's components after the transaction, when it changes them
+    // (an upgrade): see `recordTransaction`.
+    components?: string[];
   }) => {
     if (!client) {
       throw new Error("MidenClient not ready");
@@ -346,6 +350,7 @@ const useTransactions = () => {
         accountId,
         transactionId,
         transactionResult,
+        components,
       });
     } catch (error) {
       dispatch({ type: "TRANSACTION_SUBMITTED" });
@@ -353,15 +358,19 @@ const useTransactions = () => {
     }
   };
   // Adds a submitted transaction to app state, with its account's new state,
-  // both read from the store.
+  // both read from the store. `components` replaces the account's list in the
+  // same dispatch as its new code (an upgrade): sync and later transactions
+  // copy the list forward, so it must never lag behind the code.
   const recordTransaction = async ({
     accountId,
     transactionId,
     transactionResult,
+    components,
   }: {
     accountId: string;
     transactionId: string;
     transactionResult: WasmTransactionResultType;
+    components?: string[];
   }) => {
     if (!client) {
       throw new Error("MidenClient not ready");
@@ -391,7 +400,7 @@ const useTransactions = () => {
     const account = wasmAccountToAccount({
       wasmAccount: nextAccount,
       name: previousAccount.name,
-      components: previousAccount.components,
+      components: components ?? previousAccount.components,
       updatedAt: lastSyncTime,
     });
     dispatch({

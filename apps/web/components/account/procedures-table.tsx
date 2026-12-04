@@ -14,9 +14,12 @@ import type { Script } from "@/lib/types/script";
 const ProceduresTable = ({
   account,
   script,
+  missingRoots,
 }: {
   account: Account;
   script: Script;
+  // The roots the account's code lacks: an older build runs there.
+  missingRoots: string[];
 }) => {
   const showResultColumn = script.procedureExports.some((procedureExport) =>
     canInvokeProcedure({ account, script, procedureExport }),
@@ -38,6 +41,7 @@ const ProceduresTable = ({
               script={script}
               procedureExport={procedureExport}
               showResultColumn={showResultColumn}
+              missing={missingRoots.includes(procedureExport.digest)}
             />
           ))}
         </TableBody>

@@ -74,4 +74,18 @@ describe("account reducer", () => {
     } as Action);
     assert.equal(next, s);
   });
+
+  test("the upgrade dialog opens on an account and closes clean", () => {
+    const opened = reducer(state([account("a")]), {
+      type: "OPEN_UPGRADE_ACCOUNT_DIALOG",
+      payload: { accountId: "a" },
+    } as Action);
+    assert.equal(opened.upgradeAccountDialogOpen, true);
+    assert.equal(opened.upgradeAccountDialogAccountId, "a");
+    const closed = reducer(opened, {
+      type: "CLOSE_UPGRADE_ACCOUNT_DIALOG",
+    } as Action);
+    assert.equal(closed.upgradeAccountDialogOpen, false);
+    assert.equal(closed.upgradeAccountDialogAccountId, "");
+  });
 });

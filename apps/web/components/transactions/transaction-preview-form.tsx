@@ -50,6 +50,8 @@ const TransactionPreviewForm = ({
   transactionResult,
   setLoading,
   onSubmitted,
+  onFailed,
+  components,
 }: {
   formId: string;
   executingAccountId: string;
@@ -57,6 +59,9 @@ const TransactionPreviewForm = ({
   transactionResult: WasmTransactionResultType;
   setLoading: Dispatch<SetStateAction<boolean>>;
   onSubmitted: (transactionRecord: WasmTransactionRecordType) => void;
+  onFailed?: () => void;
+  // The account's components after the transaction, when it changes them.
+  components?: string[];
 }) => {
   const { submitNewTransaction } = useTransactions();
   const { accounts } = useAccounts();
@@ -73,10 +78,12 @@ const TransactionPreviewForm = ({
             accountId: executingAccountId,
             transactionRequest,
             transactionResult,
+            components,
           });
           onSubmitted(transactionRecord);
         } catch (error) {
           console.error(error);
+          onFailed?.();
           toast.error("Transaction failed.", {
             description: error instanceof Error ? error.message : String(error),
           });

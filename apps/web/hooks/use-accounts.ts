@@ -1,7 +1,9 @@
 import {
   AuthScheme,
+  type AccountCode as WasmAccountCodeType,
   AccountId as WasmAccountId,
   Address as WasmAddress,
+  TransactionRequestBuilder as WasmTransactionRequestBuilder,
 } from "@miden-sdk/miden-sdk";
 import { useWallet } from "@miden-sdk/miden-wallet-adapter";
 import {
@@ -27,6 +29,11 @@ import {
   getRoutingParametersPart,
 } from "@/lib/utils/account";
 import {
+  storageLayoutMismatches,
+  upgradeComponents,
+} from "@/lib/utils/account-code-status";
+import {
+  clientAccountUpgradeCode,
   clientDeployAccount,
   clientNetworkNoteFee,
   type DeployedComponent,
@@ -46,6 +53,8 @@ const useAccounts = () => {
     deployAccountDialogOpen,
     verifyAccountComponentDialogOpen,
     verifyAccountComponentDialogAccountId,
+    upgradeAccountDialogOpen,
+    upgradeAccountDialogAccountId,
     deployMultisigDialogOpen,
     accounts,
     tutorialId,
@@ -347,6 +356,112 @@ const useAccounts = () => {
     track("ok");
     return account;
   };
+  // The new code of an upgrade that swaps `replacedId` for `scriptId`, built
+  // with the deploy's builder (`clientAccountUpgradeCode`), and how its
+  // storage layout differs from the account's. `components` is the list the
+  // account will have.
+  const prepareAccountUpgrade = async ({
+    account,
+    replacedId,
+    scriptId,
+  }: {
+    account: Account;
+    replacedId: string;
+    scriptId: string;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const components = upgradeComponents({
+      componentIds: account.components,
+      replacedId,
+      scriptId,
+      scripts,
+      storage: account.storage,
+    });
+    const componentScripts = scripts.filter(({ id }) =>
+      components.some(({ scriptId }) => scriptId === id),
+    );
+    const missingScriptId = components.find(
+      ({ scriptId }) => !componentScripts.some(({ id }) => id === scriptId),
+    )?.scriptId;
+    if (missingScriptId) {
+      throw new Error(
+        `The account's component ${missingScriptId} isn't in this workspace.`,
+      );
+    }
+    const { code, slotNames } = await clientAccountUpgradeCode({
+      client,
+      storageMode: account.isPublic ? "public" : "private",
+      components,
+      scripts: componentScripts,
+    });
+    // Each slot's kind as the new components declare it, else as the
+    // account has it.
+    const kinds = new Map(
+      components.flatMap(({ storageSlots }) =>
+        storageSlots.map(({ name, type }) => [name, type] as const),
+      ),
+    );
+    const newSlots = slotNames.map((name) => ({
+      name,
+      type:
+        kinds.get(name) ??
+        account.storage.find((item) => item.name === name)?.type ??
+        "value",
+    }));
+    return {
+      code,
+      commitment: code.commitment().toHex(),
+      mismatches: storageLayoutMismatches({
+        newSlots,
+        storage: account.storage,
+      }),
+      components: [
+        "basic-wallet",
+        ...components.map(({ scriptId }) => scriptId),
+      ],
+    };
+  };
+  // The upgrade transaction, executed without being submitted: the dialog's
+  // preview, submitted from it like any other.
+  const previewAccountUpgrade = async ({
+    accountId,
+    code,
+  }: {
+    accountId: string;
+    code: WasmAccountCodeType;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    // No own output notes and no expiration delta: the builder refuses them.
+    const transactionRequest =
+      new WasmTransactionRequestBuilder().buildAccountCodeUpgrade(code);
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // After an upgrade, as after a deploy: the registry answers by code, and
+  // the account has new code.
+  const verifyUpgradedAccount = ({
+    accountId,
+    components,
+  }: {
+    accountId: string;
+    components: string[];
+  }) => {
+    if (tutorialId || networkId === "mmck") {
+      return;
+    }
+    verifyAccountComponentsFromPackageIds({
+      networkId,
+      accountId,
+      packageIds: components.filter((id) => !defaultScriptIds.includes(id)),
+    });
+  };
   const updateAccount = (account: Account) =>
     dispatch({ type: "UPDATE_ACCOUNT", payload: { account } });
   const openCreateWalletDialog = () =>
@@ -391,6 +506,15 @@ const useAccounts = () => {
     dispatch({
       type: "CLOSE_VERIFY_ACCOUNT_COMPONENT_DIALOG",
     });
+  const openUpgradeAccountDialog = (accountId: string) =>
+    dispatch({
+      type: "OPEN_UPGRADE_ACCOUNT_DIALOG",
+      payload: { accountId },
+    });
+  const closeUpgradeAccountDialog = () =>
+    dispatch({
+      type: "CLOSE_UPGRADE_ACCOUNT_DIALOG",
+    });
   const openDeployMultisigDialog = () =>
     dispatch({
       type: "OPEN_DEPLOY_MULTISIG_DIALOG",
@@ -407,6 +531,8 @@ const useAccounts = () => {
     deployAccountDialogOpen,
     verifyAccountComponentDialogOpen,
     verifyAccountComponentDialogAccountId,
+    upgradeAccountDialogOpen,
+    upgradeAccountDialogAccountId,
     deployMultisigDialogOpen,
     accounts,
     wallets,
@@ -423,6 +549,9 @@ const useAccounts = () => {
     importAccountByAddress,
     importConnectedWallet,
     deployAccount,
+    prepareAccountUpgrade,
+    previewAccountUpgrade,
+    verifyUpgradedAccount,
     updateAccount,
     openCreateWalletDialog,
     closeCreateWalletDialog,
@@ -434,6 +563,8 @@ const useAccounts = () => {
     closeDeployAccountDialog,
     openVerifyAccountComponentDialog,
     closeVerifyAccountComponentDialog,
+    openUpgradeAccountDialog,
+    closeUpgradeAccountDialog,
     openDeployMultisigDialog,
     closeDeployMultisigDialog,
   };

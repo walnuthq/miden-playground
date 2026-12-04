@@ -1,4 +1,5 @@
 import { Badge } from "@workspace/ui/components/badge";
+import { Button } from "@workspace/ui/components/button";
 import {
   Table,
   TableBody,
@@ -7,8 +8,32 @@ import {
 } from "@workspace/ui/components/table";
 import AccountAddress from "@/components/lib/account-address";
 import CopyButton from "@/components/lib/copy-button";
+import useAccountCodeStatus from "@/hooks/use-account-code-status";
+import useAccounts from "@/hooks/use-accounts";
 import type { Account } from "@/lib/types/account";
 import { formatAmount } from "@/lib/utils/asset";
+
+// The account's code commitment, and the Upgrade button when its code can be
+// replaced. The hex wraps rather than pushing the button off a phone.
+const CodeCommitment = ({ account }: { account: Account }) => {
+  const { upgradable } = useAccountCodeStatus(account);
+  const { openUpgradeAccountDialog } = useAccounts();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="min-w-0 break-all">{account.code}</span>
+      <CopyButton content="Copy Code Commitment" copy={account.code} />
+      {upgradable && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => openUpgradeAccountDialog(account.id)}
+        >
+          Upgrade
+        </Button>
+      )}
+    </div>
+  );
+};
 
 const AccountInformationTable = ({ account }: { account: Account }) => (
   <div className="rounded-md border">
@@ -39,9 +64,8 @@ const AccountInformationTable = ({ account }: { account: Account }) => (
         </TableRow>
         <TableRow>
           <TableCell>Code commitment</TableCell>
-          <TableCell className="flex items-center gap-2">
-            {account.code}
-            <CopyButton content="Copy Code Commitment" copy={account.code} />
+          <TableCell className="whitespace-normal">
+            <CodeCommitment account={account} />
           </TableCell>
         </TableRow>
         {account.isFaucet && (

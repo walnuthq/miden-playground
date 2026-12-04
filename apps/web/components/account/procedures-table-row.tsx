@@ -36,12 +36,16 @@ const ProceduresTableRow = ({
   script,
   procedureExport,
   showResultColumn,
+  missing,
 }: {
   account: Account;
   script: Script;
   procedureExport: ProcedureExport;
   // Whether the table has a Result column, which this row then fills.
   showResultColumn: boolean;
+  // Whether the account's code lacks this build of the procedure: it runs an
+  // older build of the script, so there's nothing to invoke.
+  missing: boolean;
 }) => {
   const {
     openInvokeProcedureArgumentsDialog,
@@ -91,7 +95,12 @@ const ProceduresTableRow = ({
         <TableCell className="flex items-center justify-between gap-2">
           <span>{result}</span>
           <Button
-            disabled={loading || submittingTransaction}
+            disabled={loading || submittingTransaction || missing}
+            title={
+              missing
+                ? "The account runs an older build of this script."
+                : undefined
+            }
             onClick={async () => {
               // A state-changing procedure opens the dialog, with or without
               // arguments: it previews the transaction before submitting it.

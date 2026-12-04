@@ -73,6 +73,34 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     }).toPass({ timeout: TRANSACTION_TIMEOUT });
   });
 
+  // The example's account carries the Upgrade Manager
+  // (spec/account-upgrades.md): its code commitment wraps rather than push
+  // the Upgrade button off the screen, and the dialog fits.
+  await test.step("the Upgrade button and dialog fit", async () => {
+    await page.getByRole("tab", { name: "Information" }).click();
+    const upgrade = page.getByRole("button", { name: "Upgrade", exact: true });
+    await expect(upgrade).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expectWithinWidth(upgrade);
+    await expectNoHorizontalOverflow(page);
+    await upgrade.click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    // Nothing was recompiled: the new code is the account's.
+    await expect(dialog.getByText("Already up to date.")).toBeVisible({
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expect(
+      dialog.getByRole("button", { name: "Preview" }),
+    ).toBeDisabled();
+    for (const name of ["Cancel", "Preview"]) {
+      const button = dialog.getByRole("button", { name });
+      await button.scrollIntoViewIfNeeded();
+      await expectWithinWidth(button);
+    }
+    await expectNoHorizontalOverflow(page);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+  });
+
   await test.step("every page fits, opened from the sidebar", async () => {
     for (const [title, url] of [
       ["Accounts", /\/accounts$/],

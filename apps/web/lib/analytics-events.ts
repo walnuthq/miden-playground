@@ -20,6 +20,7 @@ const eventNames = [
   "deploy_account",
   "open_project_link",
   "share_project",
+  "upgrade_account",
 ] as const;
 
 export type AnalyticsEventName = (typeof eventNames)[number];

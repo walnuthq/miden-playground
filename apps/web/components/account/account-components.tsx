@@ -9,6 +9,7 @@ import {
 } from "@workspace/ui/components/empty";
 import { Puzzle } from "lucide-react";
 import AccountComponentTable from "@/components/account/account-component-table";
+import useAccountCodeStatus from "@/hooks/use-account-code-status";
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import useScripts from "@/hooks/use-scripts";
@@ -72,6 +73,7 @@ const AccountComponents = ({
   verifiedAccountComponents: Script[];
 }) => {
   const { scripts } = useScripts();
+  const codeStatus = useAccountCodeStatus(account);
   const accountScripts = account.components.flatMap((scriptId) =>
     scripts.filter(({ id }) => id === scriptId),
   );
@@ -106,6 +108,7 @@ const AccountComponents = ({
               key={script.id}
               account={account}
               script={script}
+              codeStatus={codeStatus}
             />
           ))}
           <AddCustomComponents
@@ -123,6 +126,7 @@ const AccountComponents = ({
               key={script.id}
               account={account}
               script={script}
+              codeStatus={codeStatus}
             />
           ))}
         </div>
