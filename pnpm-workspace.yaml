@@ -19,24 +19,6 @@ allowBuilds:
 # root.
 # "@miden-sdk/miden-sdk": "link:../web-sdk/crates/web-client"
 # "@miden-sdk/react": "link:../web-sdk/packages/react-sdk"
-# Released 2026-12-03, taken under a day old on purpose. Remove these entries
-# once they age out (2026-12-04 05:00 UTC).
-minimumReleaseAgeExclude:
-  - "@miden-sdk/miden-sdk@0.19.0"
-  - "@miden-sdk/react@0.19.0"
-  - "@miden-sdk/miden-wallet-adapter@0.19.0"
-  - "@miden-sdk/para@0.19.0"
-  - "@miden-sdk/para-react@0.19.0"
-  - "@miden-sdk/vite-plugin@0.19.0"
-  - "@miden-sdk/miden-wallet-adapter-base@0.19.0"
-  - "@miden-sdk/miden-wallet-adapter-miden@0.19.0"
-  - "@miden-sdk/miden-wallet-adapter-react@0.19.0"
-  - "@miden-sdk/miden-wallet-adapter-reactui@0.19.0"
-  - "@miden-sdk/node-darwin-arm64@0.19.0"
-  - "@miden-sdk/node-darwin-x64@0.19.0"
-  - "@miden-sdk/node-linux-x64-gnu@0.19.0"
-  - "@miden-sdk/node-linux-x64-musl@0.19.0"
-
 overrides:
   "@miden-sdk/miden-sdk": "0.19.0"
   "@miden-sdk/react": "0.19.0"
