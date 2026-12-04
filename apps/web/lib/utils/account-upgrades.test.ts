@@ -9,9 +9,9 @@ import {
 } from "./account-upgrades.ts";
 
 describe("account upgrades", () => {
-  test("off on Mainnet and Local, on elsewhere", () => {
+  test("off on Mainnet, on elsewhere", () => {
     assert.equal(supportsAccountUpgrades("mm"), false);
-    assert.equal(supportsAccountUpgrades("mlcl"), false);
+    assert.equal(supportsAccountUpgrades("mlcl"), true);
     assert.equal(supportsAccountUpgrades("mtst"), true);
     assert.equal(supportsAccountUpgrades("mdev"), true);
     assert.equal(supportsAccountUpgrades("mmck"), true);
