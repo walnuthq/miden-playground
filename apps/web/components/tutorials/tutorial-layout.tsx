@@ -6,8 +6,13 @@ import {
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile";
 import { cn } from "@workspace/ui/lib/utils";
 import { BookOpen, BookOpenCheck, ChevronUp } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
-import type { PanelImperativeHandle } from "react-resizable-panels";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type Layout,
+  type OnPanelResize,
+  type PanelImperativeHandle,
+  useDefaultLayout,
+} from "react-resizable-panels";
 import TutorialStep from "@/components/tutorials/tutorial-step";
 import useTutorials, { useLoadedTutorial } from "@/hooks/use-tutorials";
 import type { Tutorial } from "@/lib/types/tutorial";
@@ -86,34 +91,116 @@ const MobileTutorialPanel = ({ tutorial }: { tutorial: Tutorial }) => {
   );
 };
 
-const InnerTutorialLayout = ({ children }: { children: ReactNode }) => {
+// The panel's width when nothing is saved yet.
+const DEFAULT_TUTORIAL_SIZE = 33;
+
+// On desktop the tutorial is a panel on the right of the page. It keeps the
+// width the user drags it to, between 320 px and half the window, across
+// closing and opening it and reloads (only drags are saved). Closed, it
+// collapses: dragged shut, it closes the tutorial as the header's toggle does.
+const DesktopTutorialLayout = ({
+  tutorial,
+  children,
+}: {
+  tutorial?: Tutorial;
+  children: ReactNode;
+}) => {
   const tutorialRef = useRef<PanelImperativeHandle | null>(null);
-  const { tutorialOpen } = useTutorials();
+  const { tutorialOpen, openTutorial, closeTutorial } = useTutorials();
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: "tutorial-layout",
+    panelIds: ["app", "tutorial"],
+    storage: localStorage,
+    onlySaveAfterUserInteractions: true,
+  });
+  // The saved width, unless it was saved dragged shut.
+  const savedSize = (defaultLayout?.tutorial ?? 0) > 0 ? defaultLayout : null;
+  // A closed tutorial opens collapsed, whatever the saved layout says.
+  const [initialLayout] = useState<Layout>(() =>
+    tutorialOpen
+      ? (savedSize ?? {
+          app: 100 - DEFAULT_TUTORIAL_SIZE,
+          tutorial: DEFAULT_TUTORIAL_SIZE,
+        })
+      : { app: 100, tutorial: 0 },
+  );
+  // A panel that has never been open has no size for `expand()` to restore:
+  // its first opening takes the saved one.
+  const firstOpenSize = useRef<string | null>(
+    tutorialOpen ? null : `${savedSize?.tutorial ?? DEFAULT_TUTORIAL_SIZE}%`,
+  );
+  useEffect(() => {
+    const panel = tutorialRef.current;
+    if (!panel || tutorialOpen === !panel.isCollapsed()) {
+      return;
+    }
+    if (!tutorialOpen) {
+      panel.collapse();
+    } else if (firstOpenSize.current) {
+      panel.resize(firstOpenSize.current);
+      firstOpenSize.current = null;
+    } else {
+      panel.expand();
+    }
+  }, [tutorialOpen]);
+  // A drag that collapses or expands the panel closes or opens the tutorial.
+  // Only a resize that changes whether it's collapsed, and only when that
+  // disagrees with the state: the effect above makes them agree with resizes
+  // of its own, and the panel also reports resizes that change nothing, e.g.
+  // between `openTutorial()` and the effect's `expand()` (closing it there
+  // would undo the opening).
+  const onResize: OnPanelResize = (size, _id, previousSize) => {
+    const collapsed = size.asPercentage === 0;
+    if (
+      previousSize === undefined ||
+      collapsed === (previousSize.asPercentage === 0) ||
+      collapsed === !tutorialOpen
+    ) {
+      return;
+    }
+    firstOpenSize.current = null;
+    if (collapsed) {
+      closeTutorial();
+    } else {
+      openTutorial();
+    }
+  };
+  return (
+    <ResizablePanelGroup
+      orientation="horizontal"
+      defaultLayout={initialLayout}
+      onLayoutChanged={onLayoutChanged}
+    >
+      <ResizablePanel id="app">{children}</ResizablePanel>
+      <ResizableHandle withHandle className="bg-transparent" />
+      <ResizablePanel
+        id="tutorial"
+        panelRef={tutorialRef}
+        collapsible
+        collapsedSize={0}
+        minSize={320}
+        maxSize="50%"
+        onResize={onResize}
+        className="bg-background border z-10 shadow-2xl"
+      >
+        {tutorial && <TutorialStep tutorial={tutorial} />}
+      </ResizablePanel>
+    </ResizablePanelGroup>
+  );
+};
+
+const InnerTutorialLayout = ({ children }: { children: ReactNode }) => {
   const tutorial = useLoadedTutorial();
   const isMobile = useIsMobile();
-  useEffect(() => {
-    tutorialRef?.current?.resize(tutorialOpen ? "33%" : "0%");
-  }, [tutorialOpen]);
   return isMobile ? (
     <>
       {children}
       {tutorial && <MobileTutorialPanel tutorial={tutorial} />}
     </>
   ) : (
-    <ResizablePanelGroup orientation="horizontal">
-      <ResizablePanel id="app" defaultSize={tutorialOpen ? "67%" : "100%"}>
-        {children}
-      </ResizablePanel>
-      <ResizableHandle withHandle className="bg-transparent" />
-      <ResizablePanel
-        id="tutorial"
-        panelRef={tutorialRef}
-        defaultSize={tutorialOpen ? "33%" : "0%"}
-        className="bg-background border z-10 shadow-2xl"
-      >
-        {tutorial && <TutorialStep tutorial={tutorial} />}
-      </ResizablePanel>
-    </ResizablePanelGroup>
+    <DesktopTutorialLayout tutorial={tutorial}>
+      {children}
+    </DesktopTutorialLayout>
   );
 };
 

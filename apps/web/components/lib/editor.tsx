@@ -114,12 +114,16 @@ const Editor = ({
   file,
   readOnly = false,
   height = "100%",
+  compact = false,
   onMount,
 }: {
   script: Script;
   file?: string;
   readOnly?: boolean;
   height?: string;
+  // In a compact Explorer (`COMPACT_EXPLORER_WIDTH`): no minimap, whatever
+  // the setting, which applies again once the editor is wide.
+  compact?: boolean;
   onMount?: OnMount;
 }) => {
   const sourcePath = scriptSourcePath(script);
@@ -249,7 +253,7 @@ const Editor = ({
               })
       }
       options={{
-        minimap: { enabled: minimap },
+        minimap: { enabled: minimap && !compact },
         fontSize,
         wordWrap: "on",
         readOnly: readOnly || !isSource || isMobile,

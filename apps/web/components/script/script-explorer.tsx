@@ -19,12 +19,17 @@ import Editor from "@/components/lib/editor";
 import EditorTabs from "@/components/script/editor-tabs";
 import FileExplorer from "@/components/script/file-explorer";
 import FileIcon from "@/components/script/file-icon";
+import useElementWidth from "@/hooks/use-element-width";
 import type { Script } from "@/lib/types/script";
 import { buildFileTree } from "@/lib/utils/file-tree";
 import { scriptFilePaths, scriptSourcePath } from "@/lib/utils/script-files";
 
-// On a phone the file tree would leave the editor a column a few words wide:
-// a menu at the start of the tabs row opens the files instead.
+// Below this width the Explorer is compact: the file tree would leave the
+// editor too narrow (a tutorial's panel open beside a 1280 px window, a
+// phone), so a menu at the start of the tabs row opens the files instead, and
+// the editors have no minimap.
+export const COMPACT_EXPLORER_WIDTH = 720;
+
 const FilesMenu = ({
   paths,
   activePath,
@@ -79,9 +84,15 @@ const ScriptExplorer = ({
 }) => {
   const panelId = useId();
   const isMobile = useIsMobile();
+  const [widthRef, width] = useElementWidth<HTMLDivElement>();
+  // Follows the Explorer's own width, not why it is narrow: a phone, a
+  // tutorial's panel, a narrow window.
+  const compact =
+    isMobile || (width !== undefined && width < COMPACT_EXPLORER_WIDTH);
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: "script-explorer-layout",
-    panelIds: ["files", "editors"],
+    // Compact, the group has the editors only: its layout is saved apart.
+    panelIds: compact ? ["editors"] : ["files", "editors"],
     storage: localStorage,
     onlySaveAfterUserInteractions: true,
   });
@@ -103,19 +114,17 @@ const ScriptExplorer = ({
       panelId={panelId}
       onSelect={onOpen}
       onClose={onClose}
-      className={isMobile ? "min-w-0 flex-1" : undefined}
+      className="min-w-0 flex-1"
     />
   );
   const editors = (
     <div className="flex h-full min-w-0 flex-col">
-      {isMobile ? (
-        <div className="flex shrink-0">
+      <div className="flex shrink-0">
+        {compact && (
           <FilesMenu paths={paths} activePath={shownPath} onOpen={onOpen} />
-          {editorTabs}
-        </div>
-      ) : (
-        editorTabs
-      )}
+        )}
+        {editorTabs}
+      </div>
       <div id={panelId} role="tabpanel" className="min-h-0 flex-1">
         {/* Mounted while closed or hidden: its undo history, scroll
                 position and compile markers survive, and the console's links
@@ -126,42 +135,55 @@ const ScriptExplorer = ({
               script={script}
               file={sourcePath}
               readOnly={script.readOnly}
+              compact={compact}
               onMount={onMountSource}
             />
           </div>
         )}
         {shownPath && shownPath !== sourcePath && (
-          <Editor key={shownPath} script={script} file={shownPath} />
+          <Editor
+            key={shownPath}
+            script={script}
+            file={shownPath}
+            compact={compact}
+          />
         )}
         {!shownPath && (
           <p className="flex h-full items-center justify-center p-6 text-xs text-muted-foreground">
-            Select a file in the {isMobile ? "files menu" : "explorer"}.
+            Select a file in the {compact ? "files menu" : "explorer"}.
           </p>
         )}
       </div>
     </div>
   );
-  return isMobile ? (
-    <div className="h-full border">{editors}</div>
-  ) : (
-    <ResizablePanelGroup
-      orientation="horizontal"
-      className="h-full border"
-      defaultLayout={defaultLayout}
-      onLayoutChanged={onLayoutChanged}
-    >
-      <ResizablePanel id="files" defaultSize={215} minSize={120}>
-        <FileExplorer
-          tree={buildFileTree(paths)}
-          activePath={shownPath}
-          onOpen={onOpen}
-        />
-      </ResizablePanel>
-      <ResizableHandle className="bg-border" />
-      <ResizablePanel id="editors" minSize="40%">
-        {editors}
-      </ResizablePanel>
-    </ResizablePanelGroup>
+  // One tree for both layouts: the editors' panel keeps its place whether
+  // the files' panel is there or not, so crossing the threshold doesn't
+  // remount the source editor (its undo history, scroll and markers).
+  return (
+    <div ref={widthRef} className="h-full">
+      <ResizablePanelGroup
+        orientation="horizontal"
+        className="h-full border"
+        defaultLayout={defaultLayout}
+        onLayoutChanged={onLayoutChanged}
+      >
+        {!compact && (
+          <>
+            <ResizablePanel id="files" defaultSize={215} minSize={120}>
+              <FileExplorer
+                tree={buildFileTree(paths)}
+                activePath={shownPath}
+                onOpen={onOpen}
+              />
+            </ResizablePanel>
+            <ResizableHandle className="bg-border" />
+          </>
+        )}
+        <ResizablePanel id="editors" minSize="40%">
+          {editors}
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
   );
 };
 
