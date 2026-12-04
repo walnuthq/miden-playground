@@ -6,8 +6,10 @@ Done: item 1 (PR #731), item 2 (PR #732), item 3 (PR #735), item 4 (PR
 console" pass (see "Scoring"), item 7 (PRs #745 and #746), item 12 (PRs #747
 and #748: header, Explorer with file tabs), item 14 (PR #749: minimap and font
 size; word wrap and Vim dropped), item 11 (PRs #831 to #834: the console's
-Simulate tab), item 16 (PR #915: cycle counts). Next: the P2 items 8 to 10,
-each a separate product decision; then 13 and 15, and item 11's follow-ups.
+Simulate tab), item 16 (PR #915: cycle counts), item 8 (PRs #921 and #923:
+MASM completions and hover docs; instructions and attributes follow in
+`spec/masm-autocomplete-hover.md`'s PR 3). Next: the P2 items 9 and 10, each a
+separate product decision; then 13 and 15, and item 11's follow-ups.
 
 The scripts feature (`/scripts/:id`) was written in Rust until the switch to
 MASM (#884, 2026-11-26, `spec/remove-rust.md`). The parts of this roadmap that
@@ -49,7 +51,7 @@ deploy: our faucet flow was already better.
 | 5   | IDE-style resizable layout, console panel states          | 4      | S–M    | Done     |
 | 6   | Keyboard shortcuts (compile, console)                     | 3      | S      | Done     |
 | 7   | MASM syntax highlighting                                  | 3      | S      | Done     |
-| 8   | MASM autocomplete and hover docs                          | 4      | M      | P2       |
+| 8   | MASM autocomplete and hover docs                          | 4      | M      | Done     |
 | 9   | Tutorials next to the live editor                         | 4      | M      | P2       |
 | 10  | Fill in boilerplate automatically on compile              | 3      | M      | P2       |
 | 11  | Call a script's procedures from its page                  | 4      | M–L    | Done     |
@@ -154,7 +156,8 @@ MASM on 2026-12-04 in `spec/masm-autocomplete-hover.md`: miden-lsp
 in the browser, but the libraries' public procedures and their doc comments
 can be extracted at the pinned tags, the way `pnpm masm:sync` extracts the
 instruction vocabulary, for static completions and hover docs. That spec has
-the spike's results and the plan (four PRs).
+the spike's results and the plan (four PRs). Done: the libraries' API extracted in #921,
+completions and hover docs in #923.
 
 ### 9. Tutorials next to the live editor (P2, impact 4, effort M)
 
