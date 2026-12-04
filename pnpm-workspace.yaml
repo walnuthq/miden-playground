@@ -25,11 +25,14 @@ overrides:
   # Security fixes for transitive dependencies (Dependabot alerts). Remove each
   # once the packages that pull it in (Para, monaco-editor, the node polyfills)
   # ship the patched version.
-  "node-forge": "^1.4.2"
-  "dompurify": "^3.4.17"
+  "node-forge": "^1.4.4"
+  "dompurify": "^3.5.0"
   "follow-redirects": "^1.16.2"
   "qs": "^6.16.1"
   "bn.js@4": "^4.12.3"
+  # shadcn's CLI (execa) and Para/viem/wrangler (ws 8).
+  "cross-spawn@7": "^7.1.0"
+  "ws@8": "^8.23.0"
   # GHSA-g3hv-75wg-m249. Keep these two together: glob 11 silently matches nothing
   # on minimatch 11. Remove both once the SDK and shadcn's ts-morph move on.
   "minimatch": "^11.0.4"
