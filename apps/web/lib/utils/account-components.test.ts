@@ -9,6 +9,7 @@ import {
   componentTitle,
   deployableAccountComponents,
   isBuiltInScript,
+  listedAccountComponents,
 } from "./account-components.ts";
 import { defaultScript } from "./script.ts";
 
@@ -106,6 +107,135 @@ describe("account components", () => {
     assert.deepEqual(
       componentStorageSlots({ name: "other", metadata: null }, storage),
       [],
+    );
+  });
+});
+
+describe("listed account components", () => {
+  const procedure = (digest: string) =>
+    ({ digest }) as Script["procedureExports"][number];
+  const counterCode = [procedure("0x01"), procedure("0x02")];
+  const newCode = [procedure("0x01"), procedure("0x03")];
+  // The workspace's counter, recompiled since deploy: the account runs the
+  // older build (counterCode).
+  const workspace = script({
+    id: "w",
+    name: "upgradable-counter",
+    commitment: "0xw",
+    procedureExports: newCode,
+  });
+  // The registry's copies of the running code, verified under two names.
+  const example = script({
+    id: "r1",
+    name: "counter-account",
+    commitment: "0xr1",
+    procedureExports: [procedure("0x02"), procedure("0x01")],
+    createdAt: 1,
+  });
+  const stranger = script({
+    id: "r2",
+    name: "upgradable-counter",
+    commitment: "0xr2",
+    procedureExports: counterCode,
+    createdAt: 2,
+  });
+  const ids = ({
+    components,
+    labelledIds,
+  }: ReturnType<typeof listedAccountComponents>) => ({
+    components: components.map(({ id }) => id),
+    labelled: [...labelledIds],
+  });
+
+  test("one copy per code, the first verified, labelled", () => {
+    assert.deepEqual(
+      ids(
+        listedAccountComponents({
+          accountScripts: [workspace],
+          registryScripts: [stranger, example],
+          staleIds: [],
+          replaceStale: true,
+        }),
+      ),
+      { components: ["w", "r1"], labelled: ["r1"] },
+    );
+  });
+
+  test("a copy of a workspace script's code isn't listed, whatever its name", () => {
+    const deployed = script({
+      id: "c",
+      name: "counter-account",
+      commitment: "0xc",
+      procedureExports: counterCode,
+    });
+    assert.deepEqual(
+      ids(
+        listedAccountComponents({
+          accountScripts: [deployed],
+          registryScripts: [example, stranger],
+          staleIds: [],
+          replaceStale: true,
+        }),
+      ),
+      { components: ["c"], labelled: [] },
+    );
+  });
+
+  test("a stale script is replaced by the copy under its name, unlabelled", () => {
+    assert.deepEqual(
+      ids(
+        listedAccountComponents({
+          accountScripts: [workspace],
+          registryScripts: [example, stranger],
+          staleIds: ["w"],
+          replaceStale: true,
+        }),
+      ),
+      { components: ["r2"], labelled: [] },
+    );
+  });
+
+  test("a stale script with no copy under its name stays", () => {
+    assert.deepEqual(
+      ids(
+        listedAccountComponents({
+          accountScripts: [workspace],
+          registryScripts: [example],
+          staleIds: ["w"],
+          replaceStale: true,
+        }),
+      ),
+      { components: ["w", "r1"], labelled: ["r1"] },
+    );
+  });
+
+  test("in a tutorial a stale script is never replaced", () => {
+    assert.deepEqual(
+      ids(
+        listedAccountComponents({
+          accountScripts: [workspace],
+          registryScripts: [example, stranger],
+          staleIds: ["w"],
+          replaceStale: false,
+        }),
+      ),
+      { components: ["w", "r1"], labelled: ["r1"] },
+    );
+  });
+
+  test("components without procedures are compared by commitment", () => {
+    const empty = (id: string, commitment: string) =>
+      script({ id, name: id, commitment, procedureExports: [] });
+    assert.deepEqual(
+      ids(
+        listedAccountComponents({
+          accountScripts: [empty("a", "0xa")],
+          registryScripts: [empty("b", "0xa"), empty("c", "0xc")],
+          staleIds: [],
+          replaceStale: true,
+        }),
+      ),
+      { components: ["a", "c"], labelled: ["c"] },
     );
   });
 });
