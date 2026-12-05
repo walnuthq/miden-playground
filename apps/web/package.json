@@ -48,7 +48,7 @@
     "smol-toml": "1.9.1",
     "sonner": "2.0.8",
     "usehooks-ts": "3.1.1",
-    "viem": "2.58.8",
+    "viem": "2.58.10",
     "wagmi": "3.7.12"
   },
   "devDependencies": {
