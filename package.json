@@ -3,10 +3,10 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "build": "turbo build",
-    "dev": "turbo dev",
+    "build": "pnpm -r run build",
+    "dev": "pnpm -r --parallel run dev",
     "lint": "oxlint && oxfmt --check",
-    "typecheck": "turbo typecheck",
+    "typecheck": "pnpm -r run typecheck",
     "format": "oxlint --fix && oxfmt",
     "bread-wallet": "node .bread-wallet/update.mjs",
     "share-project": "node scripts/share-project.mjs"
@@ -15,7 +15,6 @@
     "@workspace/typescript-config": "workspace:*",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
-    "turbo": "2.11.13",
     "typescript": "7.0.2"
   },
   "engines": {
