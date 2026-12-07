@@ -20,7 +20,7 @@ Before working in one of these areas, read its file in `docs/claude/`. Their rul
 - `apps/web/vite.config.ts` and its build plugins, Vite/Para/SDK bumps, testing the built app: `vite-build.md`.
 - `apps/api/db/schema.ts` (every change ships with its migration), Drizzle migrations, `drizzle-kit` bumps: `database-migrations.md`.
 - `.env*` files, `DATABASE_URL`, `.dev.vars`: `environment-variables.md`.
-- Node scripts, `process.loadEnvFile`, `turbo.json`, `pnpm add`/`remove`, Node and `@types/node` bumps: `node-tooling.md`.
+- Node scripts, `process.loadEnvFile`, the root `build`/`dev`/`typecheck` scripts (`pnpm -r`), `pnpm add`/`remove`, Node and `@types/node` bumps: `node-tooling.md`.
 
 # Rules that bite outside their area
 

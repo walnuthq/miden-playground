@@ -273,9 +273,6 @@ STATUS_PAGE_BASE=/ \
 pnpm --filter status-page preview
 ```
 
-`status-page#build` is marked `"cache": false` in `turbo.json`: the probe has to
-re-run on every build, and a cached build would republish a stale snapshot.
-
 ## Deployment
 
 `.github/workflows/deploy-status-page.yml` builds this app and publishes it as
