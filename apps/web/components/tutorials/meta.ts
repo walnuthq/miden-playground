@@ -1,4 +1,3 @@
-import type { NetworkId } from "@/lib/types/network";
 import type { TutorialId, TutorialMeta } from "@/lib/types/tutorial";
 
 // What the home page's cards and the project switcher show of each tutorial,
@@ -187,18 +186,6 @@ export const tutorialMeta = (id: Exclude<TutorialId, "">): TutorialMeta => {
   }
   return meta;
 };
-
-// Whether the active tutorial runs on another chain than the tab's: it moved
-// in a release (tutorial 1, from testnet to the MockChain) while someone was
-// inside it. What it needs on its new chain was never built on the old one,
-// so it's restarted (components/lib/network-badge.tsx).
-export const tutorialMovedChain = (
-  tutorialId: TutorialId,
-  networkId: NetworkId,
-) =>
-  tutorialMetas.some(
-    (meta) => meta.id === tutorialId && meta.networkId !== networkId,
-  );
 
 // The tutorial "Next tutorial" leads to from tutorial `number`: the next one
 // that can be started, if any.

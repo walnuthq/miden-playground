@@ -160,13 +160,11 @@ Nothing is added for it (decision 6). What happens by itself:
   tutorial" until it's clicked. The click deletes the snapshot (`isRestorable`
   refuses another chain's) and starts the tutorial over at step 1, silently.
 - **The active tutorial**, for someone inside it on testnet when the release
-  lands. Tutorials 7 and 13 keep working there: same steps, on testnet. For
-  tutorials 1 and 2 the accounts are never built on testnet, so the one guard
-  to write (PR 3, a few lines, no toast): when the active tutorial's meta
-  names another chain than the current one, restart it (`restartTutorial`,
-  `hooks/use-tutorials.ts`), from the mount-time effect of
-  `components/lib/network-badge.tsx` that already resets a workspace
-  (`takeWorkspaceReset`).
+  lands. It keeps working there, on testnet, with the accounts its state and
+  store already have (tutorials 1 and 2 included: the setup only runs on
+  `mmck`, and their faucet and wallets came with the old state). A guard that
+  restarted it on its new chain was planned for PR 3 and dropped (user,
+  2026-12-08): no migration code.
 
 ### Start-up accounts (PR 3, reused by PR 4)
 
@@ -335,8 +333,10 @@ Branch `feat/mockchain-tutorial-1`.
 
 1. The setup mechanism (see Design): the workspace-guard pair, the two awaits,
    the hook, the alert.
-2. The guard for someone inside tutorial 1 on testnet (Design, "Saved progress
-   on the old chain"): a silent restart. It covers tutorial 2 in PR 4 as is.
+2. ~~The guard for someone inside tutorial 1 on testnet~~: dropped (user,
+   2026-12-08, on #937). No migration code at all, as decision 6: someone
+   inside the tutorial on testnet carries on there with the accounts their
+   state already has. PR 4 writes none for tutorial 2 either.
 3. Tutorial 1: meta `networkId: "mmck"`; `state.ts` keeps only `tutorialId`;
    delete `store.ts`; `index.ts` drops `store`. Step 1 calls the hook; its
    "Next step" waits for the faucet (it takes under a second: no spinner text

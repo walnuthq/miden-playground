@@ -155,11 +155,6 @@ const useTutorials = () => {
     // Fetched for the fresh state even when resuming: it's the fallback when
     // the saved store can't be imported.
     const starter = await tutorialStarter(tutorial);
-    // Asked before the switch, not between the network and the state: the
-    // two are stored one after the other, and a page loaded in between has a
-    // tutorial on another chain than its own, which is restarted
-    // (`tutorialMovedChain`).
-    const tutorialStartBlockNum = await startBlockNum(tutorial.networkId);
     navigate(tutorial.initialRoute);
     await sleep(400);
     switchNetwork(tutorial.networkId);
@@ -168,7 +163,7 @@ const useTutorials = () => {
       accounts: [...tutorial.state.accounts, ...(starter.accounts ?? [])],
       scripts: [...tutorial.state.scripts, ...starter.scripts],
       nextStore: tutorial.store,
-      tutorialStartBlockNum,
+      tutorialStartBlockNum: await startBlockNum(tutorial.networkId),
       tutorialRunId: randomLowercaseId(),
       completedTutorials: newCompletedTutorials,
       tutorialProgress: nextTutorialProgress,

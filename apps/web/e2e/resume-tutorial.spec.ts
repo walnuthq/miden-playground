@@ -202,34 +202,3 @@ test("start over when saved progress can't be restored", async ({ page }) => {
     await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible();
   });
 });
-
-// Tutorial 1 ran on Testnet before it moved to the MockChain. Someone inside
-// it then has a workspace on a chain where its faucet is never built: on the
-// next page load the tutorial starts over on its own chain, without a word.
-// Tutorial 2's workspace stands for the old one: a tutorial's on Testnet.
-test("a tutorial open on the chain it left starts over on its own", async ({
-  page,
-}) => {
-  logBrowserErrors(page);
-  await startTutorial(page, tutorial2);
-  await expectTestnetBadge(page);
-  await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  await page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem("state") ?? "{}");
-    localStorage.setItem(
-      "state",
-      JSON.stringify({ ...state, tutorialId: "create-and-fund-wallet" }),
-    );
-  });
-  await page.reload();
-  await expectMockChainBadge(page);
-  await expectStep(page, 1);
-  await expect(page).toHaveURL(/\/accounts$/);
-  await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible({
-    timeout: MOCK_TIMEOUT,
-  });
-  await expect(page.getByRole("row", { name: /Wallet/ })).toHaveCount(0);
-  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
-});
