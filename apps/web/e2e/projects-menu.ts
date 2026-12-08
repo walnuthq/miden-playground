@@ -10,6 +10,9 @@ export const switcher = (page: Page) =>
 
 export const networkBadge = (page: Page) =>
   page.locator('header [data-slot="badge"]');
+// The badge on Testnet: what to wait for after a switch to it, since the
+// previous network's badge has a block number too.
+export const TESTNET_BADGE = /Testnet\s*\|\s*#\d+/;
 
 // A switcher submenu (Projects, Tutorials), named after its trigger. Found by
 // name, not as the last menu opened: another submenu can take its place under

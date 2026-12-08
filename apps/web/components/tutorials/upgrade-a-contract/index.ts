@@ -7,7 +7,6 @@ import Step5 from "@/components/tutorials/upgrade-a-contract/step5";
 import Step6 from "@/components/tutorials/upgrade-a-contract/step6";
 import Step7 from "@/components/tutorials/upgrade-a-contract/step7";
 import type { Tutorial } from "@/lib/types/tutorial";
-import { midenFaucetAccount } from "@/lib/utils/account";
 import { defaultState } from "@/lib/utils/state";
 import { defaultTutorial } from "@/lib/utils/tutorial";
 
@@ -19,7 +18,6 @@ const tutorial: Tutorial = {
   ...tutorialMeta("upgrade-a-contract"),
   state: {
     ...defaultState(),
-    accounts: [midenFaucetAccount("mtst")],
     tutorialId: "upgrade-a-contract",
   },
   steps: [Step1, Step2, Step3, Step4, Step5, Step6, Step7],

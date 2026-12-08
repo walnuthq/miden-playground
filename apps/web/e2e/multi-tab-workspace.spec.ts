@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
-import { networkBadge, switcher } from "./projects-menu";
+import { networkBadge, switcher, TESTNET_BADGE } from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // One workspace per browser: the tabs share the persisted app state, the
@@ -22,8 +22,6 @@ const openAccounts = async (page: Page, network: RegExp) => {
     timeout: TRANSACTION_TIMEOUT,
   });
 };
-
-const TESTNET = /Testnet\s*\|\s*#\d+/;
 
 const newSandbox = async (page: Page, name: "Testnet" | "MockChain") => {
   await switcher(page).click();
@@ -67,13 +65,13 @@ test("a switch to another network stops the other tab", async ({
   context,
 }) => {
   logBrowserErrors(page);
-  await openAccounts(page, TESTNET);
+  await openAccounts(page, TESTNET_BADGE);
   const testnetAccounts = await persistedAccounts(page);
   const errors = storeErrors(page);
 
   const second = await context.newPage();
   logBrowserErrors(second);
-  await openAccounts(second, TESTNET);
+  await openAccounts(second, TESTNET_BADGE);
   await newSandbox(second, "MockChain");
   await expectMockChainBadge(second);
   await expect(second.getByText("No results.")).toBeVisible({
@@ -122,17 +120,17 @@ test("a switch on the same network stops the other tab", async ({
   context,
 }) => {
   logBrowserErrors(page);
-  await openAccounts(page, TESTNET);
+  await openAccounts(page, TESTNET_BADGE);
   const errors = storeErrors(page);
 
   const second = await context.newPage();
   logBrowserErrors(second);
-  await openAccounts(second, TESTNET);
+  await openAccounts(second, TESTNET_BADGE);
   // Both tabs run the same workspace until one switches.
   await expect(page.getByText(REPLACED)).toHaveCount(0);
   await newSandbox(second, "Testnet");
   await expect(page.getByText(REPLACED)).toBeVisible();
-  await expect(networkBadge(second)).toContainText(TESTNET, {
+  await expect(networkBadge(second)).toContainText(TESTNET_BADGE, {
     timeout: TRANSACTION_TIMEOUT,
   });
   await page.waitForTimeout(SYNC_PERIODS_MS);
@@ -152,7 +150,7 @@ test("a switch on the same network stops the other tab", async ({
 
   await test.step("reloaded, the first tab runs the new sandbox next to it", async () => {
     await page.getByRole("button", { name: "Reload" }).click();
-    await expect(networkBadge(page)).toContainText(TESTNET, {
+    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
       timeout: TRANSACTION_TIMEOUT,
     });
     await expect(page.getByRole("row", { name: /Faucet/ })).toBeVisible();

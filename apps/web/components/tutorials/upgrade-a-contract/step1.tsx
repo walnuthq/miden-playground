@@ -48,9 +48,9 @@ const Step1: TutorialStep = {
           storage and its assets stay as they are.
         </p>
         <p>
-          In this tutorial, you'll deploy an upgradable counter contract on
-          testnet, increment it, change its code and upgrade it, then check that
-          the count was kept and that the new code runs.
+          In this tutorial, you'll deploy an upgradable counter contract on a
+          MockChain, increment it, change its code and upgrade it, then check
+          that the count was kept and that the new code runs.
         </p>
         <p>
           Let's start with the contract, as in the "Deploy a counter contract"

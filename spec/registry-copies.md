@@ -1,6 +1,6 @@
 # Registry copies on the Components tab
 
-Status: D1 and D2(a) chosen by the user (2026-12-05), implemented on `fix/registry-copies`. D3 left out: with D1 the three specs no longer see the extra copy. D4: no cleanup.
+Status: D1 and D2(a) chosen by the user (2026-12-05), implemented on `fix/registry-copies`. D3 left out: with D1 the three specs no longer see the extra copy. D4: no cleanup. Since 2026-12-08 tutorial 13 runs on the MockChain (`spec/mockchain-tutorials.md`, PR 2), where the registry isn't asked: no registry copy shows in it any more, and its two specs no longer depend on what the registry holds.
 
 ## Problem
 

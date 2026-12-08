@@ -6,7 +6,7 @@ Playwright tests for the tutorials, the examples, the script editor (`script-*.s
 
 1. Install Playwright's browsers once: `pnpm exec playwright install chromium webkit` (WebKit for the iPhone project).
 2. Start the Playground (`pnpm dev` in `apps/web`, port 3000), unless you set `PLAYWRIGHT_BASE_URL`.
-3. For the specs that create scripts on the API, start `apps/api` too (`pnpm dev` in `apps/api`, port 3001), with its Docker services up. The examples, tutorials 6, 9 and 10, which start with the counter example's packages (`apps/api/examples`; 10 with the count-reader template too), tutorials 7, 8, 11 and 12 and the script editor specs assemble MASM sources on the API, so they also need the compile service.
+3. For the specs that create scripts on the API, start `apps/api` too (`pnpm dev` in `apps/api`, port 3001), with its Docker services up. The examples, tutorials 6, 9 and 10, which start with the counter example's packages (`apps/api/examples`; 10 with the count-reader template too), tutorials 7, 8, 11, 12 and 13 and the script editor specs assemble MASM sources on the API, so they also need the compile service.
 4. For the specs that use Bread Wallet, install it from the repo root with `pnpm bread-wallet`. It downloads the version pinned in `.bread-wallet/version` to `.bread-wallet/extension` (gitignored). Each run warns when it's missing or outdated. `pnpm bread-wallet latest` upgrades to the newest [wallet release](https://github.com/0xMiden/wallet/releases) and pins it: commit `.bread-wallet/version`.
 
 ## Environment variables
@@ -36,7 +36,7 @@ pnpm test:e2e --project=mobile-safari          # phone specs on WebKit (iPhone 1
 
 ## Mobile
 
-The specs in `mobile/` run in two phone projects: `mobile-safari` (iPhone 14, WebKit, 390 px wide) and `mobile-chrome` (Pixel 7, Chromium, 412 px). `mobile-small` (Galaxy S9+, Chromium, 320 px) runs `mobile-sandbox.spec.ts`, for the narrowest phones. The `chromium` project, at 1440×900, skips them. They check:
+The specs in `mobile/` run in two phone projects: `mobile-safari` (iPhone 14, WebKit, 390 px wide) and `mobile-chrome` (Pixel 7, Chromium, 412 px). `mobile-small` (Galaxy S9+, Chromium, 320 px) runs four of them (`mobile-sandbox`, `mobile-header`, `mobile-tutorial-script` and `mobile-upgrade-tutorial`), for the narrowest phones. The `chromium` project, at 1440×900, skips them. They check:
 
 - that pages don't overflow the screen's width (a phone would zoom the whole page out);
 - that controls a wider layout pushes off-screen stay on it: the header's buttons, the tables' row menus, the procedures' Invoke buttons;
@@ -53,7 +53,7 @@ The specs in `mobile/` run in two phone projects: `mobile-safari` (iPhone 14, We
 The MockChain runs in the browser: no node, prover or faucet, and a block per submitted transaction. Its specs run against production too.
 
 - `mockchain-sandbox.spec.ts` runs on a MockChain sandbox. It creates two wallets and a faucet, mints, consumes and sends, reloads, deploys a counter from the sandbox's `counter-account` package (which needs `apps/api`) and increments it, then covers the Simulate tab, saved projects, upgrades and the one-tab rule there.
-- Tutorial 7 (`tutorial-7-deploy-a-counter-contract.spec.ts`, and its phone test in `mobile/mobile-tutorial-code.spec.ts`) runs on the MockChain: only its compiles reach a service (`apps/api`).
+- Tutorials 7 (`tutorial-7-deploy-a-counter-contract.spec.ts`, and its phone test in `mobile/mobile-tutorial-code.spec.ts`) and 13 (`tutorial-13-upgrade-a-contract.spec.ts`, and `mobile/mobile-upgrade-tutorial.spec.ts`) run on the MockChain: only their compiles reach a service (`apps/api`). Tutorial 13's spec leaves for tutorials 1 and 2 and resumes: the chain comes back with the saved state.
 - `mock-chain.ts` has what they share: `MOCK_TIMEOUT` (30 s, what a transaction or a deploy gets there, against `TRANSACTION_TIMEOUT`'s 3 min on testnet), `MOCK_ACCOUNT_URL` (`mmck1…` addresses), `expectMockChainBadge`, which waits for the header badge to read `MockChain | #N`, and `newMockChainSandbox`. After a switch to the MockChain (a new sandbox, a tutorial that runs there), wait for the badge before touching the page: until then it's still the previous network's.
 
 ## Mainnet
