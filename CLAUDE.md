@@ -35,3 +35,17 @@ Before working in one of these areas, read its file in `docs/claude/`. Their rul
 - Who a P2ID or P2IDE note pays is `noteTargetId(note)` (`lib/utils/note-target.ts`, SDK-free), from the `standard` field the SDK decoded when the note entered the app state. Never read a note's target from its `storage`: tutorial steps, the note page and the sync all go through the helper. A note with another script has no target (`""`); tutorial 8's own note keeps its hand decoding.
 - A failed execution (a simulation, a preview, a consume) is read with `executionError(error)` (`lib/utils/execution-error.ts`, SDK-free): its `message` is the text to show, without miette's formatting, and `assertion.errorCode` is what to branch on, never the message's wording. The SDK gives the code only: no assertion text reaches the app (0.19.0).
 - Use built-ins (`Object.groupBy`, with `lib` at `ES2024` in the api and web tsconfigs; `new Set`, `Object.fromEntries`, `crypto.randomUUID`), not `lodash` or `uuid`.
+
+# Agent skills
+
+## Issue tracker
+
+Issues live in GitHub Issues on `walnuthq/miden-playground`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+## Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+## Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
