@@ -91,15 +91,9 @@ const useAccounts = () => {
     (!!midenWalletAddress && !breadWallet) ||
     (!!paraWallet?.accountId && !paraWalletAccount);
   const isAuthorized = (targetAccount: Account) => {
-    const isTutorial = [
-      "create-and-fund-wallet",
-      "transfer-assets-between-wallets",
-      // "private-transfers",
-      "timelock-p2id-note",
-    ].includes(tutorialId);
     return (
       networkId === "mmck" ||
-      isTutorial ||
+      tutorialId === "timelock-p2id-note" ||
       isConnectedWallet(targetAccount) ||
       targetAccount.components.includes("auth-no-auth") ||
       !!targetAccount.multisig

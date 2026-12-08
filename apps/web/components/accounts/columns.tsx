@@ -14,7 +14,6 @@ import AccountAddress from "@/components/lib/account-address";
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import useTransactions from "@/hooks/use-transactions";
-import useTutorials from "@/hooks/use-tutorials";
 import { midenFaucetAddress } from "@/lib/constants";
 import type { DataTableFeatures } from "@/lib/table";
 import type { Account } from "@/lib/types/account";
@@ -25,14 +24,12 @@ const AccountActionsCell = ({ account }: { account: Account }) => {
   const { client } = useMiden();
   const { isConnectedWallet, deleteAccount } = useAccounts();
   const { openCreateTransactionDialog } = useTransactions();
-  const { isTutorial } = useTutorials();
   const showMint =
-    (isTutorial || networkId === "mmck") &&
+    networkId === "mmck" &&
     account.isFaucet &&
     account.address !== midenFaucetAddress(networkId);
   const showConsumeSend =
-    (isTutorial || networkId === "mmck" || isConnectedWallet(account)) &&
-    !account.isFaucet;
+    (networkId === "mmck" || isConnectedWallet(account)) && !account.isFaucet;
   const showDeleteAccount =
     !isConnectedWallet(account) &&
     account.address !== midenFaucetAddress(networkId);

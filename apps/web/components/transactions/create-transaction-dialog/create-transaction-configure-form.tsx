@@ -33,7 +33,6 @@ import useParaTransaction from "@/hooks/use-para-transaction";
 import useScripts from "@/hooks/use-scripts";
 import useTransactions from "@/hooks/use-transactions";
 import useTutorials from "@/hooks/use-tutorials";
-import { midenFaucetAccountId } from "@/lib/constants";
 import { defaultScriptIds } from "@/lib/types/default-scripts";
 import type {
   CreateTransactionDialogStep,
@@ -141,7 +140,7 @@ const CreateTransactionConfigureForm = ({
         setLoading(true);
         try {
           if (transactionType === "mint" && executingAccount && targetAccount) {
-            if (isTutorial || networkId === "mmck") {
+            if (networkId === "mmck") {
               const { transactionRequest, transactionResult } =
                 await newMintTransactionRequest({
                   targetAccountId: targetAccount.id,
@@ -163,7 +162,6 @@ const CreateTransactionConfigureForm = ({
             // Accounts the Playground holds itself (e.g. No Auth contracts)
             // consume notes locally, connected wallets sign the transaction.
             if (
-              isTutorial ||
               networkId === "mmck" ||
               (!isConnectedWallet(executingAccount) &&
                 !executingAccount.multisig)
@@ -198,7 +196,6 @@ const CreateTransactionConfigureForm = ({
             // Accounts the Playground holds itself (e.g. No Auth contracts) send
             // locally, like they consume; connected wallets and multisigs sign.
             if (
-              isTutorial ||
               networkId === "mmck" ||
               (!isConnectedWallet(executingAccount) &&
                 !executingAccount.multisig)
@@ -378,9 +375,6 @@ const CreateTransactionConfigureForm = ({
                 value={faucetAccountId}
                 onValueChange={setFaucetAccountId}
                 assets={executingAccount?.fungibleAssets ?? []}
-                without={
-                  isTutorial ? midenFaucetAccountId(networkId) : undefined
-                }
               />
             </div>
             <div className="grid gap-3">

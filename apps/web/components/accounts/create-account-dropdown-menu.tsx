@@ -18,7 +18,6 @@ import {
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import useScripts from "@/hooks/use-scripts";
-import useTutorials from "@/hooks/use-tutorials";
 import { deployableAccountComponents } from "@/lib/utils/account-components";
 
 const CreateAccountDropdownMenu = () => {
@@ -31,8 +30,7 @@ const CreateAccountDropdownMenu = () => {
     openDeployMultisigDialog,
   } = useAccounts();
   const { scripts } = useScripts();
-  const { isTutorial } = useTutorials();
-  const showCreateWalletsFaucets = isTutorial || networkId === "mmck";
+  const showCreateWalletsFaucets = networkId === "mmck";
   const showImportDeployAccounts = true;
   return (
     <DropdownMenu>

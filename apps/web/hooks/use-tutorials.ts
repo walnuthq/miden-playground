@@ -290,8 +290,6 @@ const useTutorials = () => {
     completedTutorials,
     tutorialMeta: tutorialId ? tutorialMeta(tutorialId) : undefined,
     isTutorial: isTutorial(tutorialId),
-    // tutorialId === "create-and-fund-wallet" ||
-    // tutorialId === "transfer-assets-between-wallets",
     tutorialProgress,
     tutorialStatus,
     startTutorial,

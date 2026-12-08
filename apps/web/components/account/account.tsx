@@ -17,7 +17,6 @@ import CreateTransactionDialog from "@/components/transactions/create-transactio
 import useAccounts from "@/hooks/use-accounts";
 import useMultisig from "@/hooks/use-multisig";
 import useNetwork from "@/hooks/use-network";
-import useTutorials from "@/hooks/use-tutorials";
 import { midenFaucetAddress } from "@/lib/constants";
 import type { Script } from "@/lib/types/script";
 
@@ -33,7 +32,6 @@ const Account = ({
   const [searchParams] = useSearchParams();
   const { networkId } = useNetwork();
   const { accounts, isConnectedWallet } = useAccounts();
-  const { isTutorial } = useTutorials();
   const { isMultisigSigner } = useMultisig();
   const account = accounts.find((account) => account.identifier === identifier);
   if (!account) {
@@ -42,8 +40,7 @@ const Account = ({
   const showCreateTransactionButton =
     account.address === midenFaucetAddress(networkId)
       ? false
-      : isTutorial ||
-        networkId === "mmck" ||
+      : networkId === "mmck" ||
         isConnectedWallet(account) ||
         account.components.includes("auth-no-auth") ||
         account.components.includes("auth-network-account") ||
