@@ -30,7 +30,11 @@ import AccountAddress from "@/components/lib/account-address";
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import { supportsAccountUpgrades } from "@/lib/utils/account-upgrades";
-import { type SignatureScheme, signatureSchemes } from "@/lib/utils/single-sig";
+import {
+  DEFAULT_SIGNATURE_SCHEME,
+  type SignatureScheme,
+  signatureSchemes,
+} from "@/lib/utils/single-sig";
 
 // import useTutorials from "@/hooks/use-tutorials";
 
@@ -43,13 +47,15 @@ const CreateWalletDialog = () => {
   } = useAccounts();
   // const { tutorialId } = useTutorials();
   const [isPublic, setIsPublic] = useState(true);
-  const [scheme, setScheme] = useState<SignatureScheme>("falcon");
+  const [scheme, setScheme] = useState<SignatureScheme>(
+    DEFAULT_SIGNATURE_SCHEME,
+  );
   const [upgradable, setUpgradable] = useState(false);
   const { networkId } = useNetwork();
   const [loading, setLoading] = useState(false);
   const onClose = () => {
     setIsPublic(true);
-    setScheme("falcon");
+    setScheme(DEFAULT_SIGNATURE_SCHEME);
     setUpgradable(false);
     closeCreateWalletDialog();
   };
@@ -130,7 +136,9 @@ const CreateWalletDialog = () => {
               <Label htmlFor="signature-scheme">Signature scheme</Label>
               <Select
                 items={signatureSchemes}
-                onValueChange={(value) => setScheme(value as SignatureScheme)}
+                onValueChange={(value) =>
+                  setScheme(value ?? DEFAULT_SIGNATURE_SCHEME)
+                }
                 value={scheme}
                 disabled={loading}
               >

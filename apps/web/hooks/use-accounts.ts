@@ -33,7 +33,10 @@ import {
   upgradeComponents,
 } from "@/lib/utils/account-code-status";
 import { usesWalletFactory } from "@/lib/utils/new-wallet";
-import type { SignatureScheme } from "@/lib/utils/single-sig";
+import {
+  DEFAULT_SIGNATURE_SCHEME,
+  type SignatureScheme,
+} from "@/lib/utils/single-sig";
 import {
   clientAccountUpgradeCode,
   clientCreateWallet,
@@ -105,7 +108,7 @@ const useAccounts = () => {
   const newWallet = async ({
     name,
     storageMode,
-    scheme = "falcon",
+    scheme = DEFAULT_SIGNATURE_SCHEME,
     upgradable = false,
     fund = true,
   }: {
@@ -115,12 +118,17 @@ const useAccounts = () => {
     upgradable?: boolean;
     fund?: boolean;
   }) => {
-    if (!client) {
-      throw new Error("MidenClient not ready");
-    }
+    // The SDK's factory for the plain Falcon wallet, the app's builder for
+    // any other (`usesWalletFactory`).
+    const createBuiltWallet = () => {
+      if (!client) {
+        throw new Error("MidenClient not ready");
+      }
+      return clientCreateWallet({ client, storageMode, scheme, upgradable });
+    };
     const wallet = usesWalletFactory({ scheme, upgradable })
       ? await createWallet({ storageMode, authScheme: AuthScheme.Falcon })
-      : await clientCreateWallet({ client, storageMode, scheme, upgradable });
+      : await createBuiltWallet();
     const account = wasmAccountToAccount({
       wasmAccount: fund ? await fundAccount(wallet) : wallet,
       name,

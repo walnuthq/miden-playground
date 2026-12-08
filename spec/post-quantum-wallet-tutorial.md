@@ -6,7 +6,7 @@ What PR A found:
 
 - The checkout was on `main` with the tutorial 1 and 2 moves merged (#937, #938): nothing to wait for.
 - The Components tab showed no slot description (only the deploy dialog's storage editor did), so naming the ids in the schema wasn't enough: `componentStorageSlots` now carries a schema slot's `description` and `StorageSlotsTable` prints it under the name. The Upgrade Manager's slot gains its description there too.
-- In the browser client the ECDSA wallet's code commitment is the spike's (`0x1fcde6e60044…`), its first transaction (nonce 1) and a consume and a send are signed by the ECDSA key, and the key survives a reload (`e2e/mockchain-sandbox.spec.ts`). A saved project and a resumed tutorial are still PR C's to check.
+- In the browser client the upgradable ECDSA wallet's first transaction (nonce 1), a consume and a send are signed by the ECDSA key, and the key survives a reload (`e2e/mockchain-sandbox.spec.ts`). Its code commitment read `0x1fcde6e60044…` in a run of the phone spec, the spike's value; no spec asserts it. A saved project and a resumed tutorial are still PR C's to check.
 - The scheme select shows on every network where the dialog opens; the Upgradable box where `supportsAccountUpgrades`. "Create new wallet" itself is only offered on `mmck`.
 
 ## Context

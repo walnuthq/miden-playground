@@ -11,6 +11,8 @@ export const signatureSchemes = { falcon: "Falcon", ecdsa: "ECDSA" } as const;
 
 export type SignatureScheme = keyof typeof signatureSchemes;
 
+export const DEFAULT_SIGNATURE_SCHEME: SignatureScheme = "falcon";
+
 // The protocol's scheme ids (`miden::standards::auth::signature`): the value
 // of Single Sig's `scheme` slot, and the first byte of a serialized
 // `AuthSecretKey`.
@@ -20,7 +22,7 @@ export const signatureSchemeIds = {
 } as const satisfies Record<SignatureScheme, number>;
 
 // What the Components tab shows under the `scheme` slot's name.
-export const SCHEME_SLOT_DESCRIPTION = `${signatureSchemeIds.ecdsa} = ${signatureSchemes.ecdsa}, ${signatureSchemeIds.falcon} = ${signatureSchemes.falcon}`;
+export const SINGLE_SIG_SCHEME_DESCRIPTION = `${signatureSchemeIds.ecdsa} = ${signatureSchemes.ecdsa}, ${signatureSchemeIds.falcon} = ${signatureSchemes.falcon}`;
 
 export const SINGLE_SIG_PUBLIC_KEY_SLOT =
   "miden::standards::auth::singlesig::pub_key";
