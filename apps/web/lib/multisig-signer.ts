@@ -23,11 +23,16 @@ export const SIGNER_SCHEME = "falcon";
 export const newSigner = () =>
   new FalconSigner(AuthSecretKey.rpoFalconWithRNG());
 
+// A Falcon key serializes to SIGNER_KEY_BYTES, an ECDSA one to 33:
+// `deserialize` reads either, and ignores what follows an ECDSA key.
+const isFalconKey = (secretKey: AuthSecretKey) =>
+  secretKey.serialize().length === SIGNER_KEY_BYTES;
+
 // The signer for a key read from the keystore. A guardian wallet deployed
-// before the signer moved to Falcon holds an ECDSA key (33 bytes), which no
-// longer signs here.
+// before the signer moved to Falcon holds an ECDSA key, which no longer signs
+// here.
 export const signerFromKey = (secretKey: AuthSecretKey) => {
-  if (secretKey.serialize().length !== SIGNER_KEY_BYTES) {
+  if (!isFalconKey(secretKey)) {
     throw new Error(
       "This guardian wallet uses an older signer key. Deploy a new one.",
     );
@@ -66,6 +71,9 @@ export const signerFromHex = (text: string) => {
   try {
     secretKey = AuthSecretKey.deserialize(bytes);
   } catch {
+    throw new Error("This isn't a signer key.");
+  }
+  if (!isFalconKey(secretKey)) {
     throw new Error("This isn't a signer key.");
   }
   return new FalconSigner(secretKey);

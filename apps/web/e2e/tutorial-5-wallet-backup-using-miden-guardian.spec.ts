@@ -101,9 +101,9 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
       .getByRole("button");
     await expect(copyKey).toBeEnabled();
     await copyKey.click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      signerKey,
-    );
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(signerKey);
     await page.getByRole("button", { name: "Create new account" }).click();
     await page
       .getByRole("menuitem", { name: "Restore guardian wallet" })

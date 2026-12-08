@@ -39,7 +39,10 @@ very thing Bread now blocks.
    one-line input, so its length doesn't matter, and tutorial 5's step 6 no
    longer prints it. No ECDSA code is left: a guardian wallet deployed on an
    ECDSA key is treated as disposable. Its key is refused with a message when
-   the wallet is loaded or restored; no migration, no alert.
+   the wallet is loaded or restored; no migration, no alert. Measured locally
+   on Testnet, one run each: deploy 3.0–3.5 s on ECDSA and 3.5–4.1 s on
+   Falcon, sign and execute a proposal 7.1 s and 12.1 s, restore unchanged
+   (about 2 s). No timeout changed.
 2. **The key lives in the client keystore only**, put there by the multisig
    client's `bindAccountKey`. Never in `State`: the state is persisted in clear
    and feeds project links. The key reaches no event, log or toast. It still
