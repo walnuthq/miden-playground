@@ -58,8 +58,8 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
     // The narrowest phones (320 px): every page of a sandbox, a tutorial's
-    // read-only script page, and the header of a wallet tutorial (its
-    // widest), must fit there too.
+    // read-only script page, the header of a wallet tutorial (its widest)
+    // and the upgrade tutorial must fit there too.
     {
       name: "mobile-small",
       testMatch:

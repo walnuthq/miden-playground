@@ -6,7 +6,7 @@ import {
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { networkBadge } from "./projects-menu";
+import { networkBadge, TESTNET_BADGE } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -38,11 +38,15 @@ const expectCount = async (page: Page, count: number) => {
   }).toPass({ timeout: MOCK_TIMEOUT });
 };
 
-// Leaves the tutorial for another one, then resumes it from its card: the
-// chain comes back with the saved state, where the account is found again by
-// its components.
+// Leaves the tutorial for another one, on Testnet, then resumes it from its
+// card: the chain comes back with the saved state, where the account is found
+// again by its components. Each switch is over once the badge names its
+// network.
 const leaveAndResume = async (page: Page, other: string, step: number) => {
   await startTutorial(page, other);
+  await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
+    timeout: TRANSACTION_TIMEOUT,
+  });
   await page.goto("/");
   const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
   await expect(showAll).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
@@ -225,7 +229,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
       .getByRole("button", { name: "Back to tutorials list" })
       .click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(networkBadge(page)).toContainText(/Testnet\s*\|\s*#\d+/, {
+    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
       timeout: TRANSACTION_TIMEOUT,
     });
     await expect(panel.root).toBeHidden();
