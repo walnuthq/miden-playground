@@ -2,7 +2,6 @@ import { AccountId as WasmAccountId } from "@miden-sdk/miden-sdk";
 import { useMiden, useSyncState } from "@miden-sdk/react";
 import {
   AccountInspector,
-  EcdsaSigner,
   type Multisig,
   type Proposal,
 } from "@openzeppelin/miden-multisig-client";
@@ -22,6 +21,7 @@ import {
   readSignerKey,
   SIGNER_SCHEME,
   signerFromHex,
+  signerFromKey,
   signerKeyHex,
 } from "@/lib/multisig-signer";
 import type { Account } from "@/lib/types/account";
@@ -140,7 +140,7 @@ const useMultisig = () => {
         scopeKey,
         createScopedClient,
       );
-      return { multisigClient, signer: new EcdsaSigner(secretKey) };
+      return { multisigClient, signer: signerFromKey(secretKey) };
     });
     const loadedMultisig = await multisigClient.load(accountId, signer);
     cacheMultisig(scopeKey, accountId, loadedMultisig);

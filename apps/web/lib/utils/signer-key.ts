@@ -1,9 +1,17 @@
 // A guardian wallet's signer key, as the Playground shows it and takes it back:
-// the hex of `AuthSecretKey.serialize()` for an ECDSA k256 key, a scheme byte
-// then the 32-byte secret. Kept apart from lib/multisig-signer.ts, which needs
+// the hex of `AuthSecretKey.serialize()` for a Falcon key, a scheme byte then
+// the 1281-byte secret. Kept apart from lib/multisig-signer.ts, which needs
 // the SDK, so the unit tests can run it on plain node.
 
-export const SIGNER_KEY_BYTES = 33;
+export const SIGNER_KEY_BYTES = 1282;
+
+// The scheme byte of a Falcon key. An ECDSA key's is 1, and its 33 bytes
+// still deserialize when more bytes follow them.
+const FALCON_SCHEME_BYTE = 2;
+
+// Whether these are the bytes of a signer key: a serialized Falcon key.
+export const isSignerKey = (bytes: Uint8Array) =>
+  bytes.length === SIGNER_KEY_BYTES && bytes[0] === FALCON_SCHEME_BYTE;
 
 export const signerKeyToHex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -25,7 +33,11 @@ export const signerKeyBytes = (text: string) => {
       `A signer key is ${SIGNER_KEY_BYTES * 2} hexadecimal characters long, not ${hex.length}.`,
     );
   }
-  return Uint8Array.from(hex.match(/.{2}/g) ?? [], (byte) =>
+  const bytes = Uint8Array.from(hex.match(/.{2}/g) ?? [], (byte) =>
     Number.parseInt(byte, 16),
   );
+  if (!isSignerKey(bytes)) {
+    throw new Error("This isn't a signer key.");
+  }
+  return bytes;
 };

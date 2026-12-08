@@ -38,6 +38,16 @@ Before working in one of these areas, read its file in `docs/claude/`. Their rul
 
 # Agent skills
 
+## Mandatory skills
+
+Every code change goes through the Matt Pocock skills (user, 2026-12-08):
+
+1. `mattpocock-skills:tdd` writes the code, test first.
+2. `mattpocock-skills:code-review` against `main` runs before the PR opens; every finding is fixed or answered in the PR body.
+3. `mattpocock-skills:pr` writes the PR body.
+
+The plugin's other skills run whenever their trigger matches the task (`writing-for-agents` for `CLAUDE.md` and `docs/claude/`, `diagnosing-bugs` for a bug, `domain-modeling` for `GLOSSARY.md` and ADRs).
+
 ## Issue tracker
 
 Issues live in GitHub Issues on `walnuthq/miden-playground`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
