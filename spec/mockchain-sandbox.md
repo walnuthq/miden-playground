@@ -37,8 +37,8 @@ Still open after E:
 
 - `clientGetLatestBlockNum` and `clientGetNotesById` (`lib/web-client.ts`)
   still build an `RpcClient` for `localhost` on `mmck`. Nothing calls them
-  there today (tutorial 3's mint button does, and tutorials don't run on
-  `mmck`).
+  there today (tutorial 3's mint button does, and tutorial 3 stays on
+  testnet).
 - A sandbox faucet's asset in a note and `clientGetAccounts` were listed by
   the spike as ways to ask the chain for an account it doesn't hold. Neither
   was reproduced or ruled out; a crash restarts the client with a toast.
@@ -52,7 +52,7 @@ Still open after E:
 - The upstream gaps below aren't filed. Whether 0.18 or later changes any of
   them isn't checked (0.18.1's `storeName` covers gap 2 for clients that pass
   it).
-- F (tutorials 1 and 2 on `mmck`), below.
+- F (tutorials on `mmck`), below.
 
 ## Spike findings worth keeping
 
@@ -113,27 +113,7 @@ read in `web-sdk` v0.17.8 and `miden-client` 0.17.5.
 5. Typings: `usesMockChain`, `proveBlock` and `serializeMockChain` aren't on the `WasmWebClient` the React SDK returns.
 6. Bech32 prefix from the RPC URL: already in `spec/upstream-sdk-issues.md`; the mock chain is one more case.
 
-## F: tutorials 1 and 2 on `mmck` (not decided)
+## F: tutorials on `mmck`
 
-Optional, its own decision, estimated at about 400 lines: tutorials 1 and 2 on
-`mmck`, with their state built at start and tutorial 2's fee steps rewritten.
-
-No tutorial runs unchanged on `mmck`. Tutorials 1 and 2 start from a store
-snapshot taken on testnet (`components/tutorials/*/store.ts`), with a faucet
-deployed there: imported on a mock chain it fails as the default store did
-(genesis mismatch). What the spike found for each, read only (none was run):
-
-| Tutorial                        | On `mmck`    | What stops it                                                                                                                                         |
-| ------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Create and fund a wallet      | With changes | Testnet snapshot; needs the MDN faucet created at start (about a second) or a mock store and chain snapshot, regenerated on SDK bumps                 |
-| 2 Transfer assets               | With changes | Same, and steps 3 to 5 teach the fee note from the testnet faucet (`use-wallet-b.ts`, `step4.tsx:42`): no fees on the mock chain, so the copy changes |
-| 3, 4, 5, 8, 9, 11               | No           | `requiresWallet`: Bread, Para and Guardian sign for real networks                                                                                     |
-| 6 Interact with the counter     | No           | Imports an account deployed on testnet; an unknown account panics the mock RPC                                                                        |
-| 7 Deploy a counter              | Likely       | Same flow as the counter deploy the spike ran; verification must be skipped                                                                           |
-| 10 Foreign procedure invocation | Maybe        | Both accounts would be local and committed; not tried                                                                                                 |
-| 12 Contract verification        | No           | The registry has no `mmck`                                                                                                                            |
-
-`MockChainAlert` and `startBlockNum`'s `mmck` branch already existed then
-(`tutorial-step.tsx`, `hooks/use-tutorials.ts`). The tutorials have been
-rewritten in MASM since (#886 to #892, and tutorial 5 on a local signer):
-recheck the table before picking F up.
+Decided on 2026-12-08 and widened to tutorials 7 and 13:
+`spec/mockchain-tutorials.md` has the decisions, the spikes and the four PRs.

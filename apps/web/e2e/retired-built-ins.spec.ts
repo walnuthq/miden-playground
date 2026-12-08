@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scriptHeader } from "./editor";
+import { expectMockChainBadge } from "./mock-chain";
 import { logBrowserErrors, startTutorial, tutorialPanel } from "./tutorial";
 
 // The MASM counter was a built-in script until every tutorial compiled real
@@ -82,6 +83,9 @@ test("a retired built-in isn't the script a tutorial has the user create", async
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Deploy a counter contract");
+  // Tutorial 7 runs on the MockChain: the switch is over once the badge
+  // names it.
+  await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/scripts$/);
 
   // Step 1 is done once the user's script is open.

@@ -1,6 +1,6 @@
 # End-to-end tests
 
-Playwright tests for the tutorials, the examples, the script editor (`script-*.spec.ts`: header, Explorer, diagnostics, console layout, shortcuts, MASM highlighting, editor settings), a tutorial's panel next to the script page (`tutorial-layout.spec.ts`: the compact Explorer at 1280 px, the panel's saved width), sharing (`share-and-fork.spec.ts`: a second browser context opens a script's link read-only, is refused by the API, then forks it), guardian wallets (`guardian-wallet.spec.ts`: deploys one in a Testnet sandbox, copies its signer key, deletes it and restores it from Miden Guardian with the key; it needs `VITE_GUARDIAN_ENDPOINT_URL`) and the phone layout (`mobile/`). They run against a live Playground on testnet, so transactions are proven and submitted for real: expect minutes per test. Spec files run in parallel on 4 workers, about 8 minutes for the suite, or 28 with `--workers=1`. Testnet's prover and RPC time out now and then, so a failing test gets one retry, and one that passes on it is reported as flaky. See `playwright.config.ts` for why 4, and what specs can share.
+Playwright tests for the tutorials, the examples, the script editor (`script-*.spec.ts`: header, Explorer, diagnostics, console layout, shortcuts, MASM highlighting, editor settings), a tutorial's panel next to the script page (`tutorial-layout.spec.ts`: the compact Explorer at 1280 px, the panel's saved width), sharing (`share-and-fork.spec.ts`: a second browser context opens a script's link read-only, is refused by the API, then forks it), guardian wallets (`guardian-wallet.spec.ts`: deploys one in a Testnet sandbox, copies its signer key, deletes it and restores it from Miden Guardian with the key; it needs `VITE_GUARDIAN_ENDPOINT_URL`) and the phone layout (`mobile/`). They run against a live Playground, most of them on testnet, so transactions are proven and submitted for real: expect minutes per test (seconds for the ones on the MockChain, below). Spec files run in parallel on 4 workers, about 8 minutes for the suite, or 28 with `--workers=1`. Testnet's prover and RPC time out now and then, so a failing test gets one retry, and one that passes on it is reported as flaky. See `playwright.config.ts` for why 4, and what specs can share.
 
 ## Prerequisites
 
@@ -50,7 +50,11 @@ The specs in `mobile/` run in two phone projects: `mobile-safari` (iPhone 14, We
 
 ## MockChain
 
-`mockchain-sandbox.spec.ts` runs on a MockChain sandbox, whose chain runs in the browser: no node, prover or faucet, about 35 s for both tests. The sandbox's switcher entry only shows in dev builds until it's turned on, so the spec is skipped against production. It creates two wallets and a faucet, mints, consumes and sends, reloads, then deploys a counter from the sandbox's `counter-account` package (which needs `apps/api`) and increments it.
+The MockChain runs in the browser: no node, prover or faucet, and a block per submitted transaction. Its specs run against production too.
+
+- `mockchain-sandbox.spec.ts` runs on a MockChain sandbox. It creates two wallets and a faucet, mints, consumes and sends, reloads, deploys a counter from the sandbox's `counter-account` package (which needs `apps/api`) and increments it, then covers the Simulate tab, saved projects, upgrades and the one-tab rule there.
+- Tutorial 7 (`tutorial-7-deploy-a-counter-contract.spec.ts`, and its phone test in `mobile/mobile-tutorial-code.spec.ts`) runs on the MockChain: only its compiles reach a service (`apps/api`).
+- `mock-chain.ts` has what they share: `MOCK_TIMEOUT` (30 s, what a transaction or a deploy gets there, against `TRANSACTION_TIMEOUT`'s 3 min on testnet), `MOCK_ACCOUNT_URL` (`mmck1…` addresses), `expectMockChainBadge`, which waits for the header badge to read `MockChain | #N`, and `newMockChainSandbox`. After a switch to the MockChain (a new sandbox, a tutorial that runs there), wait for the badge before touching the page: until then it's still the previous network's.
 
 ## Mainnet
 

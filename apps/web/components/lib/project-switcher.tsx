@@ -182,21 +182,25 @@ const ProjectSwitcher = () => {
                           })}
                         />{" "}
                         {tutorial.number}. {tutorial.title}
-                        {tutorial.unavailable ? (
-                          <span className="ml-auto pl-2 text-xs text-muted-foreground">
-                            Unavailable
-                          </span>
-                        ) : (
-                          status && (
-                            <span
-                              className="ml-auto flex items-center gap-1 pl-2 text-xs text-muted-foreground"
-                              title="In progress"
-                            >
-                              <CircleDashed className="size-3" />
-                              {status.step + 1}/{tutorial.stepCount}
-                            </span>
-                          )
-                        )}
+                        {/* The chain it runs on, then where the user is in
+                            it. Neither shrinks: on a narrow menu the title
+                            wraps. */}
+                        <span className="ml-auto flex shrink-0 items-center gap-2 pl-2 text-xs text-muted-foreground">
+                          {networks[tutorial.networkId]}
+                          {tutorial.unavailable ? (
+                            <span>Unavailable</span>
+                          ) : (
+                            status && (
+                              <span
+                                className="flex items-center gap-1"
+                                title="In progress"
+                              >
+                                <CircleDashed className="size-3" />
+                                {status.step + 1}/{tutorial.stepCount}
+                              </span>
+                            )
+                          )}
+                        </span>
                       </DropdownMenuItem>
                     );
                   })}

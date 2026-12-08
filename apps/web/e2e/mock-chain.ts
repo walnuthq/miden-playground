@@ -1,0 +1,45 @@
+import { expect, type Page } from "@playwright/test";
+import { networkBadge, switcher } from "./projects-menu";
+import { TRANSACTION_TIMEOUT } from "./tutorial";
+
+// The MockChain (`mmck`): the chain runs in the browser, so nothing reaches a
+// node, a prover or a faucet, and a block is proven after each transaction.
+// What a transaction, a deploy or a sync is given there.
+export const MOCK_TIMEOUT = 30_000;
+// Its addresses carry its own prefix, on the pages and in their URLs.
+export const MOCK_ACCOUNT_URL = /\/accounts\/mmck1[0-9a-z]+$/;
+// The header badge once the switch to the MockChain is over.
+export const MOCK_CHAIN_BADGE = /MockChain\s*\|\s*#\d+/;
+
+// Waits for the switch to the MockChain to be over. The badge names it: until
+// then it still shows the previous network's height, and the page that
+// network's menus (against production the switch is slow enough for a click
+// to land there). The wait is a real network's: the switch starts from one,
+// and the API's counter packages can come first.
+export const expectMockChainBadge = (page: Page) =>
+  expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE, {
+    timeout: TRANSACTION_TIMEOUT,
+  });
+
+export const newMockChainSandbox = async (page: Page) => {
+  await page.goto("/");
+  await expect(networkBadge(page)).toContainText(/#\d+/, {
+    timeout: TRANSACTION_TIMEOUT,
+  });
+  await switcher(page).click();
+  // The menu is open once its other entries show.
+  await expect(
+    page.getByRole("menuitem", { name: "New Testnet sandbox" }),
+  ).toBeVisible();
+  await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
+  await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
+  // A fresh mock chain: no public faucet, and a block height of its own.
+  await expectMockChainBadge(page);
+  // From another MockChain sandbox the badge above is the old one's: the new
+  // sandbox lands once the API has compiled its counter scripts, seconds
+  // under load. Its accounts table is empty. A switch made before then is
+  // overwritten when it lands.
+  await expect(page.getByText("No results.")).toBeVisible({
+    timeout: TRANSACTION_TIMEOUT,
+  });
+};

@@ -8,8 +8,9 @@ const MockChainAlert = () => (
     <AlertTitle>This tutorial uses a MockChain.</AlertTitle>
     <AlertDescription>
       All actions in this tutorial will be performed on a MockChain, an
-      environment simulating the Miden network. You won't need a Bread Wallet to
-      sign transactions.
+      environment simulating the Miden network in your browser. Transactions are
+      instant and free there: a real network proves each one and charges a fee
+      for it. You won't need a Bread Wallet to sign transactions.
     </AlertDescription>
   </TutorialAlert>
 );

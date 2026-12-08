@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
 import { networkBadge, switcher } from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -9,7 +10,6 @@ import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 // on every sync until a reload) and writing their accounts over the next
 // workspace's state.
 
-const MOCK_TIMEOUT = 30_000;
 const REPLACED = "This workspace was replaced in another tab";
 // What a tab whose store was deleted under it logged on every sync.
 const STORE_GONE = "block with number 0 not found";
@@ -24,7 +24,6 @@ const openAccounts = async (page: Page, network: RegExp) => {
 };
 
 const TESTNET = /Testnet\s*\|\s*#\d+/;
-const MOCK_CHAIN = /MockChain\s*\|\s*#\d+/;
 
 const newSandbox = async (page: Page, name: "Testnet" | "MockChain") => {
   await switcher(page).click();
@@ -76,9 +75,7 @@ test("a switch to another network stops the other tab", async ({
   logBrowserErrors(second);
   await openAccounts(second, TESTNET);
   await newSandbox(second, "MockChain");
-  await expect(networkBadge(second)).toContainText(MOCK_CHAIN, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await expectMockChainBadge(second);
   await expect(second.getByText("No results.")).toBeVisible({
     timeout: TRANSACTION_TIMEOUT,
   });
@@ -112,9 +109,7 @@ test("a switch to another network stops the other tab", async ({
   await test.step("reloaded, the first tab runs the new workspace", async () => {
     await second.close();
     await page.getByRole("button", { name: "Reload" }).click();
-    await expect(networkBadge(page)).toContainText(MOCK_CHAIN, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await expectMockChainBadge(page);
     await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible({
       timeout: MOCK_TIMEOUT,
     });

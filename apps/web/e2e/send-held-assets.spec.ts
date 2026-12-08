@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { networkBadge, switcher } from "./projects-menu";
+import { MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
 import {
   logBrowserErrors,
   startTutorial,
@@ -12,27 +12,6 @@ import {
 // the account's assets table shows the faucet's address and symbol. On Testnet
 // the Playground creates wallets and faucets in a tutorial only: tutorial 1's
 // workspace, its steps left aside.
-
-const MOCK_TIMEOUT = 30_000;
-
-const newMockChainSandbox = async (page: Page) => {
-  await page.goto("/");
-  await expect(networkBadge(page)).toContainText(/#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  await switcher(page).click();
-  // The menu is open once its other entries show.
-  await expect(
-    page.getByRole("menuitem", { name: "New Testnet sandbox" }),
-  ).toBeVisible();
-  await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
-  await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  await expect(page.getByText("No results.")).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-};
 
 const createWallet = async (page: Page, name: string, timeout: number) => {
   await page.getByRole("button", { name: "Create new account" }).click();

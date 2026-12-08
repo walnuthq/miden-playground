@@ -22,6 +22,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { BadgeCheck, CircleDashed, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { networks } from "@/lib/types/network";
 import type { TutorialMeta } from "@/lib/types/tutorial";
 import type { TutorialStatus } from "@/lib/utils/tutorial-status";
 
@@ -48,7 +49,11 @@ export const StartTutorialCardView = ({
         <strong className="text-primary text-sm">
           {tutorial.number.toString().padStart(2, "0")}
         </strong>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* The chain it runs on: kept whatever the card's status. */}
+          <Badge variant="outline" className="text-sm">
+            {networks[tutorial.networkId]}
+          </Badge>
           {status && (
             <Badge variant="outline" className="text-sm">
               <CircleDashed />

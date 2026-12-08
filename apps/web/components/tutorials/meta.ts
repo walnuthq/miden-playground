@@ -15,6 +15,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this first tutorial, you'll create a new wallet and learn how to fund it by creating your first Miden Transactions.",
     category: "beginner",
+    networkId: "mtst",
     initialRoute: "/accounts",
     stepCount: 6,
     requiresWallet: false,
@@ -27,6 +28,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll learn how to transfer assets from one wallet to another.",
     category: "beginner",
+    networkId: "mtst",
     initialRoute: "/accounts",
     stepCount: 5,
     requiresWallet: false,
@@ -39,6 +41,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll connect your Bread Wallet to the Miden Playground and sign transactions on Miden testnet.",
     category: "beginner",
+    networkId: "mtst",
     initialRoute: "/accounts",
     stepCount: 5,
     requiresWallet: true,
@@ -51,6 +54,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll fund a private Bread Wallet and send assets in a private note to a public Para Wallet on Miden testnet.",
     category: "beginner",
+    networkId: "mtst",
     initialRoute: "/accounts",
     stepCount: 6,
     requiresWallet: true,
@@ -63,6 +67,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll back up and restore a private wallet with Miden Guardian, an off-chain service that backs up and syncs private account state across devices without being able to move your funds.",
     category: "advanced",
+    networkId: "mtst",
     initialRoute: "/accounts",
     stepCount: 7,
     requiresWallet: false,
@@ -75,6 +80,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll read the code of a counter contract deployed on testnet, import it into the Playground and increment its counter.",
     category: "beginner",
+    networkId: "mtst",
     initialRoute: "/scripts",
     stepCount: 6,
     requiresWallet: false,
@@ -83,10 +89,11 @@ export const tutorialMetas: TutorialMeta[] = [
     id: "deploy-a-counter-contract",
     number: 7,
     title: "Deploy a counter contract",
-    tagline: "Deploy your own counter contract on testnet.",
+    tagline: "Deploy your own counter contract on a MockChain.",
     description:
-      "In this tutorial, you'll customize a counter contract, deploy it on testnet and increment its counter.",
+      "In this tutorial, you'll customize a counter contract, deploy it on a MockChain, a chain that runs in your browser, and increment its counter.",
     category: "advanced",
+    networkId: "mmck",
     initialRoute: "/scripts",
     stepCount: 6,
     requiresWallet: false,
@@ -99,6 +106,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll write a timelocked P2ID note script and create a Note that its target account can only consume once a given block height is reached.",
     category: "advanced",
+    networkId: "mtst",
     initialRoute: "/scripts",
     stepCount: 5,
     requiresWallet: true,
@@ -111,6 +119,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll deploy a network counter contract on testnet and increment it with a network note, consumed by the network transaction builder.",
     category: "advanced",
+    networkId: "mtst",
     initialRoute: "/accounts",
     stepCount: 5,
     requiresWallet: true,
@@ -124,6 +133,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll deploy a Count Reader contract on testnet that reads the count of a counter contract with foreign procedure invocation (FPI) and copies it to its own storage.",
     category: "advanced",
+    networkId: "mtst",
     initialRoute: "/scripts",
     stepCount: 6,
     requiresWallet: false,
@@ -136,6 +146,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll write a counter contract and a custom note script, deploy the contract on testnet and increment its counter with a custom note.",
     category: "advanced",
+    networkId: "mtst",
     initialRoute: "/scripts",
     stepCount: 8,
     requiresWallet: true,
@@ -148,6 +159,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll extend a counter contract, deploy it on testnet, and verify an unverified copy of it by uploading its source code to the Playground.",
     category: "advanced",
+    networkId: "mtst",
     initialRoute: "/scripts",
     stepCount: 7,
     requiresWallet: false,
@@ -160,6 +172,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll deploy an upgradable counter contract on testnet, change its code and upgrade it in place, keeping its address and its count.",
     category: "advanced",
+    networkId: "mtst",
     initialRoute: "/scripts",
     stepCount: 7,
     requiresWallet: false,

@@ -1,6 +1,6 @@
 # Mainnet sandbox
 
-The Mainnet sandbox (`networkId` `mm`, the bech32 prefix) connects to Miden Partner Mainnet. That network is invite-only and uses real funds. Tutorials and examples stay on testnet.
+The Mainnet sandbox (`networkId` `mm`, the bech32 prefix) connects to Miden Partner Mainnet. That network is invite-only and uses real funds. Examples stay on testnet, and tutorials on testnet or the MockChain (each tutorial's `networkId` in `components/tutorials/meta.ts`): none runs on mainnet.
 
 - The RPC URL and the prover are the SDK's `"mainnet"` shorthand; the note transport is a full URL (`MAINNET_NOTE_TRANSPORT_URL` in `lib/constants.ts`), because the React SDK's provider passes it through as is. The `mm` address prefix is set explicitly (`addressNetworks` in `lib/miden-client.ts`, `MidenConfig.network` since SDK 0.19.0), not inferred from the URL.
 - The node creates only allowlisted accounts, each registered with an invite code (`accounts.register`), plus network accounts. The playground doesn't register accounts, so on mainnet you can't create wallets or faucets (`MainnetAllowlistAlert`), and deploying works for network accounts only.

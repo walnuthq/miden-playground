@@ -6,8 +6,8 @@ import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
-// The deployment's funding is the account's first transaction, the increment
-// its second.
+// The deployment's empty transaction is the account's first (nonce 1), the
+// increment its second.
 const useCompleted = () => {
   const { counter } = useCounter();
   const nonce = counter?.nonce ?? 0;
@@ -47,7 +47,7 @@ const Step5Content = ({ counter }: { counter?: Account }) => (
         <InlineCode>count_map</InlineCode>
       </strong>{" "}
       slot and the contract's new nonce. Click the <em>"Submit"</em> button to
-      submit it to testnet.
+      submit it to the MockChain.
     </p>
   </>
 );

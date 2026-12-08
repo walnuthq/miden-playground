@@ -13,7 +13,6 @@ import { defaultTutorial } from "@/lib/utils/tutorial";
 const tutorial: Tutorial = {
   ...defaultTutorial(),
   ...tutorialMeta("create-and-fund-wallet"),
-  networkId: "mtst",
   state,
   store,
   steps: [Step1, Step2, Step3, Step4, Step5, Step6],
