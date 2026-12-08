@@ -49,7 +49,7 @@ const Step3: TutorialStep = {
             <InlineCode>count_map</InlineCode>
           </strong>{" "}
           slot: click the <em>"Submit"</em> button to submit the Transaction to
-          testnet. Once it's committed, the count is <strong>1</strong>.
+          the MockChain. Once it's committed, the count is <strong>1</strong>.
         </p>
         <TutorialStepAlert
           completed={completed}

@@ -6,7 +6,9 @@ Status: implemented 2026-12-04 on `feat/upgrade-tutorial`
 `e2e/mobile/mobile-upgrade-tutorial.spec.ts`, 320 px included). Prerequisite
 done (results below). Decisions settled 2026-12-04
 (end of file), all as recommended. A follow-up to `spec/account-upgrades.md`
-("Left out": "A tutorial").
+("Left out": "A tutorial"). Since 2026-12-08 the tutorial runs on the
+MockChain, not on testnet (`spec/mockchain-tutorials.md`, PR 2): what below
+says "testnet", funding or proving describes it as it shipped.
 
 ## Why
 

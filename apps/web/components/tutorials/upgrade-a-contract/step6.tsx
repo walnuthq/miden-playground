@@ -56,7 +56,7 @@ const Step6: TutorialStep = {
           </strong>{" "}
           procedure with the new code, which replaces the Account's code. Its
           storage isn't touched. Then click the <em>"Upgrade"</em> button to
-          submit the Transaction to testnet.
+          submit the Transaction to the MockChain.
         </p>
         <p>
           Once it's committed, the notice is gone and{" "}

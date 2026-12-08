@@ -23,7 +23,7 @@ const Step5: TutorialStep = {
       <>
         <p>
           Compiling replaced your script with a new build, but not the code of
-          the Account you deployed: that code is on testnet, and only a
+          the Account you deployed: that code is on the chain, and only a
           Transaction can change it. Your counter still adds 1.
         </p>
         <p>
@@ -60,13 +60,6 @@ const Step5: TutorialStep = {
             didn't change, so it can still be invoked.
           </li>
         </BulletList>
-        <p>
-          Below your script, the tab may also list another component, marked{" "}
-          <em>"Running on the account"</em>. The Playground's registry of
-          verified contracts found code like your Account's, verified under
-          another name: the Counter Contract example is the same code. Its
-          procedures are the ones your Account runs today.
-        </p>
         <TutorialStepAlert
           completed={completed}
           title="Action required: Open your counter contract's page."

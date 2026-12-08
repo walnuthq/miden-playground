@@ -1,7 +1,8 @@
 # Tutorials 1, 2, 7 and 13 on the MockChain
 
-Status: planned 2026-12-08. PR 1 (groundwork and tutorial 7) is on
-`feat/mockchain-tutorial-7`; PRs 2 to 4 not started. Decisions settled with the
+Status: planned 2026-12-08. PR 1 (groundwork and tutorial 7) is merged
+(#934); PR 2 (tutorial 13) is on `feat/mockchain-tutorial-13`; PRs 3 and 4 not
+started. Decisions settled with the
 user the same day (below). Spikes run the same day on a throwaway branch
 (deleted): every flow below was seen working, results in "Spike findings". Four PRs, one
 agent each, in order. This is section F of `spec/mockchain-sandbox.md`

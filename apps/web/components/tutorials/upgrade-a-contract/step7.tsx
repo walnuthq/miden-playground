@@ -64,8 +64,8 @@ const Step7: TutorialStep = {
         {completed && (
           <>
             <p>
-              Congratulations! You upgraded a deployed contract on testnet: same
-              address, same storage, new code.
+              Congratulations! You upgraded a deployed contract on a MockChain:
+              same address, same storage, new code.
             </p>
             <p>This tutorial left out:</p>
             <BulletList>

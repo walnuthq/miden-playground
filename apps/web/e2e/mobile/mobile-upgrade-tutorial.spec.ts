@@ -2,6 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 import { COMPILED, waitForEditorText } from "../editor";
 import { componentRow, invoke, invokeAndSubmit } from "../example";
 import {
+  expectMockChainBadge,
+  MOCK_ACCOUNT_URL,
+  MOCK_TIMEOUT,
+} from "../mock-chain";
+import {
   logBrowserErrors,
   nextStep,
   selectOption,
@@ -18,8 +23,8 @@ import {
 // Tutorial 13 on a phone (spec/upgrade-tutorial.md), down to 320 px
 // (mobile-small): every page it visits, the panel's steps and the upgrade
 // dialog fit the screen. The editor is read-only there, so step 4 uses its
-// button. Runs on Testnet with apps/api, like the desktop spec; one project
-// at a time (--workers=1): the deploys are funded by the shared faucet.
+// button. Runs on the MockChain with apps/api for the compiles, like the
+// desktop spec.
 const SCRIPT_NAME = "upgradable-counter";
 const ACCOUNT_NAME = "Phone Counter";
 
@@ -57,7 +62,7 @@ const expectCount = async (page: Page, count: number) => {
     await expect(result).toHaveText(new RegExp(`^${count}\\s*Invoke$`), {
       timeout: 10_000,
     });
-  }).toPass({ timeout: TRANSACTION_TIMEOUT });
+  }).toPass({ timeout: MOCK_TIMEOUT });
 };
 
 const openAccount = async (page: Page) => {
@@ -69,13 +74,16 @@ const openAccount = async (page: Page) => {
     .getByRole("link")
     .first()
     .click();
-  await expect(page).toHaveURL(/\/accounts\/mtst1[0-9a-z]+$/);
+  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
 };
 
 test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Upgrade a contract");
+  // The tutorial starts from Testnet: the switch to its chain is over once
+  // the badge names it.
+  await expectMockChainBadge(page);
   await expectPanelFits(page);
 
   await test.step("1. create the script and compile it", async () => {
@@ -115,7 +123,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     await expect(upgradable).toBeChecked();
     await expectWithinDialog(upgradable, dialog);
     await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
     await openPanel(page);
     await nextStep(page);
     await expectPanelFits(page);
@@ -154,7 +162,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     const notice = page.getByRole("alert").filter({
       hasText: `This account runs an older build of ${SCRIPT_NAME}`,
     });
-    await expect(notice).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expect(notice).toBeVisible({ timeout: MOCK_TIMEOUT });
     await expectNoHorizontalOverflow(page);
     await page.getByRole("tab", { name: "Components" }).click();
     await expect(
@@ -176,7 +184,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     const layout = dialog.getByText(
       "The new code declares the account's storage slots.",
     );
-    await expect(layout).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expect(layout).toBeVisible({ timeout: MOCK_TIMEOUT });
     // The two commitments wrap inside the dialog.
     for (const label of ["Current:", "New:"]) {
       await expectWithinDialog(
@@ -190,14 +198,14 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     );
     await dialog.getByRole("button", { name: "Preview" }).click();
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
-    await expect(upgrade).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+    await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expectWithinDialog(upgrade, dialog);
     await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
     await page.getByRole("tab", { name: "Components" }).click();
     await expect(
       page.getByText("Changed since deploy", { exact: true }),
-    ).toHaveCount(0, { timeout: TRANSACTION_TIMEOUT });
+    ).toHaveCount(0, { timeout: MOCK_TIMEOUT });
     await openPanel(page);
     await nextStep(page);
     await expectPanelFits(page);
@@ -214,7 +222,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     }
     await expect(
       panel.root.getByRole("button", { name: "Back to tutorials list" }),
-    ).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+    ).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expectPanelFits(page);
   });
 });

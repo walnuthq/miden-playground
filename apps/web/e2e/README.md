@@ -53,7 +53,7 @@ The specs in `mobile/` run in two phone projects: `mobile-safari` (iPhone 14, We
 The MockChain runs in the browser: no node, prover or faucet, and a block per submitted transaction. Its specs run against production too.
 
 - `mockchain-sandbox.spec.ts` runs on a MockChain sandbox. It creates two wallets and a faucet, mints, consumes and sends, reloads, deploys a counter from the sandbox's `counter-account` package (which needs `apps/api`) and increments it, then covers the Simulate tab, saved projects, upgrades and the one-tab rule there.
-- Tutorial 7 (`tutorial-7-deploy-a-counter-contract.spec.ts`, and its phone test in `mobile/mobile-tutorial-code.spec.ts`) runs on the MockChain: only its compiles reach a service (`apps/api`).
+- Tutorials 7 (`tutorial-7-deploy-a-counter-contract.spec.ts`, and its phone test in `mobile/mobile-tutorial-code.spec.ts`) and 13 (`tutorial-13-upgrade-a-contract.spec.ts`, and `mobile/mobile-upgrade-tutorial.spec.ts`) run on the MockChain: only their compiles reach a service (`apps/api`). Tutorial 13's spec leaves for tutorials 1 and 2 and resumes: the chain comes back with the saved state.
 - `mock-chain.ts` has what they share: `MOCK_TIMEOUT` (30 s, what a transaction or a deploy gets there, against `TRANSACTION_TIMEOUT`'s 3 min on testnet), `MOCK_ACCOUNT_URL` (`mmck1…` addresses), `expectMockChainBadge`, which waits for the header badge to read `MockChain | #N`, and `newMockChainSandbox`. After a switch to the MockChain (a new sandbox, a tutorial that runs there), wait for the badge before touching the page: until then it's still the previous network's.
 
 ## Mainnet

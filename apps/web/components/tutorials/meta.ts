@@ -170,9 +170,9 @@ export const tutorialMetas: TutorialMeta[] = [
     title: "Upgrade a contract",
     tagline: "Replace a deployed contract's code and keep its storage.",
     description:
-      "In this tutorial, you'll deploy an upgradable counter contract on testnet, change its code and upgrade it in place, keeping its address and its count.",
+      "In this tutorial, you'll deploy an upgradable counter contract on a MockChain, change its code and upgrade it in place, keeping its address and its count.",
     category: "advanced",
-    networkId: "mtst",
+    networkId: "mmck",
     initialRoute: "/scripts",
     stepCount: 7,
     requiresWallet: false,
