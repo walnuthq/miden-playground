@@ -50,10 +50,12 @@ const Step4: TutorialStep = {
           the target account and <strong>USDCX</strong> as the asset.
         </p>
         <p>
-          Enter an amount of <strong>1 at most</strong>: USDCx is also the asset
-          used to pay transaction fees on testnet, so you need to keep enough of
-          it in your wallet to cover them. Leave the note type set to{" "}
-          <strong>Private</strong>.
+          Enter an amount of <strong>1 at most</strong>. Every Transaction on a
+          real network pays a fee, taken from the vault of the Account that
+          executes it: the MockChain of the first two tutorials charged none.
+          Testnet charges it in USDCx, so you need to keep enough of it in your
+          wallet to cover this Transaction and the next ones. Leave the note
+          type set to <strong>Private</strong>.
         </p>
         <p>
           Click the <em>"Preview"</em> button: Bread Wallet will ask you to
