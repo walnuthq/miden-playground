@@ -8,7 +8,7 @@ import {
   submitPreview,
 } from "./example";
 import {
-  expectMockChain,
+  expectMockChainBadge,
   MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
   MOCK_TIMEOUT,
@@ -359,7 +359,7 @@ test("MockChain sandbox: the home card starts a sandbox", async ({ page }) => {
   await expect(create).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
   await create.click();
   await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-  await expectMockChain(page);
+  await expectMockChainBadge(page);
   await createWallet(page, "Wallet A");
   await openAccount(page, "Wallet A");
 });

@@ -16,7 +16,7 @@ export const MOCK_CHAIN_BADGE = /MockChain\s*\|\s*#\d+/;
 // network's menus (against production the switch is slow enough for a click
 // to land there). The wait is a real network's: the switch starts from one,
 // and the API's counter packages can come first.
-export const expectMockChain = (page: Page) =>
+export const expectMockChainBadge = (page: Page) =>
   expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE, {
     timeout: TRANSACTION_TIMEOUT,
   });
@@ -34,7 +34,7 @@ export const newMockChainSandbox = async (page: Page) => {
   await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
   await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
   // A fresh mock chain: no public faucet, and a block height of its own.
-  await expectMockChain(page);
+  await expectMockChainBadge(page);
   // From another MockChain sandbox the badge above is the old one's: the new
   // sandbox lands once the API has compiled its counter scripts, seconds
   // under load. Its accounts table is empty. A switch made before then is

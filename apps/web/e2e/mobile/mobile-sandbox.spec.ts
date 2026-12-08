@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { COMPILED } from "../editor";
 import { componentRow, invoke, launchExample, previewDialog } from "../example";
-import { expectMockChain } from "../mock-chain";
+import { expectMockChainBadge } from "../mock-chain";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "../tutorial";
 import {
   expectHeaderFits,
@@ -274,7 +274,7 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
   await expectWithinWidth(create);
   await create.click();
   await expect(page).toHaveURL(/\/accounts$/, { timeout: TRANSACTION_TIMEOUT });
-  await expectMockChain(page);
+  await expectMockChainBadge(page);
   await expectNoHorizontalOverflow(page);
   await expectHeaderFits(page);
 

@@ -6,7 +6,11 @@ import {
   selectedLine,
 } from "./editor";
 import { submitPreview } from "./example";
-import { expectMockChain, MOCK_ACCOUNT_URL, MOCK_TIMEOUT } from "./mock-chain";
+import {
+  expectMockChainBadge,
+  MOCK_ACCOUNT_URL,
+  MOCK_TIMEOUT,
+} from "./mock-chain";
 import {
   logBrowserErrors,
   nextStep,
@@ -44,7 +48,7 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
   await startTutorial(page, "Deploy a counter contract");
   // The tutorial starts from Testnet: the switch to its chain is over once
   // the badge names it.
-  await expectMockChain(page);
+  await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/scripts$/);
 
   await test.step("1. create a script from the Counter Contract example", async () => {

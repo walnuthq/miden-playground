@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { COMPILED, selectedLine, waitForEditorText } from "../editor";
+import { expectMockChainBadge } from "../mock-chain";
 import {
   logBrowserErrors,
   nextStep,
@@ -60,6 +61,9 @@ test("mobile: tutorial 7's increment, added by its button", async ({
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Deploy a counter contract");
+  // Tutorial 7 runs on the MockChain: the switch is over once the badge
+  // names it.
+  await expectMockChainBadge(page);
   await createScript(page, {
     name: "my-counter",
     type: "Account Component",

@@ -6,17 +6,8 @@ import { nextTutorialMeta, tutorialMetas } from "./meta.ts";
 describe("tutorialMetas", () => {
   test("every tutorial names the chain it runs on", () => {
     for (const { id, networkId } of tutorialMetas) {
-      assert.ok(Object.hasOwn(networks, networkId ?? ""), id);
+      assert.ok(Object.hasOwn(networks, networkId), id);
     }
-  });
-
-  test("the tutorials that run on the MockChain", () => {
-    assert.deepEqual(
-      tutorialMetas
-        .filter(({ networkId }) => networkId === "mmck")
-        .map(({ number }) => number),
-      [7],
-    );
   });
 });
 

@@ -53,8 +53,9 @@ const Step4: TutorialStep = {
           Finally, click the <em>"Deploy"</em> button. The Playground creates
           the Account, then submits an empty Transaction for it: the Account's
           first Transaction, which registers it on the chain and takes its nonce
-          to 1. On a real network the deploy also funds the Account, so that it
-          can pay transaction fees: the MockChain charges none.
+          to 1. On a real network a deploy takes a few moments: the Transaction
+          is proven first, and the Account is funded so that it can pay
+          transaction fees. The MockChain skips proving and charges no fee.
         </p>
         <TutorialStepAlert
           completed={completed}
