@@ -73,7 +73,7 @@ const StorageSlotsTable = ({
   storageSlots,
 }: {
   storage: StorageItem[];
-  storageSlots: { name: string; type: StorageSlotType }[];
+  storageSlots: { name: string; type: StorageSlotType; description?: string }[];
 }) => {
   // On a phone a map's entries go on a row of their own under the slot: a
   // table nested in the Value column is wider than the screen at 320 px.
@@ -104,6 +104,11 @@ const StorageSlotsTable = ({
                   {/* Wraps: the full name is wider than a phone. */}
                   <TableCell className="min-w-40 whitespace-normal">
                     <StorageSlotName name={storageSlot.name} />
+                    {storageSlot.description && (
+                      <p className="text-xs text-muted-foreground">
+                        {storageSlot.description}
+                      </p>
+                    )}
                   </TableCell>
                   <TableCell>{storageSlotTypes[storageSlot.type]}</TableCell>
                   <TableCell>

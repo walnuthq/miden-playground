@@ -3,11 +3,13 @@
 // the 1281-byte secret. Kept apart from lib/multisig-signer.ts, which needs
 // the SDK, so the unit tests can run it on plain node.
 
+import { signatureSchemeIds } from "./single-sig.ts";
+
 export const SIGNER_KEY_BYTES = 1282;
 
-// The scheme byte of a Falcon key. An ECDSA key's is 1, and its 33 bytes
-// still deserialize when more bytes follow them.
-const FALCON_SCHEME_BYTE = 2;
+// The scheme byte of a Falcon key: its scheme's id. An ECDSA key's is 1, and
+// its 33 bytes still deserialize when more bytes follow them.
+const FALCON_SCHEME_BYTE = signatureSchemeIds.falcon;
 
 // Whether these are the bytes of a signer key: a serialized Falcon key.
 export const isSignerKey = (bytes: Uint8Array) =>

@@ -10,14 +10,27 @@ import {
 } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { Switch } from "@workspace/ui/components/switch";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  accountDialogContentClassName,
+  UpgradableCheckbox,
+} from "@/components/accounts/account-dialog-parts";
 import MainnetAllowlistAlert from "@/components/accounts/mainnet-allowlist-alert";
 import AccountAddress from "@/components/lib/account-address";
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
+import { supportsAccountUpgrades } from "@/lib/utils/account-upgrades";
+import { type SignatureScheme, signatureSchemes } from "@/lib/utils/single-sig";
 
 // import useTutorials from "@/hooks/use-tutorials";
 
@@ -30,12 +43,17 @@ const CreateWalletDialog = () => {
   } = useAccounts();
   // const { tutorialId } = useTutorials();
   const [isPublic, setIsPublic] = useState(true);
+  const [scheme, setScheme] = useState<SignatureScheme>("falcon");
+  const [upgradable, setUpgradable] = useState(false);
   const { networkId } = useNetwork();
   const [loading, setLoading] = useState(false);
   const onClose = () => {
     setIsPublic(true);
+    setScheme("falcon");
+    setUpgradable(false);
     closeCreateWalletDialog();
   };
+  const canBeUpgradable = supportsAccountUpgrades(networkId);
   const walletDefaultName = `Wallet ${String.fromCharCode(65 + wallets.length)}`;
   return (
     <Dialog
@@ -44,7 +62,10 @@ const CreateWalletDialog = () => {
       disablePointerDismissal
       onOpenChange={(open) => !open && onClose()}
     >
-      <DialogContent data-modal="false" className="sm:max-w-160">
+      <DialogContent
+        data-modal="false"
+        className={accountDialogContentClassName}
+      >
         <DialogHeader>
           <DialogTitle>Create Wallet</DialogTitle>
           <DialogDescription>Create a new wallet.</DialogDescription>
@@ -62,6 +83,8 @@ const CreateWalletDialog = () => {
                 storageMode: formData.getAll("is-public").includes("on")
                   ? "public"
                   : "private",
+                scheme,
+                upgradable: upgradable && canBeUpgradable,
               });
               toast(`${wallet.name} has been created.`, {
                 description: (
@@ -80,8 +103,8 @@ const CreateWalletDialog = () => {
             }
           }}
         >
-          <div className="grid grid-cols-2 gap-4">
-            <div className="grid gap-3 col-span-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:col-span-2">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
@@ -103,6 +126,33 @@ const CreateWalletDialog = () => {
                 <Label>{isPublic ? "Public" : "Private"}</Label>
               </div>
             </div>
+            <div className="grid gap-3">
+              <Label htmlFor="signature-scheme">Signature scheme</Label>
+              <Select
+                items={signatureSchemes}
+                onValueChange={(value) => setScheme(value as SignatureScheme)}
+                value={scheme}
+                disabled={loading}
+              >
+                <SelectTrigger id="signature-scheme" className="w-full sm:w-45">
+                  <SelectValue placeholder="Select signature scheme…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(signatureSchemes).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {canBeUpgradable && (
+              <UpgradableCheckbox
+                checked={upgradable}
+                disabled={loading}
+                onCheckedChange={setUpgradable}
+              />
+            )}
           </div>
         </form>
         <DialogFooter>

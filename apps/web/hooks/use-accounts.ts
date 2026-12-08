@@ -32,8 +32,11 @@ import {
   storageLayoutMismatches,
   upgradeComponents,
 } from "@/lib/utils/account-code-status";
+import { usesWalletFactory } from "@/lib/utils/new-wallet";
+import type { SignatureScheme } from "@/lib/utils/single-sig";
 import {
   clientAccountUpgradeCode,
+  clientCreateWallet,
   clientDeployAccount,
   clientNetworkNoteFee,
   type DeployedComponent,
@@ -102,16 +105,22 @@ const useAccounts = () => {
   const newWallet = async ({
     name,
     storageMode,
+    scheme = "falcon",
+    upgradable = false,
     fund = true,
   }: {
     name: string;
     storageMode: AccountStorageMode;
+    scheme?: SignatureScheme;
+    upgradable?: boolean;
     fund?: boolean;
   }) => {
-    const wallet = await createWallet({
-      storageMode,
-      authScheme: AuthScheme.Falcon,
-    });
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const wallet = usesWalletFactory({ scheme, upgradable })
+      ? await createWallet({ storageMode, authScheme: AuthScheme.Falcon })
+      : await clientCreateWallet({ client, storageMode, scheme, upgradable });
     const account = wasmAccountToAccount({
       wasmAccount: fund ? await fundAccount(wallet) : wallet,
       name,

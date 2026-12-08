@@ -64,12 +64,17 @@ export const authComponents = (scripts: Script[]) => [
 // The slots of an account's storage that belong to a component: those its
 // script's schema declares, else (a package without a schema) those named
 // with its package's prefix, as the templates name them (`storageSlotPrefix`).
+// A schema's slot comes with its description, when it has one.
 export const componentStorageSlots = (
   { name, metadata }: Pick<Script, "name" | "metadata">,
   storage: StorageItem[],
-): { name: string; type: StorageSlotType }[] =>
+): { name: string; type: StorageSlotType; description?: string }[] =>
   metadata?.storage
-    ? metadata.storage.slots.map(({ name, type }) => ({ name, type }))
+    ? metadata.storage.slots.map(({ name, type, description }) => ({
+        name,
+        type,
+        ...(description ? { description } : {}),
+      }))
     : storage
         .filter((item) => item.name.startsWith(storageSlotPrefix(name)))
         .map(({ name, type }) => ({ name, type }));

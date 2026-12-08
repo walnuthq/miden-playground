@@ -53,6 +53,55 @@ const createWallet = async (page: Page, name: string) => {
   );
 };
 
+// A wallet from the Create wallet dialog with its two choices set: who signs
+// (the dialog's default is Falcon) and whether its code can be replaced.
+const createWalletWith = async (
+  page: Page,
+  {
+    name,
+    scheme,
+    upgradable,
+  }: { name: string; scheme: "Falcon" | "ECDSA"; upgradable: boolean },
+) => {
+  await page.getByRole("button", { name: "Create new account" }).click();
+  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
+  // Falcon and not upgradable until asked otherwise.
+  await expect(
+    dialog.getByRole("combobox", { name: "Signature scheme" }),
+  ).toContainText("Falcon");
+  const checkbox = dialog.getByRole("checkbox", { name: "Upgradable" });
+  await expect(checkbox).not.toBeChecked();
+  await selectOption(page, "Signature scheme", scheme);
+  if (upgradable) {
+    await checkbox.check();
+  }
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+};
+
+// The titles of the components the account's Components tab lists.
+const expectComponents = async (page: Page, titles: string[]) => {
+  await page.getByRole("tab", { name: "Components" }).click();
+  for (const title of ["Basic Wallet", "Single Sig", "Upgrade Manager"]) {
+    await expect(page.getByText(title, { exact: true })).toHaveCount(
+      titles.includes(title) ? 1 : 0,
+    );
+  }
+};
+
+// Single Sig's `scheme` slot on the Components tab: its value, under the
+// ids' meaning.
+const expectScheme = async (page: Page, id: number) => {
+  const row = componentRow(page, "miden::standards::auth::singlesig::scheme");
+  await expect(row).toContainText("1 = ECDSA, 2 = Falcon");
+  await expect(row.getByRole("button")).toHaveText(String(id));
+};
+
+const upgradeButton = (page: Page) =>
+  page.getByRole("button", { name: "Upgrade", exact: true });
+
 const previewAndSubmit = async (page: Page, dialogName: RegExp) => {
   const dialog = page.getByRole("dialog", { name: dialogName });
   await dialog.getByRole("button", { name: "Preview" }).click();
@@ -163,6 +212,133 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
       timeout: TRANSACTION_TIMEOUT,
     });
     await expect(mdnAmount(page)).toHaveText("250", { timeout: MOCK_TIMEOUT });
+  });
+});
+
+// spec/post-quantum-wallet-tutorial.md, PR A: the Create wallet dialog picks
+// the signature scheme and whether the wallet is upgradable. The wallet the
+// app builds itself signs with the key it generated: its first transaction
+// puts it on chain, its second consumes a note.
+test("MockChain sandbox: an upgradable ECDSA wallet signs its transactions", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  await newMockChainSandbox(page);
+
+  await test.step("an ECDSA wallet with the Upgrade Manager", async () => {
+    await createWalletWith(page, {
+      name: "ECDSA Wallet",
+      scheme: "ECDSA",
+      upgradable: true,
+    });
+    await openAccount(page, "ECDSA Wallet");
+    // The empty transaction that puts it on chain, signed by the ECDSA key.
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
+    await expect(upgradeButton(page)).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expectComponents(page, [
+      "Basic Wallet",
+      "Single Sig",
+      "Upgrade Manager",
+    ]);
+    await expectScheme(page, 1);
+  });
+
+  await test.step("it consumes a note: the ECDSA key signs", async () => {
+    await page.goto("/accounts");
+    await page.getByRole("button", { name: "Create new account" }).click();
+    await page
+      .getByRole("menuitem", { name: "Create new fungible faucet" })
+      .click();
+    const faucet = page.getByRole("dialog", { name: "Create Fungible Faucet" });
+    await faucet.getByRole("button", { name: "Create" }).click();
+    await expect(faucet).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await openAccount(page, "Faucet A");
+    await page.getByRole("button", { name: "Create new transaction" }).click();
+    await page.getByRole("menuitem", { name: "New mint transaction" }).click();
+    const mint = page.getByRole("dialog", { name: /mint transaction$/ });
+    await mint.getByRole("button", { name: "Select account" }).click();
+    await page.getByRole("menuitemradio", { name: "ECDSA Wallet" }).click();
+    await mint.getByRole("spinbutton", { name: "Amount" }).fill("1000");
+    await previewAndSubmit(page, /mint transaction$/);
+    await openAccount(page, "ECDSA Wallet");
+    await expect(
+      page.getByRole("row").filter({ hasText: "(Faucet A)" }),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await page.getByRole("button", { name: "Consume all notes" }).click();
+    const consume = page.getByRole("dialog", { name: /consume transaction$/ });
+    await expect(consume.getByText(/1 note will be consumed/)).toBeVisible({
+      timeout: MOCK_TIMEOUT,
+    });
+    await consume.getByRole("button", { name: "Submit" }).click();
+    await expect(consume).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await expect(mdnAmount(page)).toHaveText("1,000", {
+      timeout: MOCK_TIMEOUT,
+    });
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/);
+  });
+
+  await test.step("a Falcon wallet can be upgradable too", async () => {
+    await page.goto("/accounts");
+    await createWalletWith(page, {
+      name: "Falcon Upgradable",
+      scheme: "Falcon",
+      upgradable: true,
+    });
+    await openAccount(page, "Falcon Upgradable");
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
+    await expect(upgradeButton(page)).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expectComponents(page, [
+      "Basic Wallet",
+      "Single Sig",
+      "Upgrade Manager",
+    ]);
+    await expectScheme(page, 2);
+  });
+
+  await test.step("an ECDSA wallet without the box has no Upgrade Manager", async () => {
+    await page.goto("/accounts");
+    await createWalletWith(page, {
+      name: "ECDSA Plain",
+      scheme: "ECDSA",
+      upgradable: false,
+    });
+    await openAccount(page, "ECDSA Plain");
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
+    await expectComponents(page, ["Basic Wallet", "Single Sig"]);
+    await expectScheme(page, 1);
+    await page.getByRole("tab", { name: "Information" }).click();
+    await expect(page.getByRole("row", { name: /^Nonce/ })).toBeVisible();
+    await expect(upgradeButton(page)).toHaveCount(0);
+  });
+
+  await test.step("the default wallet is the SDK's: Falcon, not upgradable", async () => {
+    await page.goto("/accounts");
+    await createWallet(page, "Wallet E");
+    await openAccount(page, "Wallet E");
+    await expectComponents(page, ["Basic Wallet", "Single Sig"]);
+    await expectScheme(page, 2);
+    await page.getByRole("tab", { name: "Information" }).click();
+    await expect(page.getByRole("row", { name: /^Nonce/ })).toBeVisible();
+    await expect(upgradeButton(page)).toHaveCount(0);
+  });
+
+  await test.step("the keys survive a reload: the ECDSA wallet still signs", async () => {
+    await page.reload();
+    await expect(networkBadge(page)).toContainText(/#\d+/, {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await openAccount(page, "ECDSA Wallet");
+    await page.getByRole("button", { name: "Create new transaction" }).click();
+    await page.getByRole("menuitem", { name: "New send transaction" }).click();
+    const send = page.getByRole("dialog", { name: /send transaction$/ });
+    await send.getByPlaceholder("Select an account").click();
+    await page.getByRole("option", { name: /ECDSA Plain/ }).click();
+    await send.getByRole("button", { name: "Select asset" }).click();
+    await page.getByRole("menuitemradio", { name: /MDN/ }).click();
+    await send.getByRole("spinbutton", { name: "Amount" }).fill("250");
+    await previewAndSubmit(page, /send transaction$/);
+    await expect(mdnAmount(page)).toHaveText("750", { timeout: MOCK_TIMEOUT });
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*3$/);
   });
 });
 
