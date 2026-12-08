@@ -28,7 +28,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this tutorial, you'll learn how to transfer assets from one wallet to another.",
     category: "beginner",
-    networkId: "mtst",
+    networkId: "mmck",
     initialRoute: "/accounts",
     stepCount: 5,
     requiresWallet: false,

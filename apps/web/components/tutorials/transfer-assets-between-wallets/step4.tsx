@@ -38,21 +38,13 @@ const Step4Content = ({
       consumable by its recipient.
     </p>
     <p>
-      You'll find a second <strong>P2ID</strong> note there, holding USDCx.
-      Every Transaction pays a fee in the network's fee asset (USDCx on
-      testnet), but Wallet B is brand new and its vault is empty. So the
-      Playground asked the testnet faucet to send it some USDCx.
-    </p>
-    <p>
       Click the <em>"Consume all notes"</em> button to create a consume
-      transaction. A single Transaction can consume multiple Notes at once: this
-      one consumes both, and pays its fee out of the USDCx it receives.
-      Consuming the MDN note on its own would fail, since Wallet B would have
-      nothing to pay the fee with.
+      transaction. A single Transaction can consume multiple Notes at once: here
+      there is only one, the Note holding your MDN tokens.
     </p>
     <p>
-      The preview dialog lets you check the asset changes about to occur, and
-      the fee. Then click <em>"Submit"</em> to complete the transfer.
+      The preview dialog lets you check the asset changes about to occur. Then
+      click <em>"Submit"</em> to complete the transfer.
     </p>
     {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- silent animated diagram */}
     <video className="max-h-64 object-contain" autoPlay loop>
@@ -94,8 +86,8 @@ const Step4: TutorialStep = {
           titleWhenCompleted="The Note has been consumed."
           description={
             <p>
-              Click <em>"Consume all notes"</em> to consume both notes at once,
-              then preview and submit the resulting Transaction.
+              Click <em>"Consume all notes"</em> to consume the Note, then
+              preview and submit the resulting Transaction.
             </p>
           }
         />

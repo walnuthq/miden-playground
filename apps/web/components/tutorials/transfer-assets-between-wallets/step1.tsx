@@ -1,9 +1,9 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
 import { BulletList } from "@/components/tutorials/prose";
-import useWalletB from "@/components/tutorials/transfer-assets-between-wallets/use-wallet-b";
-import WalletBAlert from "@/components/tutorials/transfer-assets-between-wallets/wallet-b-alert";
 import TutorialLink from "@/components/tutorials/tutorial-link";
+import TutorialSetupAlert from "@/components/tutorials/tutorial-setup-alert";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
+import useTutorialSetup from "@/components/tutorials/use-tutorial-setup";
 import useAccounts from "@/hooks/use-accounts";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
@@ -51,8 +51,9 @@ const Step1Content = ({
 const Step1: TutorialStep = {
   title: "Explore the accounts.",
   Content: () => {
-    const { faucets } = useAccounts();
-    const { walletA, walletB } = useWalletB();
+    const { faucets, wallets } = useAccounts();
+    const walletA = wallets.find(({ name }) => name === "Wallet A");
+    const walletB = wallets.find(({ name }) => name === "Wallet B");
     const faucet = faucets.find(({ name }) => name === "MDN Faucet");
     return (
       <>
@@ -62,18 +63,14 @@ const Step1: TutorialStep = {
           description="Click each account to explore its current state, and confirm
             that Wallet A holds MDN tokens."
         />
-        <WalletBAlert />
+        <TutorialSetupAlert />
       </>
     );
   },
   NextStepButton: () => {
-    const { walletB } = useWalletB();
-    return (
-      <NextStepButton
-        text={walletB ? undefined : "Creating Wallet B…"}
-        disabled={!walletB}
-      />
-    );
+    // The three accounts are created when the tutorial opens, Wallet B last.
+    const { ready } = useTutorialSetup();
+    return <NextStepButton disabled={!ready} />;
   },
 };
 

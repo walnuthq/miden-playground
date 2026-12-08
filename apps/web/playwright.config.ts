@@ -1,7 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end tutorial tests. They run against a live Playground on testnet,
-// so transactions are proven and submitted for real: expect minutes per test.
+// End-to-end tests. They run against a live Playground, most of them on
+// testnet, where transactions are proven and submitted for real: expect
+// minutes per test. Those on the MockChain (tutorials 1, 2, 7 and 13, the
+// MockChain sandbox) take seconds.
 //
 // PLAYWRIGHT_BASE_URL selects the deployment (default: local dev server, which
 // must already be running, along with apps/api for tutorials that compile
@@ -11,9 +13,9 @@ export default defineConfig({
   // Checks the Bread Wallet version (see e2e/global-setup.ts).
   globalSetup: "./e2e/global-setup.ts",
   // Each test has its own browser store and creates its own accounts, so spec
-  // files run in parallel. What they do share can't collide within a run: only
-  // tutorial 2 uses the shared Wallet A, and tutorial 6's count check tolerates
-  // other increments. More workers hit Para's rate limit (429s at 6).
+  // files run in parallel. What they do share can't collide within a run:
+  // tutorial 6's count check tolerates other increments. More workers hit
+  // Para's rate limit (429s at 6).
   fullyParallel: false,
   workers: 4,
   forbidOnly: !!process.env.CI,

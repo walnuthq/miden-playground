@@ -139,7 +139,7 @@ test("a Rust-era workspace, its saved projects and progress are reset", async ({
       projectName: "Rust workspace",
       completedTutorials: ["create-and-fund-wallet"],
       tutorialProgress: {
-        "transfer-assets-between-wallets": progress(2),
+        "connect-wallet-and-sign-transactions": progress(2),
         "private-transfers": progress(1),
       },
     },
@@ -161,12 +161,12 @@ test("a Rust-era workspace, its saved projects and progress are reset", async ({
       },
       {
         kind: "tutorial",
-        id: "transfer-assets-between-wallets",
-        name: "transfer-assets-between-wallets",
+        id: "connect-wallet-and-sign-transactions",
+        name: "connect-wallet-and-sign-transactions",
         networkId: "mtst",
         state: {
           scripts: [rustScript("tutorial-rust")],
-          tutorialId: "transfer-assets-between-wallets",
+          tutorialId: "connect-wallet-and-sign-transactions",
         },
       },
       {
@@ -219,9 +219,12 @@ test("a Rust-era workspace, its saved projects and progress are reset", async ({
       ),
     ).toBeVisible();
     // Its saved progress held a Rust script: it starts over.
-    const card2 = await tutorialCard(page, "Transfer assets between wallets");
+    const card3 = await tutorialCard(
+      page,
+      "Connect a wallet and sign transactions",
+    );
     await expect(
-      card2.getByRole("button", { name: "Start tutorial" }),
+      card3.getByRole("button", { name: "Start tutorial" }),
     ).toBeVisible();
     const card4 = await tutorialCard(page, "Private transfers");
     await expect(

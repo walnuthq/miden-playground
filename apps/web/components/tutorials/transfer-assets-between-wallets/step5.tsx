@@ -11,17 +11,17 @@ const Step5Content = ({ walletB }: { walletB?: Account }) => (
       <TutorialLink href={`/accounts/${walletB?.identifier}`}>
         Wallet B
       </TutorialLink>{" "}
-      should now list the MDN tokens you transferred, along with the USDCx left
-      after paying the fee. Its nonce went from 0 to 1: the consume transaction
-      was its first.
+      should now list the MDN tokens you transferred. Its nonce went from 0 to
+      1: the consume transaction was its first.
     </p>
     <p>
       Congratulations! You have successfully used the Miden Playground to
       transfer assets between two wallets.
     </p>
     <p>
-      Along the way, you performed core Miden operations: executing and proving
-      Transactions, and creating and consuming Notes.
+      Along the way, you performed core Miden operations: executing
+      Transactions, and creating and consuming Notes. They work the same way on
+      a real network, where each Transaction is also proven.
     </p>
   </>
 );

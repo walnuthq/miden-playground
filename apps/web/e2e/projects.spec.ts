@@ -10,6 +10,8 @@ import {
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 const tutorial2 = "Transfer assets between wallets";
+// On Testnet, with an account in its state from the start.
+const tutorial10 = "Foreign procedure invocation";
 
 // Waits for the app to be live on `network` after a switch to it: the switch
 // replaces the page with the app shell, whose badge names the new network
@@ -401,15 +403,21 @@ const savedTutorial = (page: Page, id: string) =>
 // land in that store. The switch takes about 10.4 s, as long as either
 // request's deadline, so neither can be held through it alone. Hold C: the
 // switch starts when the prover is called, the prover is held for its
-// deadline minus 3 s, then the submit is held until the tutorial's `Wallet A`
-// row is visible (its store is imported), or for the submit deadline minus
-// 3 s, then let through. The test asserts the submit was answered after the
+// deadline minus 3 s, then the submit is held until the next tutorial's
+// `Counter Contract` is listed (its store is imported), or for the
+// submit deadline minus 3 s, then let through. The test asserts the submit was answered after the
 // import, then that nothing of the deploy shows up in the tutorial or in its
 // saved store.
 test("a deploy that succeeds after leaving its example doesn't reach the next workspace", async ({
   page,
 }) => {
   logBrowserErrors(page);
+  // Tutorial 10 opens on its scripts page: its accounts are read from the
+  // sidebar, without a page load, which would cut the deploy.
+  const counterLinks = page.getByRole("link", {
+    name: "Counter Contract",
+    exact: true,
+  });
   // Registered from the start: the warning comes 1-2 s after the node's answer.
   let deployAbandoned = false;
   page.on("console", (message) => {
@@ -455,11 +463,10 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
 
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "Tutorials" }).click();
-  await page.getByRole("menuitem", { name: /^2\. / }).click();
-  await expect(switcher(page)).toContainText(tutorial2, { timeout: 60_000 });
-  await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible({
-    timeout: 60_000,
-  });
+  await page.getByRole("menuitem", { name: /^10\. / }).click();
+  await expect(switcher(page)).toContainText(tutorial10, { timeout: 60_000 });
+  // The tutorial's own Counter Contract, in its state from the start.
+  await expect(counterLinks).toHaveCount(1, { timeout: 60_000 });
   imported = true;
   expect(await submitAnswer, "the node never answered the submit").toBe(200);
   expect(
@@ -483,9 +490,8 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
     .toBe(true);
   // The settle lets the page render whatever the deploy wrote.
   await page.waitForTimeout(5_000);
-  await expect(page.getByRole("row", { name: /Counter Contract/ })).toHaveCount(
-    0,
-  );
+  // Still the tutorial's only: the example's deploy added none.
+  await expect(counterLinks).toHaveCount(1);
   await expect(
     page.getByText(/Counter Contract (deployed|couldn't)/),
   ).toHaveCount(0);
@@ -503,7 +509,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   });
   const { state, store } = await savedTutorial(
     page,
-    "transfer-assets-between-wallets",
+    "foreign-procedure-invocation",
   );
   const normalize = (id: string) => id.toLowerCase().replace(/^0x/, "");
   const stateIds = new Set(

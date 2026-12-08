@@ -5,17 +5,18 @@ import {
   ButtonName,
   ExternalLink,
 } from "@/components/tutorials/prose";
-import useWalletB from "@/components/tutorials/transfer-assets-between-wallets/use-wallet-b";
-import WalletBAlert from "@/components/tutorials/transfer-assets-between-wallets/wallet-b-alert";
 import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
+import useAccounts from "@/hooks/use-accounts";
 import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
 import { noteTargetId } from "@/lib/utils/note-target";
 
 const useCompleted = () => {
-  const { walletA, walletB } = useWalletB();
+  const { wallets } = useAccounts();
+  const walletA = wallets.find(({ name }) => name === "Wallet A");
+  const walletB = wallets.find(({ name }) => name === "Wallet B");
   const { transactions } = useTransactions();
   const transaction = transactions.find(({ accountId, outputNotes }) => {
     const [outputNote] = outputNotes;
@@ -87,9 +88,9 @@ const Step2Content = ({
       Leave it as it is and click <em>"Preview"</em>. The preview step
       summarizes the changes the Transaction will make to{" "}
       <strong>Wallet A</strong>. When you're ready, click <em>"Submit"</em> to
-      execute the Transaction. This can take a few moments, because a
-      zero-knowledge proof of the Transaction has to be generated, which is
-      computationally intensive.
+      execute the Transaction. On a real network this takes a few moments,
+      because a zero-knowledge proof of the Transaction has to be generated,
+      which is computationally intensive. The MockChain skips proving.
     </p>
   </>
 );
@@ -97,7 +98,9 @@ const Step2Content = ({
 const Step2: TutorialStep = {
   title: "Submit a send transaction.",
   Content: () => {
-    const { walletA, walletB } = useWalletB();
+    const { wallets } = useAccounts();
+    const walletA = wallets.find(({ name }) => name === "Wallet A");
+    const walletB = wallets.find(({ name }) => name === "Wallet B");
     const completed = useCompleted();
     return (
       <>
@@ -109,7 +112,6 @@ const Step2: TutorialStep = {
           description="Follow the instructions above to create and submit a send
             transaction from Wallet A."
         />
-        <WalletBAlert />
       </>
     );
   },

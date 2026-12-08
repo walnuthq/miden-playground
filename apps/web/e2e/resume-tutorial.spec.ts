@@ -70,10 +70,12 @@ test("resume a tutorial left for another one", async ({ page }) => {
     wallet = await startTutorial1WithWallet(page);
   });
 
-  await test.step("leave it for tutorial 2, on Testnet", async () => {
+  await test.step("leave it for tutorial 2, on a MockChain of its own", async () => {
     await startTutorial(page, tutorial2);
-    await expectTestnetBadge(page);
-    await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible();
+    await expectMockChainBadge(page);
+    await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
+      timeout: MOCK_TIMEOUT,
+    });
     await expect(wallet()).toBeHidden();
   });
 
@@ -149,7 +151,11 @@ test("start over when saved progress can't be restored", async ({ page }) => {
   logBrowserErrors(page);
   const wallet = await startTutorial1WithWallet(page);
   await startTutorial(page, tutorial2);
-  await expectTestnetBadge(page);
+  await expectMockChainBadge(page);
+  // Its setup is workspace work: the next switch would wait for it anyway.
+  await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
 
   await test.step("stamp the saved store with a newer client", async () => {
     await page.evaluate(
