@@ -4,10 +4,13 @@ import {
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { networkBadge, TESTNET_BADGE } from "./projects-menu";
 import {
+  expectStep,
   logBrowserErrors,
   nextStep,
   startTutorial,
+  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "./tutorial";
 
@@ -104,5 +107,20 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
         }),
     ).toContainText("100");
     await expect(panel.nextTutorialButton).toBeVisible();
+  });
+
+  await test.step("the next tutorial opens on its own chain, Testnet", async () => {
+    await panel.nextTutorialButton.click();
+    await expect(
+      panel.root.getByText("Transfer assets between wallets"),
+    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expectStep(page, 1);
+    await expect(page.getByRole("row", { name: /MDN Faucet/ })).toHaveCount(1);
+    await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
+      timeout: TRANSACTION_TIMEOUT,
+    });
   });
 });
