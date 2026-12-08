@@ -1,8 +1,9 @@
 # Tutorials 1, 2, 7 and 13 on the MockChain
 
 Status: planned 2026-12-08. PR 1 (groundwork and tutorial 7) is merged
-(#934), as is PR 2 (tutorial 13, #935); PR 3 (start-up accounts and tutorial 1)
-is on `feat/mockchain-tutorial-1`; PR 4 not started. Decisions settled with the
+(#934), as are PR 2 (tutorial 13, #935) and PR 3 (start-up accounts and
+tutorial 1, #937); PR 4 (tutorial 2, fees in tutorial 3) is on
+`feat/mockchain-tutorial-2`. Decisions settled with the
 user the same day (below). Spikes run the same day on a throwaway branch
 (deleted): every flow below was seen working, results in "Spike findings". Four PRs, one
 agent each, in order. This is section F of `spec/mockchain-sandbox.md`
@@ -424,6 +425,20 @@ Branch `feat/mockchain-tutorial-2`.
 Check: as PR 3, plus tutorial 3 by hand with Bread (tutorials-qa skill), and
 `grep -rin "testnet\|usdcx\|fee" components/tutorials/transfer-assets-between-wallets`
 returning nothing.
+
+What PR 4 found, beyond the plan:
+
+- **A reload can lose a transaction.** Held at the save of the mint's or the
+  consume's block, then reloaded, the setup resumed on a store ahead of its
+  chain and panicked the mock client (`cannot transition to any of the
+  remaining states`). The spike's reloads never fell in that window. The
+  setup now syncs first and replaces an account that still has a pending
+  transaction (`docs/claude/mockchain-sandbox.md`). The same window exists for
+  a transaction the user submits on any MockChain workspace: not handled.
+- **Not covered any more** (decided, item 5): a wallet creation whose prover
+  fails, and a Testnet send of an asset whose faucet was deleted.
+- `Tutorial.store` is null for every tutorial now: the field and
+  `enterTutorial`'s `nextStore: tutorial.store` are left in place.
 
 ## For every PR
 
