@@ -1,12 +1,10 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
 import { ExternalLink } from "@/components/tutorials/prose";
+import useTransfer from "@/components/tutorials/transfer-assets-between-wallets/use-transfer";
 import TutorialLink from "@/components/tutorials/tutorial-link";
-import useAccounts from "@/hooks/use-accounts";
-import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { Transaction, TransactionNote } from "@/lib/types/transaction";
 import type { TutorialStep } from "@/lib/types/tutorial";
-import { noteTargetId } from "@/lib/utils/note-target";
 
 const Step3Content = ({
   note,
@@ -58,22 +56,13 @@ const Step3Content = ({
 const Step3: TutorialStep = {
   title: "Inspect the transaction and its output note.",
   Content: () => {
-    const { wallets } = useAccounts();
-    const walletA = wallets.find(({ name }) => name === "Wallet A");
-    const walletB = wallets.find(({ name }) => name === "Wallet B");
-    const { transactions } = useTransactions();
-    // The send: Wallet A's transaction whose output note pays Wallet B.
-    const transaction = transactions.find(({ accountId, outputNotes }) => {
-      const [outputNote] = outputNotes;
-      return (
-        accountId === walletA?.id &&
-        !!outputNote &&
-        noteTargetId(outputNote) === walletB?.id
-      );
-    });
-    const note = transaction?.outputNotes[0];
+    const { walletB, send } = useTransfer();
     return (
-      <Step3Content transaction={transaction} note={note} walletB={walletB} />
+      <Step3Content
+        transaction={send}
+        note={send?.outputNotes[0]}
+        walletB={walletB}
+      />
     );
   },
   NextStepButton,

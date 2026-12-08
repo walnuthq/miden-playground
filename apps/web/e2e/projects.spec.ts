@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { launchExample, startExample } from "./example";
+import { expectMockChainBadge } from "./mock-chain";
 import {
   clickProjectsItem,
   closeMenu,
@@ -246,6 +247,7 @@ test("save, open and delete projects", async ({ page }) => {
     await page.getByRole("menuitem", { name: "Tutorials" }).click();
     await page.getByRole("menuitem", { name: /^2\. / }).click();
     await expect(switcher(page)).toContainText(tutorial2, { timeout: 60_000 });
+    await expectMockChainBadge(page);
     await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible({
       timeout: 60_000,
     });
@@ -341,6 +343,7 @@ test("a deploy still running doesn't reach the next workspace", async ({
   await page.getByRole("menuitem", { name: "Tutorials" }).click();
   await page.getByRole("menuitem", { name: /^2\. / }).click();
   await expect(switcher(page)).toContainText(tutorial2, { timeout: 60_000 });
+  await expectMockChainBadge(page);
   await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible({
     timeout: 60_000,
   });

@@ -1,6 +1,6 @@
 import NextTutorialButton from "@/components/tutorials/next-tutorial-button";
+import useTransfer from "@/components/tutorials/transfer-assets-between-wallets/use-transfer";
 import TutorialLink from "@/components/tutorials/tutorial-link";
-import useAccounts from "@/hooks/use-accounts";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -29,8 +29,7 @@ const Step5Content = ({ walletB }: { walletB?: Account }) => (
 const Step5: TutorialStep = {
   title: "Confirm the assets have been transferred.",
   Content: () => {
-    const { wallets } = useAccounts();
-    const walletB = wallets.find(({ name }) => name === "Wallet B");
+    const { walletB } = useTransfer();
     return <Step5Content walletB={walletB} />;
   },
   NextStepButton: NextTutorialButton,

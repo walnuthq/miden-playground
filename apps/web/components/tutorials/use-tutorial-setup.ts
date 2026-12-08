@@ -102,30 +102,38 @@ const useTutorialSetup = () => {
     // `submitNewTransaction`, whose record needs the accounts of the render
     // that created it: so the Transactions page starts empty.
     const run = async () => {
+      // The client's own sync, then the SDK's: `sync()` alone returns at once
+      // while the 5 s auto-sync runs, and the setup would read a store that
+      // hasn't seen the block it just proved.
+      const syncStore = async () => {
+        await client.syncState();
+        await sync();
+      };
       // The accounts of an earlier run whose last transaction was lost: a
       // reload between a transaction's execution and the save of its block
       // leaves a chain without it and a store where it stays pending, with
       // its account ahead of the chain. That account's next transaction
       // panics the mock client, so it's replaced. After a sync, a pending
       // transaction is a lost one: nothing else runs yet.
-      const lostAccountIds = async () => {
-        await sync();
+      const accountIdsAheadOfChain = async () => {
+        await syncStore();
         const records = await client.getTransactions(
           WasmTransactionFilter.uncommitted(),
         );
         return new Set(records.map((record) => record.accountId().toString()));
       };
-      const lost =
-        faucet || walletA ? await lostAccountIds() : new Set<string>();
-      const replaced = async (account: { id: string }) => {
+      const aheadOfChain =
+        faucet || walletA ? await accountIdsAheadOfChain() : new Set<string>();
+      // Unlists an account that can't be used: a new one takes its name.
+      const unlist = async (account: { id: string }) => {
         await deleteAccount(account.id);
         return undefined;
       };
-      const keptFaucet =
-        faucet && lost.has(faucet.id) ? await replaced(faucet) : faucet;
+      const usableFaucet =
+        faucet && aheadOfChain.has(faucet.id) ? await unlist(faucet) : faucet;
       // `newFaucet` commits the faucet in a block of its own.
-      const mdn =
-        keptFaucet ??
+      const mdnFaucet =
+        usableFaucet ??
         (await newFaucet({
           name: MDN_FAUCET,
           storageMode: "public",
@@ -142,39 +150,39 @@ const useTutorialSetup = () => {
       }
       // With a new faucet, a new Wallet A too: the old one may be listed a
       // note of the lost mint.
-      const keptWalletA =
-        walletA && (!keptFaucet || lost.has(walletA.id))
-          ? await replaced(walletA)
+      const usableWalletA =
+        walletA && (!usableFaucet || aheadOfChain.has(walletA.id))
+          ? await unlist(walletA)
           : walletA;
-      const a =
-        keptWalletA ??
+      const fundedWallet =
+        usableWalletA ??
         (await newWallet({ name: WALLET_A, storageMode: "public" }));
       // A wasm object is consumed by the call it's passed to: one per call.
-      const aId = () => WasmAccountId.fromHex(a.id);
-      const mdnId = () => WasmAccountId.fromHex(mdn.id);
+      const walletId = () => WasmAccountId.fromHex(fundedWallet.id);
+      const faucetId = () => WasmAccountId.fromHex(mdnFaucet.id);
       const storedWalletA = async () => {
-        const account = await client.getAccount(aId());
+        const account = await client.getAccount(walletId());
         if (!account) {
           throw new Error("Account not found");
         }
         return account;
       };
       const consumable = async () =>
-        (await client.getConsumableNotes(aId())).map((record) =>
+        (await client.getConsumableNotes(walletId())).map((record) =>
           record.inputNoteRecord().toNote(),
         );
       // A block per transaction: nothing else produces one on a mock chain.
       const commit = async () => {
         await proveMockBlock(mockClient);
-        await sync();
+        await syncStore();
       };
       if ((await storedWalletA()).vault().fungibleAssets().length === 0) {
         if ((await consumable()).length === 0) {
           await execute({
-            accountId: mdnId(),
+            accountId: faucetId(),
             request: await client.newMintTransactionRequest(
-              aId(),
-              mdnId(),
+              walletId(),
+              faucetId(),
               WasmNoteType.Public,
               WALLET_A_FUNDS,
             ),
@@ -182,10 +190,10 @@ const useTutorialSetup = () => {
           await commit();
         }
         await execute({
-          accountId: aId(),
+          accountId: walletId(),
           request: await client.newConsumeTransactionRequest(
             await consumable(),
-            aId(),
+            walletId(),
           ),
         });
         await commit();
@@ -195,8 +203,8 @@ const useTutorialSetup = () => {
       updateAccount(
         wasmAccountToAccount({
           wasmAccount: await storedWalletA(),
-          name: a.name,
-          updatedAt: a.updatedAt,
+          name: fundedWallet.name,
+          updatedAt: fundedWallet.updatedAt,
         }),
       );
       // Off chain until its first transaction: its nonce is 0.

@@ -5,29 +5,11 @@ import {
   ButtonName,
   ExternalLink,
 } from "@/components/tutorials/prose";
+import useTransfer from "@/components/tutorials/transfer-assets-between-wallets/use-transfer";
 import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
-import useAccounts from "@/hooks/use-accounts";
-import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
-import { noteTargetId } from "@/lib/utils/note-target";
-
-const useCompleted = () => {
-  const { wallets } = useAccounts();
-  const walletA = wallets.find(({ name }) => name === "Wallet A");
-  const walletB = wallets.find(({ name }) => name === "Wallet B");
-  const { transactions } = useTransactions();
-  const transaction = transactions.find(({ accountId, outputNotes }) => {
-    const [outputNote] = outputNotes;
-    return (
-      accountId === walletA?.id &&
-      !!outputNote &&
-      noteTargetId(outputNote) === walletB?.id
-    );
-  });
-  return !!transaction;
-};
 
 const Step2Content = ({
   walletA,
@@ -98,15 +80,12 @@ const Step2Content = ({
 const Step2: TutorialStep = {
   title: "Submit a send transaction.",
   Content: () => {
-    const { wallets } = useAccounts();
-    const walletA = wallets.find(({ name }) => name === "Wallet A");
-    const walletB = wallets.find(({ name }) => name === "Wallet B");
-    const completed = useCompleted();
+    const { walletA, walletB, send } = useTransfer();
     return (
       <>
         <Step2Content walletA={walletA} walletB={walletB} />
         <TutorialStepAlert
-          completed={completed}
+          completed={!!send}
           title="Action required: Submit a send transaction."
           titleWhenCompleted="Your send transaction has been submitted."
           description="Follow the instructions above to create and submit a send
@@ -116,8 +95,8 @@ const Step2: TutorialStep = {
     );
   },
   NextStepButton: () => {
-    const completed = useCompleted();
-    return <NextStepButton disabled={!completed} />;
+    const { send } = useTransfer();
+    return <NextStepButton disabled={!send} />;
   },
 };
 

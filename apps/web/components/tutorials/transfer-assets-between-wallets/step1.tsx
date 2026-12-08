@@ -1,10 +1,10 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
 import { BulletList } from "@/components/tutorials/prose";
+import useTransfer from "@/components/tutorials/transfer-assets-between-wallets/use-transfer";
 import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialSetupAlert from "@/components/tutorials/tutorial-setup-alert";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import useTutorialSetup from "@/components/tutorials/use-tutorial-setup";
-import useAccounts from "@/hooks/use-accounts";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -51,10 +51,7 @@ const Step1Content = ({
 const Step1: TutorialStep = {
   title: "Explore the accounts.",
   Content: () => {
-    const { faucets, wallets } = useAccounts();
-    const walletA = wallets.find(({ name }) => name === "Wallet A");
-    const walletB = wallets.find(({ name }) => name === "Wallet B");
-    const faucet = faucets.find(({ name }) => name === "MDN Faucet");
+    const { faucet, walletA, walletB } = useTransfer();
     return (
       <>
         <Step1Content walletA={walletA} walletB={walletB} faucet={faucet} />

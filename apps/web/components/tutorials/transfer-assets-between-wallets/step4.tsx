@@ -1,15 +1,14 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
+import useTransfer from "@/components/tutorials/transfer-assets-between-wallets/use-transfer";
 import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
-import useAccounts from "@/hooks/use-accounts";
 import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
 const useCompleted = () => {
-  const { wallets } = useAccounts();
+  const { walletB } = useTransfer();
   const { transactions } = useTransactions();
-  const walletB = wallets.find(({ name }) => name === "Wallet B");
   const transaction = transactions.find(
     ({ accountId }) => accountId === walletB?.id,
   );
@@ -73,9 +72,7 @@ const Step4Content = ({
 const Step4: TutorialStep = {
   title: "Consume the output note.",
   Content: () => {
-    const { accounts } = useAccounts();
-    const walletA = accounts.find(({ name }) => name === "Wallet A");
-    const walletB = accounts.find(({ name }) => name === "Wallet B");
+    const { walletA, walletB } = useTransfer();
     const completed = useCompleted();
     return (
       <>
