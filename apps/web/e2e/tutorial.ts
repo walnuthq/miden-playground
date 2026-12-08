@@ -2,6 +2,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 // Testnet transactions are executed, proven (remotely) and submitted from the
 // browser, so they take from a few seconds to a couple of minutes.
+// A guardian wallet's signer key as the Playground copies it: a serialized
+// Falcon key in hex (lib/utils/signer-key.ts).
+export const SIGNER_KEY_PATTERN = /^[0-9a-f]{2564}$/;
+
 export const TRANSACTION_TIMEOUT = 3 * 60_000;
 
 // Helpers for driving the tutorial side panel.

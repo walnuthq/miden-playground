@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  isSignerKey,
   SIGNER_KEY_BYTES,
   signerKeyBytes,
   signerKeyToHex,
@@ -55,5 +56,27 @@ describe("signerKeyBytes", () => {
     assert.throws(() => signerKeyBytes(`${hex}0`), /not 2565/);
     // A serialized ECDSA key: the Playground signs with Falcon.
     assert.throws(() => signerKeyBytes("ab".repeat(33)), /2564.*not 66/);
+  });
+
+  test("refuses a key of another scheme, padded to the length", () => {
+    const ecdsa = Uint8Array.from(bytes);
+    ecdsa[0] = 1;
+    assert.throws(
+      () => signerKeyBytes(signerKeyToHex(ecdsa)),
+      /isn't a signer key/,
+    );
+  });
+});
+
+describe("isSignerKey", () => {
+  test("takes a Falcon key's bytes", () => {
+    assert.equal(isSignerKey(bytes), true);
+  });
+
+  test("refuses an ECDSA key's bytes", () => {
+    assert.equal(
+      isSignerKey(Uint8Array.from([1, ...bytes.slice(1, 33)])),
+      false,
+    );
   });
 });

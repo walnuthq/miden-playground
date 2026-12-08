@@ -5,7 +5,7 @@ import {
 } from "@miden-sdk/miden-sdk";
 import { FalconSigner } from "@openzeppelin/miden-multisig-client";
 import {
-  SIGNER_KEY_BYTES,
+  isSignerKey,
   signerKeyBytes,
   signerKeyToHex,
 } from "@/lib/utils/signer-key";
@@ -18,26 +18,24 @@ import {
 // Falcon, like the sandbox wallets: post-quantum. Its serialized secret key is
 // 1282 bytes, so the user copies it with a button and nothing prints it.
 // Miden Guardian's own key is asked for in the same scheme.
+// The scheme is named here and in `isSignerKey` (lib/utils/signer-key.ts),
+// nowhere else.
 export const SIGNER_SCHEME = "falcon";
+const newKey = () => AuthSecretKey.rpoFalconWithRNG();
+const toSigner = (secretKey: AuthSecretKey) => new FalconSigner(secretKey);
 
-export const newSigner = () =>
-  new FalconSigner(AuthSecretKey.rpoFalconWithRNG());
-
-// A Falcon key serializes to SIGNER_KEY_BYTES, an ECDSA one to 33:
-// `deserialize` reads either, and ignores what follows an ECDSA key.
-const isFalconKey = (secretKey: AuthSecretKey) =>
-  secretKey.serialize().length === SIGNER_KEY_BYTES;
+export const newSigner = () => toSigner(newKey());
 
 // The signer for a key read from the keystore. A guardian wallet deployed
 // before the signer moved to Falcon holds an ECDSA key, which no longer signs
 // here.
 export const signerFromKey = (secretKey: AuthSecretKey) => {
-  if (!isFalconKey(secretKey)) {
+  if (!isSignerKey(secretKey.serialize())) {
     throw new Error(
       "This guardian wallet uses an older signer key. Deploy a new one.",
     );
   }
-  return new FalconSigner(secretKey);
+  return toSigner(secretKey);
 };
 
 // A guardian wallet's signer key, read from the keystore, or null when the
@@ -73,8 +71,5 @@ export const signerFromHex = (text: string) => {
   } catch {
     throw new Error("This isn't a signer key.");
   }
-  if (!isFalconKey(secretKey)) {
-    throw new Error("This isn't a signer key.");
-  }
-  return new FalconSigner(secretKey);
+  return toSigner(secretKey);
 };
