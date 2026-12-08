@@ -13,7 +13,10 @@ import {
   putProject,
 } from "@/lib/utils/project";
 import { stateDeserializer, stateSerializer } from "@/lib/utils/state";
-import { workspaceLeft } from "@/lib/utils/workspace-guard";
+import {
+  workspaceLeft,
+  workspaceWorkSettled,
+} from "@/lib/utils/workspace-guard";
 
 type ProjectRef = { kind: ProjectKind; id: string; name: string };
 
@@ -32,6 +35,9 @@ const useProjects = () => {
     { kind, id, name }: ProjectRef,
     stateOverrides: Partial<State> = {},
   ): Promise<Project> => {
+    // A tutorial's start-up accounts are built in several transactions: a
+    // store dumped between two of them is one its chain disagrees with.
+    await workspaceWorkSettled();
     const store = await exportStore();
     // A MockChain sandbox's chain isn't in its store. Dumped after the store:
     // a block proven in between leaves the store behind the chain, which a

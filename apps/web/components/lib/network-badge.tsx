@@ -4,11 +4,13 @@ import { toast } from "sonner";
 import { useInterval } from "usehooks-ts";
 import useGlobalContext from "@/components/global-context/hook";
 import { NetworkBadgeView } from "@/components/lib/network-badge-view";
+import { tutorialMovedChain } from "@/components/tutorials/meta";
 import useAppState from "@/hooks/use-app-state";
 import useDocumentVisible from "@/hooks/use-document-visible";
 import useExamples, { EXAMPLE_DEPLOY_FAILED_TOAST } from "@/hooks/use-examples";
 import useNetwork from "@/hooks/use-network";
 import { useImportProjectLinkAccounts } from "@/hooks/use-project-link";
+import useTutorials from "@/hooks/use-tutorials";
 import { deletedRustProjects } from "@/lib/utils/project";
 import { takeWorkspaceReset } from "@/lib/utils/rust-state";
 import { workspaceLeft } from "@/lib/utils/workspace-guard";
@@ -20,6 +22,10 @@ let callingPopState = false;
 // can cancel a deploy, it can take minutes, and it can't write to the next
 // workspace anyway (see GlobalContextProvider).
 let deployingWorkspaceRun: number | null = null;
+// Whether the page's workspace was checked for a tutorial that moved to
+// another chain: once per load, when its state and its network are the stored
+// ones. During a switch they're one workspace's and the next one's.
+let movedTutorialChecked = false;
 
 // The live network badge: `NetworkBadgeView` (SDK-free, the app shell's too)
 // with the client's sync state, and the app's own sync loop.
@@ -32,6 +38,7 @@ const NetworkBadge = () => {
     submittingTransaction,
     nextState,
     workspaceRun,
+    tutorialId,
     tutorialProgress,
   } = useGlobalContext();
   const switching = nextState !== null;
@@ -67,6 +74,22 @@ const NetworkBadge = () => {
     resetWorkspace().catch((error) =>
       console.error("ERROR: resetWorkspace", error),
     );
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- on mount only.
+  }, []);
+  // The active tutorial moved to another chain in a release (tutorial 1 to
+  // the MockChain): what it starts with there was never built here, so it
+  // starts over on its chain, without a word.
+  const { restartTutorial } = useTutorials();
+  useEffect(() => {
+    if (movedTutorialChecked) {
+      return;
+    }
+    movedTutorialChecked = true;
+    if (tutorialMovedChain(tutorialId, networkId)) {
+      restartTutorial(tutorialId).catch((error) =>
+        console.error("ERROR: restartTutorial", error),
+      );
+    }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- on mount only.
   }, []);
   const { exampleId, exampleScript, loadExample } = useExamples();

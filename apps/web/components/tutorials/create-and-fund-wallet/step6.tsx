@@ -15,11 +15,12 @@ const Step6Content = ({ wallet }: { wallet?: Account }) => (
     </p>
     <p>
       Congratulations! You have successfully used the Miden Playground to
-      interact with the Miden network and a faucet.
+      interact with a MockChain and a faucet.
     </p>
     <p>
-      Along the way, you performed core Miden operations: executing and proving
-      Transactions, and creating and consuming Notes.
+      Along the way, you performed core Miden operations: executing
+      Transactions, and creating and consuming Notes. They work the same way on
+      a real network, where each Transaction is also proven.
     </p>
   </>
 );

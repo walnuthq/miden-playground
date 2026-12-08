@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createCounterScript } from "./editor";
+import { networkBadge, TESTNET_BADGE } from "./projects-menu";
 import {
   logBrowserErrors,
   startTutorial,
@@ -17,8 +18,12 @@ test("create wallet: recovers when the prover fails, then retries", async ({
   // The prover is called to fund the wallet, once it's in the client's store.
   const prover = /tx-prover\.testnet\.miden\.io/;
   await page.route(prover, (route) => route.abort());
-  // Only tutorials and the mock network offer to create a wallet.
-  await startTutorial(page, "Create and fund a wallet");
+  // On Testnet only tutorial 2's workspace offers to create a wallet (the
+  // MockChain, where tutorial 1 runs, calls no prover).
+  await startTutorial(page, "Transfer assets between wallets");
+  await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
+    timeout: TRANSACTION_TIMEOUT,
+  });
   await page.getByRole("button", { name: "Create new account" }).click();
   await page.getByRole("menuitem", { name: "Create new wallet" }).click();
   const dialog = page.getByRole("dialog", { name: "Create Wallet" });

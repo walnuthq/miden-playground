@@ -39,8 +39,8 @@ const Step2Content = ({ wallet }: { wallet?: Account }) => (
       </li>
     </BulletList>
     <p>
-      Let's fund your wallet with MDN tokens minted by the MDN Faucet, an
-      existing fungible faucet.
+      Let's fund your wallet with MDN tokens minted by the MDN Faucet, a
+      fungible faucet the Playground created for this tutorial.
     </p>
   </>
 );

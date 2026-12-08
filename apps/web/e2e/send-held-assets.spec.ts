@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
+import { networkBadge, TESTNET_BADGE } from "./projects-menu";
 import {
   logBrowserErrors,
   startTutorial,
@@ -10,8 +11,8 @@ import {
 // deleted from the workspace after minting) can still send them: the Send
 // dialog offers what the account holds, with the token read from the node, and
 // the account's assets table shows the faucet's address and symbol. On Testnet
-// the Playground creates wallets and faucets in a tutorial only: tutorial 1's
-// workspace, its steps left aside.
+// the Playground creates wallets and faucets in a tutorial only: tutorial 2's
+// workspace, its steps and its own Wallet A and Wallet B left aside.
 
 const createWallet = async (page: Page, name: string, timeout: number) => {
   await page.getByRole("button", { name: "Create new account" }).click();
@@ -58,17 +59,17 @@ const previewAndSubmit = async (
   await expect(dialog).toBeHidden({ timeout });
 };
 
-// Mints 10 TOK to Wallet A, which consumes them.
-const fundWalletA = async (page: Page, timeout: number) => {
+// Mints 10 TOK to the wallet, which consumes them.
+const fundWallet = async (page: Page, wallet: string, timeout: number) => {
   await openAccount(page, "Token Faucet");
   await page.getByRole("button", { name: "Create new transaction" }).click();
   await page.getByRole("menuitem", { name: "New mint transaction" }).click();
   const mint = page.getByRole("dialog", { name: /mint transaction$/ });
   await mint.getByRole("button", { name: "Select account" }).click();
-  await page.getByRole("menuitemradio", { name: "Wallet A" }).click();
+  await page.getByRole("menuitemradio", { name: wallet }).click();
   await mint.getByRole("spinbutton", { name: "Amount" }).fill("10");
   await previewAndSubmit(page, /mint transaction$/, timeout);
-  await openAccount(page, "Wallet A");
+  await openAccount(page, wallet);
   const consumeAll = page.getByRole("button", { name: "Consume all notes" });
   await expect(consumeAll).toBeVisible({ timeout });
   await consumeAll.click();
@@ -91,7 +92,7 @@ const deleteFaucet = async (page: Page) => {
   await expect(row).toHaveCount(0);
 };
 
-// Wallet A's TOK row in its assets table. A tutorial wallet also holds the
+// The wallet's TOK row in its assets table. A tutorial wallet also holds the
 // network's fee asset; the symbol may not be read yet, so leave that row out.
 const tokRow = (page: Page) =>
   page
@@ -110,19 +111,22 @@ test("send an asset whose faucet the app doesn't list (Testnet)", async ({
 }) => {
   test.setTimeout(15 * 60_000);
   logBrowserErrors(page);
-  await startTutorial(page, "Create and fund a wallet");
+  await startTutorial(page, "Transfer assets between wallets");
   await expect(page).toHaveURL(/\/accounts$/);
+  await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
+    timeout: TRANSACTION_TIMEOUT,
+  });
 
-  await test.step("create the wallets and the faucet, fund Wallet A", async () => {
-    await createWallet(page, "Wallet A", TRANSACTION_TIMEOUT);
-    await createWallet(page, "Wallet B", TRANSACTION_TIMEOUT);
+  await test.step("create the wallets and the faucet, fund the sender", async () => {
+    await createWallet(page, "Sender", TRANSACTION_TIMEOUT);
+    await createWallet(page, "Receiver", TRANSACTION_TIMEOUT);
     await createFaucet(page, TRANSACTION_TIMEOUT);
-    await fundWalletA(page, TRANSACTION_TIMEOUT);
+    await fundWallet(page, "Sender", TRANSACTION_TIMEOUT);
   });
 
   await test.step("delete the faucet: its token is read from the node", async () => {
     await deleteFaucet(page);
-    await openAccount(page, "Wallet A");
+    await openAccount(page, "Sender");
     // The faucet's address, its symbol, and the amount with its 2 decimals.
     await expect(tokRow(page)).toContainText(/mtst1/);
     await expect(tokRow(page).getByRole("cell").nth(2)).toHaveText("TOK", {
@@ -131,10 +135,10 @@ test("send an asset whose faucet the app doesn't list (Testnet)", async ({
     await expect(tokRow(page).getByRole("cell").last()).toHaveText("10");
   });
 
-  await test.step("send 2.5 TOK to Wallet B", async () => {
+  await test.step("send 2.5 TOK to the receiver", async () => {
     const dialog = await openSendDialog(page);
     await dialog.getByPlaceholder("Select an account").click();
-    await page.getByRole("option", { name: /Wallet B/ }).click();
+    await page.getByRole("option", { name: /Receiver/ }).click();
     await dialog.getByRole("button", { name: "Select asset" }).click();
     await page.getByRole("menuitemradio", { name: "TOK · 10" }).click();
     await expect(dialog.getByRole("button", { name: "TOK" })).toBeVisible();
@@ -154,7 +158,7 @@ test("an asset whose decimals can't be known can't be sent (MockChain)", async (
   await newMockChainSandbox(page);
   await createWallet(page, "Wallet A", MOCK_TIMEOUT);
   await createFaucet(page, MOCK_TIMEOUT);
-  await fundWalletA(page, MOCK_TIMEOUT);
+  await fundWallet(page, "Wallet A", MOCK_TIMEOUT);
   await deleteFaucet(page);
   await openAccount(page, "Wallet A");
   // No node to ask: the amount in base units, never at a guessed precision.

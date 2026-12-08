@@ -1,20 +1,31 @@
 import { expect, test } from "@playwright/test";
 import {
+  expectMockChainBadge,
+  MOCK_ACCOUNT_URL,
+  MOCK_TIMEOUT,
+} from "./mock-chain";
+import {
   logBrowserErrors,
   nextStep,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "./tutorial";
 
 // Tutorial 1 needs no wallet: every transaction is signed by accounts the
-// Playground creates and stores in the browser. Each test gets a fresh browser
-// context, so this runs as a brand new user.
+// Playground creates and stores in the browser. It runs on the MockChain, so
+// nothing reaches a node or a prover. Each test gets a fresh browser context,
+// so this runs as a brand new user.
 test("tutorial 1: create and fund a wallet", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Create and fund a wallet");
   await expect(page).toHaveURL(/\/accounts$/);
+  // The switch to the MockChain is over: the page is the tutorial's.
+  await expectMockChainBadge(page);
+  // The Playground creates the tutorial's faucet when it opens.
+  await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
 
   await test.step("1. create a public wallet", async () => {
     await page.getByRole("button", { name: "Create new account" }).click();
@@ -27,21 +38,21 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
       dialog.getByRole("switch", { name: /Storage mode/ }),
     ).toBeChecked();
     await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
     const walletRow = page.getByRole("row", { name: /Wallet A/ });
     await expect(walletRow).toContainText("Public");
-    await nextStep(page);
+    await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
   await test.step("2. inspect the account ID", async () => {
     await expect(
       panel.root.getByRole("link", { name: /\(Wallet A\)/ }),
     ).toBeVisible();
-    await nextStep(page);
+    await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
   await test.step("3. mint 100 MDN to the wallet", async () => {
-    await panel.openLink("faucet page", /\/accounts\/mtst1[0-9a-z]+$/);
+    await panel.openLink("faucet page", MOCK_ACCOUNT_URL);
     await page.getByRole("button", { name: "Create new transaction" }).click();
     await page.getByRole("menuitem", { name: "New mint transaction" }).click();
     // Titled "Configure mint transaction", then "Preview mint transaction".
@@ -50,12 +61,12 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
     await page.getByRole("menuitemradio", { name: "Wallet A" }).click();
     await dialog.getByRole("spinbutton", { name: "Amount" }).fill("100");
     await dialog.getByRole("button", { name: "Preview" }).click();
-    // The preview executes the transaction locally before it's proven.
+    // The preview executes the transaction locally.
     await expect(dialog.getByText("will be created as a result")).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
+      timeout: MOCK_TIMEOUT,
     });
     await dialog.getByRole("button", { name: "Submit" }).click();
-    await nextStep(page);
+    await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
   await test.step("4. inspect the mint transaction", async () => {
@@ -65,7 +76,7 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
         hasText: "100 MDN",
       }),
     ).toBeVisible();
-    await nextStep(page);
+    await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
   await test.step("5. consume the P2ID note with the wallet", async () => {
@@ -77,13 +88,13 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
       .getByRole("button", { name: "Consume note with Wallet A" })
       .click();
     const submit = page.getByRole("button", { name: "Submit" });
-    await expect(submit).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expect(submit).toBeVisible({ timeout: MOCK_TIMEOUT });
     await submit.click();
-    await nextStep(page);
+    await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
   await test.step("6. the wallet holds 100 MDN", async () => {
-    await panel.openLink("your wallet", /\/accounts\/mtst1[0-9a-z]+$/);
+    await panel.openLink("your wallet", MOCK_ACCOUNT_URL);
     await expect(
       page
         .getByRole("row")

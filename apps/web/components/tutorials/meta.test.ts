@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { networks } from "../../lib/types/network.ts";
-import { nextTutorialMeta, tutorialMetas } from "./meta.ts";
+import { nextTutorialMeta, tutorialMetas, tutorialMovedChain } from "./meta.ts";
 
 describe("tutorialMetas", () => {
   test("every tutorial names the chain it runs on", () => {
@@ -41,5 +41,22 @@ describe("nextTutorialMeta", () => {
       tutorialMetas.map(({ number }) => number),
       tutorialMetas.map((_, index) => index + 1),
     );
+  });
+});
+
+// A tutorial that moved to another chain in a release, for someone inside it
+// on the old one.
+describe("tutorialMovedChain", () => {
+  test("a tutorial open on another chain than its own has moved", () => {
+    assert.equal(tutorialMovedChain("create-and-fund-wallet", "mtst"), true);
+  });
+
+  test("not on the chain it names", () => {
+    assert.equal(tutorialMovedChain("create-and-fund-wallet", "mmck"), false);
+    assert.equal(tutorialMovedChain("private-transfers", "mtst"), false);
+  });
+
+  test("not without a tutorial", () => {
+    assert.equal(tutorialMovedChain("", "mm"), false);
   });
 });
