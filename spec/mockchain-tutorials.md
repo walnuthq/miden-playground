@@ -435,6 +435,8 @@ What PR 4 found, beyond the plan:
   setup now syncs first and replaces an account that still has a pending
   transaction (`docs/claude/mockchain-sandbox.md`). The same window exists for
   a transaction the user submits on any MockChain workspace: not handled.
+- **Bread 1.19.1 shows the fee** on its confirm page, as "Network Fee"
+  (0.000133 USDCX for tutorial 3's send): step 4 names it.
 - **Not covered any more** (decided, item 5): a wallet creation whose prover
   fails, and a Testnet send of an asset whose faucet was deleted.
 - `Tutorial.store` is null for every tutorial now: the field and

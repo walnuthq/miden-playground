@@ -60,7 +60,8 @@ const Step4: TutorialStep = {
         <p>
           Click the <em>"Preview"</em> button: Bread Wallet will ask you to
           confirm the send transaction, which creates a private P2ID output note
-          carrying your tokens that only the recipient account can consume.
+          carrying your tokens that only the recipient account can consume. Its
+          confirmation shows the fee as the <em>"Network Fee"</em>.
         </p>
         <TutorialStepAlert
           completed={completed}
