@@ -20,8 +20,9 @@ the flow unsupported. Dedicated requests would also need OpenZeppelin's signer
 to adopt them (`OpenZeppelin/guardian#611`, unanswered since 2026-11-22).
 History of the break: `spec/upstream-sdk-issues.md`, finding M5.
 
-So the signer became an ECDSA key the playground generates and keeps
-(`EcdsaSigner`), as Guardian's own `examples/web` does in its "Local" mode.
+So the signer became a key the playground generates and keeps, as Guardian's
+own `examples/web` does in its "Local" mode: an ECDSA one at first
+(`EcdsaSigner`), a Falcon one since 2026-12-08 (`FalconSigner`, decision 1).
 The lessons (backup, co-signing, recovery with the signer key) don't depend on
 who holds the key. The tutorial gains a concrete "you control the signing
 key" (the user copies the key and pastes it back to restore) and loses step
@@ -30,10 +31,15 @@ very thing Bread now blocks.
 
 ## Decisions
 
-1. **Scheme: ECDSA.** Both schemes passed every spike check. A serialized
-   Falcon secret key is 1282 bytes (2564 hex characters to copy, paste and
-   show); an ECDSA one is 33 bytes (66 characters). Falcon's only argument was
-   matching the sandbox wallets, which the user never sees here.
+1. **Scheme: Falcon**, for the signer key and for Miden Guardian's own key
+   (`getPubkey("falcon")`). It was ECDSA until 2026-12-08, chosen for its
+   short key: 33 bytes serialized (66 hex characters) against Falcon's 1282
+   (2564 characters). The post-quantum audit of 2026-12-08 reversed that
+   (user's decision): the key is copied with a button and pasted in a
+   one-line input, so its length doesn't matter, and tutorial 5's step 6 no
+   longer prints it. No ECDSA code is left: a guardian wallet deployed on an
+   ECDSA key is treated as disposable. Its key is refused with a message when
+   the wallet is loaded or restored; no migration, no alert.
 2. **The key lives in the client keystore only**, put there by the multisig
    client's `bindAccountKey`. Never in `State`: the state is persisted in clear
    and feeds project links. The key reaches no event, log or toast. It still

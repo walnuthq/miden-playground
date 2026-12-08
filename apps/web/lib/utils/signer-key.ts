@@ -1,9 +1,9 @@
 // A guardian wallet's signer key, as the Playground shows it and takes it back:
-// the hex of `AuthSecretKey.serialize()` for an ECDSA k256 key, a scheme byte
-// then the 32-byte secret. Kept apart from lib/multisig-signer.ts, which needs
+// the hex of `AuthSecretKey.serialize()` for a Falcon key, a scheme byte then
+// the 1281-byte secret. Kept apart from lib/multisig-signer.ts, which needs
 // the SDK, so the unit tests can run it on plain node.
 
-export const SIGNER_KEY_BYTES = 33;
+export const SIGNER_KEY_BYTES = 1282;
 
 export const signerKeyToHex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");

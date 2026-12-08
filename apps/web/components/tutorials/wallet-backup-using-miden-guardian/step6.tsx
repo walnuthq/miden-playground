@@ -80,7 +80,7 @@ const Step6: TutorialStep = {
         </p>
         <p>
           A dialog asks for a name and the signer key. If you didn't save the
-          key, here it is:
+          key, copy it again here:
         </p>
         <BulletList>
           <li>
@@ -100,9 +100,6 @@ const Step6: TutorialStep = {
             </p>
           </li>
         </BulletList>
-        {signerKey && (
-          <p className="font-mono text-sm break-all">{signerKey}</p>
-        )}
         <p>
           Click <em>"Restore"</em>: the Playground fetches the latest state of
           your guardian wallet from Miden Guardian, including the tokens you

@@ -45,7 +45,7 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
     await page.getByRole("button", { name: "Copy signer key" }).click();
     await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
     signerKey = await page.evaluate(() => navigator.clipboard.readText());
-    expect(signerKey).toMatch(/^[0-9a-f]{66}$/);
+    expect(signerKey).toMatch(/^[0-9a-f]{2564}$/);
     await nextStep(page);
   });
 
@@ -93,7 +93,17 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
       page.getByRole("row").filter({ hasText: "Guardian Wallet" }),
     ).toHaveCount(0);
     // The step offers the key back, read from the keystore.
-    await expect(panel.root.getByText(signerKey)).toBeVisible();
+    // Step 2 left the key in the clipboard: clear it first.
+    await page.evaluate(() => navigator.clipboard.writeText(""));
+    const copyKey = panel.root
+      .getByRole("listitem")
+      .filter({ hasText: "Signer key" })
+      .getByRole("button");
+    await expect(copyKey).toBeEnabled();
+    await copyKey.click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      signerKey,
+    );
     await page.getByRole("button", { name: "Create new account" }).click();
     await page
       .getByRole("menuitem", { name: "Restore guardian wallet" })

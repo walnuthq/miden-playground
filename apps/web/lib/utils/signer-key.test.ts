@@ -7,7 +7,7 @@ import {
 } from "./signer-key.ts";
 
 const bytes = Uint8Array.from({ length: SIGNER_KEY_BYTES }, (_, i) =>
-  i === 0 ? 1 : (i * 37) % 256,
+  i === 0 ? 2 : (i * 37) % 256,
 );
 const hex = signerKeyToHex(bytes);
 
@@ -51,9 +51,9 @@ describe("signerKeyBytes", () => {
   });
 
   test("refuses a key of the wrong length", () => {
-    assert.throws(() => signerKeyBytes(hex.slice(0, -2)), /not 64/);
-    assert.throws(() => signerKeyBytes(`${hex}0`), /not 67/);
-    // A serialized Falcon key: the Playground signs with ECDSA.
-    assert.throws(() => signerKeyBytes("ab".repeat(1282)), /not 2564/);
+    assert.throws(() => signerKeyBytes(hex.slice(0, -2)), /not 2562/);
+    assert.throws(() => signerKeyBytes(`${hex}0`), /not 2565/);
+    // A serialized ECDSA key: the Playground signs with Falcon.
+    assert.throws(() => signerKeyBytes("ab".repeat(33)), /2564.*not 66/);
   });
 });

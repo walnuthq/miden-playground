@@ -57,7 +57,7 @@ test("guardian wallet: deploy, copy the signer key, restore by key", async ({
     await copy.click();
     await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
     signerKey = await page.evaluate(() => navigator.clipboard.readText());
-    expect(signerKey).toMatch(/^[0-9a-f]{66}$/);
+    expect(signerKey).toMatch(/^[0-9a-f]{2564}$/);
     // The row and the page's actions fit a 320 px phone. A toast shown
     // before the resize keeps its desktop place, so the page's own width
     // isn't checked (docs/claude/phone-layout.md).
@@ -89,7 +89,7 @@ test("guardian wallet: deploy, copy the signer key, restore by key", async ({
     await dialog.getByLabel("Name").fill("Guardian Wallet");
     await dialog.getByLabel("Signer key").fill("0x1234");
     await dialog.getByRole("button", { name: "Restore" }).click();
-    await expect(page.getByText("66 hexadecimal characters")).toBeVisible();
+    await expect(page.getByText("2564 hexadecimal characters")).toBeVisible();
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
