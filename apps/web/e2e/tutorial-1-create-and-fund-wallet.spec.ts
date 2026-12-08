@@ -4,7 +4,6 @@ import {
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { expectTestnetBadge } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -109,16 +108,18 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
     await expect(panel.nextTutorialButton).toBeVisible();
   });
 
-  await test.step("the next tutorial opens on its own chain, Testnet", async () => {
+  await test.step("the next tutorial opens on a MockChain of its own, with its accounts", async () => {
     await panel.nextTutorialButton.click();
     await expect(
       panel.root.getByText("Transfer assets between wallets"),
     ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    await expectTestnetBadge(page);
+    await expectMockChainBadge(page);
     await expectStep(page, 1);
-    await expect(page.getByRole("row", { name: /MDN Faucet/ })).toHaveCount(1);
+    // Tutorial 2's own: tutorial 1's wallet and faucet stayed in its snapshot.
     await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
+      timeout: MOCK_TIMEOUT,
     });
+    await expect(page.getByRole("row", { name: /MDN Faucet/ })).toHaveCount(1);
+    await expect(page.getByRole("row", { name: /Wallet A/ })).toHaveCount(1);
   });
 });

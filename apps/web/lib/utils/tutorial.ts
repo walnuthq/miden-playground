@@ -24,10 +24,10 @@ export const defaultTutorial = (): Tutorial => ({
   steps: [],
 });
 
+// The tutorials whose mint and send amounts are capped at 100 tokens
+// (create-transaction-configure-form.tsx). What they can do besides comes with
+// the MockChain they run on, not from here.
 export const isTutorial = (tutorialId: string) =>
-  [
-    "create-and-fund-wallet",
-    "transfer-assets-between-wallets",
-    // "private-transfers",
-    // "timelock-p2id-note",
-  ].includes(tutorialId);
+  ["create-and-fund-wallet", "transfer-assets-between-wallets"].includes(
+    tutorialId,
+  );

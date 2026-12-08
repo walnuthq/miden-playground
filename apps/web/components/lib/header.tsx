@@ -11,7 +11,7 @@ import useTutorials from "@/hooks/use-tutorials";
 // live network badge, the wallet button and the tutorial toggle.
 const Header = () => {
   const { networkId } = useNetwork();
-  const { tutorialId, isTutorial } = useTutorials();
+  const { tutorialId } = useTutorials();
   return (
     <HeaderView
       actions={
@@ -19,7 +19,7 @@ const Header = () => {
           <GithubButton className="hidden md:block" />
           <NetworkBadge />
           <ModeToggle />
-          {networkId !== "mmck" && !isTutorial && (
+          {networkId !== "mmck" && (
             <WalletButton
               enabledSigners={
                 ["private-transfers"].includes(tutorialId)

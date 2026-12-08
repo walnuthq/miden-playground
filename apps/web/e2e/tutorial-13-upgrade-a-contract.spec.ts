@@ -214,9 +214,17 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
   });
 
   await test.step("resume after step 6", async () => {
-    // Tutorial 2 runs on Testnet.
-    await leaveAndResume(page, "Transfer assets between wallets", 7, (page) =>
-      expectTestnetBadge(page),
+    // Another MockChain, whose setup builds three accounts.
+    await leaveAndResume(
+      page,
+      "Transfer assets between wallets",
+      7,
+      async (page) => {
+        await expectMockChainBadge(page);
+        await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
+          timeout: MOCK_TIMEOUT,
+        });
+      },
     );
     await openAccount(page);
     await expect(

@@ -11,7 +11,8 @@ const Step5: TutorialStep = {
       </p>
       <p>
         You performed basic testnet operations: requesting tokens from the
-        public USDCx Faucet and sending tokens to another wallet.
+        public USDCx Faucet, sending tokens to another wallet, and paying each
+        Transaction's fee out of your wallet's vault.
       </p>
       <p>
         Open the Bread Wallet browser extension to review your activity and see

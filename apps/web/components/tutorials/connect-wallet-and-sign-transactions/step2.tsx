@@ -53,6 +53,10 @@ const Step2: TutorialStep = {
           Click the <em>"Mint"</em> button to request <strong>10 USDCx</strong>{" "}
           from the faucet. They are sent to your wallet in a public note.
         </p>
+        <p>
+          USDCx is also the asset testnet charges transaction fees in, so this
+          funding is what lets your wallet transact at all.
+        </p>
         <MintButton />
         <p>
           Once the request completes, wait a few more seconds for the Note sent

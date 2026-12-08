@@ -33,17 +33,13 @@ const SelectAssetDropdownMenu = ({
   value,
   onValueChange,
   assets,
-  without = "",
 }: {
   value: string;
   onValueChange: Dispatch<SetStateAction<string>>;
   assets: FungibleAsset[];
-  // A faucet whose assets aren't offered.
-  without?: string;
 }) => {
   const { networkId } = useNetwork();
-  const shownAssets = assets.filter(({ faucetId }) => faucetId !== without);
-  const tokens = useFaucetTokens(shownAssets.map(({ faucetId }) => faucetId));
+  const tokens = useFaucetTokens(assets.map(({ faucetId }) => faucetId));
   const label = ({ faucetId, amount }: FungibleAsset) => {
     const token = tokens[faucetId];
     if (token?.status !== "ready") {
@@ -52,7 +48,7 @@ const SelectAssetDropdownMenu = ({
     const balance = formatAmount({ amount, decimals: token.decimals });
     return `${token.symbol} · ${balance}`;
   };
-  const selectedAsset = shownAssets.find(({ faucetId }) => faucetId === value);
+  const selectedAsset = assets.find(({ faucetId }) => faucetId === value);
   const selectedToken = selectedAsset ? tokens[selectedAsset.faucetId] : null;
   return (
     <DropdownMenu>
@@ -61,14 +57,14 @@ const SelectAssetDropdownMenu = ({
           <Button
             className="justify-between"
             variant="secondary"
-            disabled={shownAssets.length === 0}
+            disabled={assets.length === 0}
           />
         }
       >
         <span className="truncate">
           {selectedAsset && selectedToken?.status === "ready"
             ? selectedToken.symbol
-            : shownAssets.length === 0
+            : assets.length === 0
               ? "No assets in this account."
               : "Select asset"}
         </span>
@@ -76,7 +72,7 @@ const SelectAssetDropdownMenu = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64" align="start">
         <DropdownMenuRadioGroup value={value} onValueChange={onValueChange}>
-          {shownAssets.map((asset) => {
+          {assets.map((asset) => {
             const reason = unsendableReason(tokens[asset.faucetId]);
             return (
               <DropdownMenuRadioItem

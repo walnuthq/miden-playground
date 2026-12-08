@@ -1,9 +1,7 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
 import { ExternalLink } from "@/components/tutorials/prose";
-import useWalletB from "@/components/tutorials/transfer-assets-between-wallets/use-wallet-b";
-import WalletBAlert from "@/components/tutorials/transfer-assets-between-wallets/wallet-b-alert";
+import useTransfer from "@/components/tutorials/transfer-assets-between-wallets/use-transfer";
 import TutorialLink from "@/components/tutorials/tutorial-link";
-import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import type { Transaction, TransactionNote } from "@/lib/types/transaction";
 import type { TutorialStep } from "@/lib/types/tutorial";
@@ -27,8 +25,7 @@ const Step3Content = ({
     </p>
     <p>
       Notice how your MDN tokens have been placed in an output note created by
-      the Transaction. The other output note is a TX_FEE note, which pays the
-      transaction fee. Click the{" "}
+      the Transaction. Click the{" "}
       <TutorialLink href={`/notes/${note?.id}`}>note ID</TutorialLink> to
       inspect the Note holding your tokens.
     </p>
@@ -38,8 +35,8 @@ const Step3Content = ({
       <ExternalLink href="https://docs.miden.xyz/reference/protocol/note#storage">
         note storage
       </ExternalLink>{" "}
-      when the send transaction was created. Feel free to read this standard
-      note script by clicking the{" "}
+      when the send transaction was created. You can read this standard note
+      script by clicking the{" "}
       <TutorialLink href="/scripts/p2id">script shortcut</TutorialLink>. Its{" "}
       <em>"Explorer"</em> tab holds the <strong>Miden Assembly (MASM)</strong>{" "}
       code the network runs: it is heavily commented and provides insights into
@@ -59,30 +56,16 @@ const Step3Content = ({
 const Step3: TutorialStep = {
   title: "Inspect the transaction and its output note.",
   Content: () => {
-    const { walletA, walletB } = useWalletB();
-    const { transactions } = useTransactions();
-    const transaction = transactions.find(
-      ({ accountId, outputNotes }) =>
-        accountId === walletA?.id && outputNotes.length === 2,
-    );
-    const note = transaction?.outputNotes[0];
+    const { walletB, send } = useTransfer();
     return (
-      <>
-        <Step3Content transaction={transaction} note={note} walletB={walletB} />
-        <WalletBAlert />
-      </>
-    );
-  },
-  // Step 4 has Wallet B pay its fee out of the fee note: wait for it.
-  NextStepButton: () => {
-    const { funded } = useWalletB();
-    return (
-      <NextStepButton
-        text={funded ? undefined : "Funding Wallet B…"}
-        disabled={!funded}
+      <Step3Content
+        transaction={send}
+        note={send?.outputNotes[0]}
+        walletB={walletB}
       />
     );
   },
+  NextStepButton,
 };
 
 export default Step3;

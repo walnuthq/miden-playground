@@ -161,6 +161,7 @@ Fixed by 0.18.2 (not traced to a PR): `createAuthComponentFromCommitment` and th
 - **Ask.** Any of: export the store's client version as a constant; an `exportEmptyStore(network)` or a `MidenClient.create({ startBlock })` option; a documented, versioned dump schema.
 - **Status (0.18.2).** Stands, and S15 makes it more pressing. `CLIENT_VERSION` in `lib/utils/store.ts` is now `0.18.2`, still copied by hand. One alternative to the snapshot, not tried: `rust-sdk#1704` (closed 2026-02-16) says a sync on a store with no account moves its cursor to the chain tip at once, so creating the client, syncing, and only then importing the tutorial's accounts might skip the history the snapshot was taken to skip. `ClientOptions` has no start block on 0.18.2 or on `main`.
 - **Status (0.19.0).** Stands. `CLIENT_VERSION` is `0.19.0` since `#908`, copied by hand again; still no start block.
+- **Tutorial 2's snapshot: closed (2026-12-08).** The tutorial moved to the MockChain, where the Playground builds its accounts when it opens (`spec/mockchain-tutorials.md`, PR 4): the block-456132 snapshot (`store.ts`) is deleted, and no tutorial ships a store any more. The hand-built empty store and `CLIENT_VERSION` stand.
 
 ### S9. Two clients on one store: transactions don't take the store lock
 
