@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { launchExample } from "./example";
 import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
-import { networkBadge, TESTNET_BADGE } from "./projects-menu";
+import { expectTestnetBadge } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -28,12 +28,6 @@ const resumeTutorial = async (page: Page, title: string) => {
   const card = await tutorialCard(page, title);
   await card.getByRole("button", { name: "Resume tutorial" }).click();
 };
-
-// The header badge once a switch to Testnet is over.
-const expectTestnetBadge = (page: Page) =>
-  expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
 
 // Starts tutorial 1, on the MockChain, and completes its first step, creating
 // Wallet A. Returns

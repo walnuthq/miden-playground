@@ -1,12 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectMockChainBadge } from "./mock-chain";
-import { networkBadge, TESTNET_BADGE } from "./projects-menu";
-import {
-  logBrowserErrors,
-  startTutorial,
-  TRANSACTION_TIMEOUT,
-  tutorialPanel,
-} from "./tutorial";
+import { expectTestnetBadge } from "./projects-menu";
+import { logBrowserErrors, startTutorial, tutorialPanel } from "./tutorial";
 
 // This browser has no Bread Wallet extension. A tutorial's first step asks to
 // install it only when one of its steps signs with the wallet
@@ -27,8 +22,6 @@ test("only tutorials that sign with Bread Wallet ask to install it", async ({
 
   // Tutorial 3 connects the wallet in its first step.
   await startTutorial(page, "Connect a wallet and sign transactions");
-  await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await expectTestnetBadge(page);
   await expect(installAlert).toBeVisible();
 });

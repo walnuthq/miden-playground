@@ -13,6 +13,11 @@ export const networkBadge = (page: Page) =>
 // The badge on Testnet: what to wait for after a switch to it, since the
 // previous network's badge has a block number too.
 export const TESTNET_BADGE = /Testnet\s*\|\s*#\d+/;
+// Waits for a switch to Testnet to be over.
+export const expectTestnetBadge = (page: Page) =>
+  expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
+    timeout: TRANSACTION_TIMEOUT,
+  });
 
 // A switcher submenu (Projects, Tutorials), named after its trigger. Found by
 // name, not as the last menu opened: another submenu can take its place under

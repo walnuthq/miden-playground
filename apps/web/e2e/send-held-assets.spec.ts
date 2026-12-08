@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
-import { networkBadge, TESTNET_BADGE } from "./projects-menu";
+import { expectTestnetBadge } from "./projects-menu";
 import {
   logBrowserErrors,
   startTutorial,
@@ -113,9 +113,7 @@ test("send an asset whose faucet the app doesn't list (Testnet)", async ({
   logBrowserErrors(page);
   await startTutorial(page, "Transfer assets between wallets");
   await expect(page).toHaveURL(/\/accounts$/);
-  await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await expectTestnetBadge(page);
 
   await test.step("create the wallets and the faucet, fund the sender", async () => {
     await createWallet(page, "Sender", TRANSACTION_TIMEOUT);

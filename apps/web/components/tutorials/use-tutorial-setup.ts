@@ -88,7 +88,6 @@ const useTutorialSetup = () => {
       });
   }, [workspaceReady, faucet, hasFailed, tutorialRunId, newFaucet]);
   return {
-    faucet,
     // The tutorial's accounts exist: its first step can be left.
     ready: !!faucet,
     failed: hasFailed,

@@ -4,7 +4,7 @@ import {
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { networkBadge, TESTNET_BADGE } from "./projects-menu";
+import { expectTestnetBadge } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -114,9 +114,7 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
     await expect(
       panel.root.getByText("Transfer assets between wallets"),
     ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await expectTestnetBadge(page);
     await expectStep(page, 1);
     await expect(page.getByRole("row", { name: /MDN Faucet/ })).toHaveCount(1);
     await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({

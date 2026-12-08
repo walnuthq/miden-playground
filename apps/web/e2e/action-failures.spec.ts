@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createCounterScript } from "./editor";
-import { networkBadge, TESTNET_BADGE } from "./projects-menu";
+import { expectTestnetBadge } from "./projects-menu";
 import {
   logBrowserErrors,
   startTutorial,
@@ -21,9 +21,7 @@ test("create wallet: recovers when the prover fails, then retries", async ({
   // On Testnet only tutorial 2's workspace offers to create a wallet (the
   // MockChain, where tutorial 1 runs, calls no prover).
   await startTutorial(page, "Transfer assets between wallets");
-  await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await expectTestnetBadge(page);
   await page.getByRole("button", { name: "Create new account" }).click();
   await page.getByRole("menuitem", { name: "Create new wallet" }).click();
   const dialog = page.getByRole("dialog", { name: "Create Wallet" });

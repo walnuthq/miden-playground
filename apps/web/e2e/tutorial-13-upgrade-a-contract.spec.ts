@@ -6,7 +6,7 @@ import {
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { networkBadge, TESTNET_BADGE } from "./projects-menu";
+import { expectTestnetBadge } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -216,9 +216,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
   await test.step("resume after step 6", async () => {
     // Tutorial 2 runs on Testnet.
     await leaveAndResume(page, "Transfer assets between wallets", 7, (page) =>
-      expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-        timeout: TRANSACTION_TIMEOUT,
-      }),
+      expectTestnetBadge(page),
     );
     await openAccount(page);
     await expect(
@@ -244,9 +242,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
       .getByRole("button", { name: "Back to tutorials list" })
       .click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await expectTestnetBadge(page);
     await expect(panel.root).toBeHidden();
   });
 });
