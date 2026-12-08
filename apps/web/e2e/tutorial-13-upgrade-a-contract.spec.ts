@@ -6,7 +6,7 @@ import {
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { networkBadge, TESTNET_BADGE } from "./projects-menu";
+import { expectTestnetBadge } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -38,15 +38,18 @@ const expectCount = async (page: Page, count: number) => {
   }).toPass({ timeout: MOCK_TIMEOUT });
 };
 
-// Leaves the tutorial for another one, on Testnet, then resumes it from its
-// card: the chain comes back with the saved state, where the account is found
-// again by its components. Each switch is over once the badge names its
-// network.
-const leaveAndResume = async (page: Page, other: string, step: number) => {
+// Leaves the tutorial for another one, then resumes it from its card: the
+// chain comes back with the saved state, where the account is found again by
+// its components. Each switch is over once the badge names its network:
+// `landed` waits for the other tutorial's.
+const leaveAndResume = async (
+  page: Page,
+  other: string,
+  step: number,
+  landed: (page: Page) => Promise<void>,
+) => {
   await startTutorial(page, other);
-  await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await landed(page);
   await page.goto("/");
   const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
   await expect(showAll).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
@@ -130,7 +133,14 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
   });
 
   await test.step("resume after step 3", async () => {
-    await leaveAndResume(page, "Create and fund a wallet", 4);
+    // Tutorial 1 runs on a MockChain of its own, where the Playground
+    // creates its faucet: this one's chain is replaced, then given back.
+    await leaveAndResume(page, "Create and fund a wallet", 4, async (page) => {
+      await expectMockChainBadge(page);
+      await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible({
+        timeout: MOCK_TIMEOUT,
+      });
+    });
   });
 
   await test.step(`4. change the increment to ${INCREMENT} and compile`, async () => {
@@ -204,7 +214,10 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
   });
 
   await test.step("resume after step 6", async () => {
-    await leaveAndResume(page, "Transfer assets between wallets", 7);
+    // Tutorial 2 runs on Testnet.
+    await leaveAndResume(page, "Transfer assets between wallets", 7, (page) =>
+      expectTestnetBadge(page),
+    );
     await openAccount(page);
     await expect(
       page.getByText("Changed since deploy", { exact: true }),
@@ -229,9 +242,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
       .getByRole("button", { name: "Back to tutorials list" })
       .click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await expectTestnetBadge(page);
     await expect(panel.root).toBeHidden();
   });
 });

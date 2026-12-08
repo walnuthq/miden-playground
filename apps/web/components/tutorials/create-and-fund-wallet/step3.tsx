@@ -67,9 +67,10 @@ const Step3Content = ({ faucet }: { faucet?: Account }) => (
       .
     </p>
     <p>
-      When you're ready, click <em>"Submit"</em> to execute the Transaction.
-      This can take a few moments, because a zero-knowledge proof of the
-      Transaction has to be generated, which is computationally intensive.
+      When you're ready, click <em>"Submit"</em> to execute the Transaction. On
+      a real network this takes a few moments, because a zero-knowledge proof of
+      the Transaction has to be generated, which is computationally intensive.
+      The MockChain skips proving.
     </p>
   </>
 );

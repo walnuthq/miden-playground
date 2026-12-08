@@ -82,3 +82,27 @@ const subscribe = (listener: () => void) => {
 
 export const useWorkspaceSwitchWarningOpen = () =>
   useSyncExternalStore(subscribe, () => answerWarning !== null);
+
+// Work on the client's store and chain that a switch or a save must not cut
+// through: a tutorial's start-up accounts
+// (components/tutorials/use-tutorial-setup.ts). A store cleared, or dumped,
+// between two of its transactions leaves a store and a mock chain that
+// disagree.
+const workspaceWork = new Set<Promise<unknown>>();
+
+export const trackWorkspaceWork = <T>(work: Promise<T>) => {
+  workspaceWork.add(work);
+  const forget = () => {
+    workspaceWork.delete(work);
+  };
+  work.then(forget, forget);
+  return work;
+};
+
+// Resolves once no tracked work is running, however it ended: its failure is
+// its caller's to report. Work tracked meanwhile is waited for too.
+export const workspaceWorkSettled = async () => {
+  while (workspaceWork.size > 0) {
+    await Promise.allSettled(workspaceWork);
+  }
+};

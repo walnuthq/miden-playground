@@ -5,7 +5,9 @@ import {
   ButtonName,
   ExternalLink,
 } from "@/components/tutorials/prose";
+import TutorialSetupAlert from "@/components/tutorials/tutorial-setup-alert";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
+import useTutorialSetup from "@/components/tutorials/use-tutorial-setup";
 import useAccounts from "@/hooks/use-accounts";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -56,6 +58,7 @@ const Step1: TutorialStep = {
           For this tutorial, let's create a <strong>public</strong> wallet
           account and fund it using a faucet.
         </p>
+        <TutorialSetupAlert />
         <TutorialStepAlert
           completed={completed}
           title="Action required: Create your first public wallet."
@@ -74,7 +77,9 @@ const Step1: TutorialStep = {
   },
   NextStepButton: () => {
     const completed = useCompleted();
-    return <NextStepButton disabled={!completed} />;
+    // The MDN Faucet of the next steps is created when the tutorial opens.
+    const { ready } = useTutorialSetup();
+    return <NextStepButton disabled={!completed || !ready} />;
   },
 };
 

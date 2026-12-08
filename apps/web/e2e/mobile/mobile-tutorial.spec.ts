@@ -1,10 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectMockChainBadge, MOCK_TIMEOUT } from "../mock-chain";
 import {
   expectStep,
   logBrowserErrors,
   nextStep,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "../tutorial";
 import {
@@ -17,7 +17,7 @@ import {
 // to its Next button.
 const expectReopenedForNext = async (page: Page) => {
   const { nextStepButton } = tutorialPanel(page);
-  await expect(nextStepButton).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await expect(nextStepButton).toBeEnabled({ timeout: MOCK_TIMEOUT });
   await expect(nextStepButton).toBeInViewport();
   // Scrolled to the end of the step's text: its alert, which says what was
   // done.
@@ -36,6 +36,9 @@ test("mobile: tutorial panel", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Create and fund a wallet");
+  // The tutorial runs on the MockChain: the switch is over once the badge
+  // names it.
+  await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/accounts$/);
 
   await test.step("the panel and the header both show", async () => {
@@ -53,7 +56,7 @@ test("mobile: tutorial panel", async ({ page }) => {
     await page.getByRole("menuitem", { name: "Create new wallet" }).click();
     const dialog = page.getByRole("dialog", { name: "Create Wallet" });
     await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
     await expectReopenedForNext(page);
     await nextStep(page);
   });
@@ -95,7 +98,7 @@ test("mobile: tutorial panel", async ({ page }) => {
     await dialog.getByRole("spinbutton", { name: "Amount" }).fill("100");
     await dialog.getByRole("button", { name: "Preview" }).click();
     await expect(dialog.getByText("will be created as a result")).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
+      timeout: MOCK_TIMEOUT,
     });
     await dialog.getByRole("button", { name: "Submit" }).click();
     await expectReopenedForNext(page);

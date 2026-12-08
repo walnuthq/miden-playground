@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { launchExample } from "./example";
+import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
+import { expectTestnetBadge } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -27,29 +29,33 @@ const resumeTutorial = async (page: Page, title: string) => {
   await card.getByRole("button", { name: "Resume tutorial" }).click();
 };
 
-// Starts tutorial 1 and completes its first step, creating Wallet A. Returns
+// Starts tutorial 1, on the MockChain, and completes its first step, creating
+// Wallet A. Returns
 // the wallet's row: tutorial 2 seeds a "Wallet A" of its own, so it's told
 // apart by its ID, as the accounts table shows it (shortened).
 const startTutorial1WithWallet = async (page: Page) => {
   await startTutorial(page, tutorial1);
+  await expectMockChainBadge(page);
   await page.getByRole("button", { name: "Create new account" }).click();
   await page.getByRole("menuitem", { name: "Create new wallet" }).click();
   const dialog = page.getByRole("dialog", { name: "Create Wallet" });
   await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
   const walletRow = page.getByRole("row", { name: /Wallet A/ });
   await expect(walletRow).toBeVisible();
   const walletId =
     (await walletRow.getByRole("link").first().textContent()) ?? "";
-  expect(walletId).toMatch(/^mtst1/);
-  await nextStep(page);
+  expect(walletId).toMatch(/^mmck1/);
+  await nextStep(page, { timeout: MOCK_TIMEOUT });
   return () => page.getByRole("row").filter({ hasText: walletId });
 };
 
-// Resumes tutorial 1 where `startTutorial1WithWallet` left it.
+// Resumes tutorial 1 where `startTutorial1WithWallet` left it: its chain
+// comes back with its store.
 const expectTutorial1Resumed = async (page: Page, wallet: () => Locator) => {
   await resumeTutorial(page, tutorial1);
   await expectStep(page, 2);
+  await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/accounts$/);
   await expect(wallet()).toBeVisible({ timeout: 60_000 });
 };
@@ -64,8 +70,9 @@ test("resume a tutorial left for another one", async ({ page }) => {
     wallet = await startTutorial1WithWallet(page);
   });
 
-  await test.step("leave it for tutorial 2", async () => {
+  await test.step("leave it for tutorial 2, on Testnet", async () => {
     await startTutorial(page, tutorial2);
+    await expectTestnetBadge(page);
     await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible();
     await expect(wallet()).toBeHidden();
   });
@@ -97,6 +104,7 @@ test("resume a tutorial left for another one", async ({ page }) => {
       .getByRole("button", { name: "Restart tutorial" })
       .click();
     await expectStep(page, 1);
+    await expectMockChainBadge(page);
     await expect(page).toHaveURL(/\/accounts$/);
     await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible();
     await expect(wallet()).toBeHidden();
@@ -128,6 +136,7 @@ test("resume a tutorial left for an example or a sandbox", async ({ page }) => {
       .getByRole("button", { name: "Create new Testnet sandbox" })
       .click();
     await expect(page).toHaveURL(/\/accounts$/);
+    await expectTestnetBadge(page);
     await expect(page.getByRole("row", { name: /USDCx Faucet/ })).toBeVisible();
     await expect(wallet()).toBeHidden();
     await expectTutorial1Resumed(page, wallet);
@@ -140,6 +149,7 @@ test("start over when saved progress can't be restored", async ({ page }) => {
   logBrowserErrors(page);
   const wallet = await startTutorial1WithWallet(page);
   await startTutorial(page, tutorial2);
+  await expectTestnetBadge(page);
 
   await test.step("stamp the saved store with a newer client", async () => {
     await page.evaluate(
@@ -179,6 +189,7 @@ test("start over when saved progress can't be restored", async ({ page }) => {
       page.getByText("Your saved progress couldn't be restored."),
     ).toBeVisible({ timeout: 60_000 });
     await expectStep(page, 1);
+    await expectMockChainBadge(page);
     await expect(page).toHaveURL(/\/accounts$/);
     await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible();
     await expect(wallet()).toBeHidden();
@@ -187,7 +198,7 @@ test("start over when saved progress can't be restored", async ({ page }) => {
     await page.getByRole("menuitem", { name: "Create new wallet" }).click();
     const dialog = page.getByRole("dialog", { name: "Create Wallet" });
     await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
     await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible();
   });
 });

@@ -40,6 +40,7 @@ import { noteConsumed } from "@/lib/utils/note";
 import { noteTargetId } from "@/lib/utils/note-target";
 import { defaultState } from "@/lib/utils/state";
 import { defaultStore, storeName } from "@/lib/utils/store";
+import { workspaceWorkSettled } from "@/lib/utils/workspace-guard";
 import {
   clientGetAccounts,
   clientGetAllInputNotes,
@@ -430,6 +431,9 @@ const useAppState = () => {
       return;
     }
     const { nextStore, nextMockChain, fallbackState } = nextState;
+    // A tutorial's start-up accounts are built in several transactions: a
+    // store cleared between two of them crashes the mock client.
+    await workspaceWorkSettled();
     try {
       await clearMidenStorage();
       await importWorkspaceStore(nextStore, nextMockChain);

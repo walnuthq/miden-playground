@@ -15,7 +15,7 @@ export const tutorialMetas: TutorialMeta[] = [
     description:
       "In this first tutorial, you'll create a new wallet and learn how to fund it by creating your first Miden Transactions.",
     category: "beginner",
-    networkId: "mtst",
+    networkId: "mmck",
     initialRoute: "/accounts",
     stepCount: 6,
     requiresWallet: false,
