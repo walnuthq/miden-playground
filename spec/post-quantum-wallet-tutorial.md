@@ -1,6 +1,6 @@
 # Tutorial 14: upgrade a wallet's authentication component, ECDSA to Falcon
 
-Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) opened 2026-12-09 from `feat/auth-component-template`; C and D not started. A handoff plan for an implementing agent, which keeps this status up to date per PR.
+Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) opened 2026-12-09 from `feat/auth-component-template` (#940); C and D not started. A handoff plan for an implementing agent, which keeps this status up to date per PR.
 
 What PR A found:
 
