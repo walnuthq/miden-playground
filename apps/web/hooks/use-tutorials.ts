@@ -162,7 +162,7 @@ const useTutorials = () => {
       ...tutorial.state,
       accounts: [...tutorial.state.accounts, ...(starter.accounts ?? [])],
       scripts: [...tutorial.state.scripts, ...starter.scripts],
-      nextStore: tutorial.store,
+      nextStore: null,
       tutorialStartBlockNum: await startBlockNum(tutorial.networkId),
       tutorialRunId: randomLowercaseId(),
       completedTutorials: newCompletedTutorials,

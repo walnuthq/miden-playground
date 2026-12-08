@@ -2,8 +2,8 @@
 
 Status: planned 2026-12-08. PR 1 (groundwork and tutorial 7) is merged
 (#934), as are PR 2 (tutorial 13, #935) and PR 3 (start-up accounts and
-tutorial 1, #937); PR 4 (tutorial 2, fees in tutorial 3) is on
-`feat/mockchain-tutorial-2`. Decisions settled with the
+tutorial 1, #937); PR 4 (tutorial 2, fees in tutorial 3) is merged
+too (#938): the series is done, all four deployed 2026-12-08. Decisions settled with the
 user the same day (below). Spikes run the same day on a throwaway branch
 (deleted): every flow below was seen working, results in "Spike findings". Four PRs, one
 agent each, in order. This is section F of `spec/mockchain-sandbox.md`
@@ -439,8 +439,8 @@ What PR 4 found, beyond the plan:
   (0.000133 USDCX for tutorial 3's send): step 4 names it.
 - **Not covered any more** (decided, item 5): a wallet creation whose prover
   fails, and a Testnet send of an asset whose faucet was deleted.
-- `Tutorial.store` is null for every tutorial now: the field and
-  `enterTutorial`'s `nextStore: tutorial.store` are left in place.
+- `Tutorial.store` was null for every tutorial after PR 4: the field is
+  removed since, and a tutorial always starts from an empty store.
 
 ## For every PR
 

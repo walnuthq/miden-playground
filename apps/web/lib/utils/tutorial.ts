@@ -20,7 +20,6 @@ export const defaultTutorial = (): Tutorial => ({
   requiresWallet: false,
   networkId: "mtst",
   state: defaultState(),
-  store: null,
   steps: [],
 });
 

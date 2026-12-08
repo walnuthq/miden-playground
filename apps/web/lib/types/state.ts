@@ -8,7 +8,6 @@ import type { Account } from "@/lib/types/account";
 import type { InputNote } from "@/lib/types/note";
 import type { TutorialProgress } from "@/lib/types/project";
 import type { ProcedureExport, Script } from "@/lib/types/script";
-import type { Store } from "@/lib/types/store";
 import type {
   CreateTransactionDialogStep,
   Transaction,
@@ -22,9 +21,9 @@ export type State = {
   serializedMockChain: Uint8Array;
   syncingState: boolean;
   nextState: State | null;
-  // The store to import with `nextState`: a `Store`, or a store dump as
-  // `exportStore()` returns it (a saved project).
-  nextStore: Store | string | null;
+  // The store to import with `nextState`: a store dump as `exportStore()`
+  // returns it (a saved project), or null for an empty store.
+  nextStore: string | null;
   // The chain `nextStore` was synced with, for a saved MockChain project. Null
   // starts a new chain.
   nextMockChain: MockChainDump | null;

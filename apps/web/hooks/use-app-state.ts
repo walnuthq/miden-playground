@@ -28,7 +28,6 @@ import type { NetworkId } from "@/lib/types/network";
 import type { InputNote } from "@/lib/types/note";
 import type { Script } from "@/lib/types/script";
 import type { State, WorkspaceStarter } from "@/lib/types/state";
-import type { Store } from "@/lib/types/store";
 import type { Transaction } from "@/lib/types/transaction";
 import { midenFaucetAccount } from "@/lib/utils/account";
 import {
@@ -405,14 +404,12 @@ const useAppState = () => {
       },
     });
   };
-  const storeDump = (store: Store | string | null) =>
-    typeof store === "string"
-      ? store
-      : JSON.stringify(store ?? defaultStore(networkId));
+  const storeDump = (store: string | null) =>
+    store ?? JSON.stringify(defaultStore(networkId));
   // Not synced: `popState` syncs once the state is applied, so a sync failure
   // isn't taken for a failed import.
   const importWorkspaceStore = async (
-    store: Store | string | null,
+    store: string | null,
     mockChain: MockChainDump | null,
   ) => {
     await importStore(storeDump(store), storeName(networkId), {
