@@ -16,7 +16,7 @@ const Step6: TutorialStep = {
       </p>
       <p>
         Congratulations! You have successfully written, deployed and interacted
-        with your own Miden smart contract on testnet.
+        with your own Miden smart contract on a MockChain.
       </p>
     </>
   ),

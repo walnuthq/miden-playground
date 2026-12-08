@@ -6,6 +6,7 @@ import {
   selectedLine,
 } from "./editor";
 import { submitPreview } from "./example";
+import { expectMockChain, MOCK_ACCOUNT_URL, MOCK_TIMEOUT } from "./mock-chain";
 import {
   logBrowserErrors,
   nextStep,
@@ -15,9 +16,10 @@ import {
   tutorialPanel,
 } from "./tutorial";
 
-// Tutorial 7 needs no wallet: the contract uses No Auth. The script is created
-// and compiled through apps/api and the compile service: run them along with
-// the dev server.
+// Tutorial 7 runs on the MockChain and needs no wallet: the contract uses No
+// Auth. The script is created and compiled through apps/api and the compile
+// service: run them along with the dev server. A compile gets a real
+// network's timeout, what the chain does the MockChain's.
 // The deployed contract is new, so its count goes from 0 to INCREMENT.
 const INCREMENT = 5;
 // The tutorial leaves the script's name to the user. The storage slot's name
@@ -40,6 +42,9 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Deploy a counter contract");
+  // The tutorial starts from Testnet: the switch to its chain is over once
+  // the badge names it.
+  await expectMockChain(page);
   await expect(page).toHaveURL(/\/scripts$/);
 
   await test.step("1. create a script from the Counter Contract example", async () => {
@@ -140,22 +145,20 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
     ).toBeVisible();
     await expect(dialog.getByPlaceholder("Key")).toHaveCount(0);
     await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
-    await nextStep(page);
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
   // A key the map never had reads as zero: the deployed counter starts at 0.
   await test.step(`5. increment the counter by ${INCREMENT}`, async () => {
-    await panel.openLink("Click its name", /\/accounts\/mtst1[0-9a-z]+$/);
+    await panel.openLink("Click its name", MOCK_ACCOUNT_URL);
     await page.getByRole("tab", { name: "Components" }).click();
     const count = await invoke(page, "get_count");
-    await expect(count).toHaveText(/^0\s*Invoke$/, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await expect(count).toHaveText(/^0\s*Invoke$/, { timeout: MOCK_TIMEOUT });
     await invoke(page, "increment_count");
     await submitPreview(page, "increment_count");
     // Completes once the increment transaction is committed.
-    await nextStep(page);
+    await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
   await test.step(`6. the count is ${INCREMENT}`, async () => {
@@ -164,7 +167,7 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
       await expect(count).toHaveText(new RegExp(`^${INCREMENT}\\s*Invoke$`), {
         timeout: 10_000,
       });
-    }).toPass({ timeout: TRANSACTION_TIMEOUT });
+    }).toPass({ timeout: MOCK_TIMEOUT });
     await expect(panel.nextTutorialButton).toBeVisible();
   });
 });

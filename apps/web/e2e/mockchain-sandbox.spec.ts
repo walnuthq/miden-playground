@@ -7,6 +7,13 @@ import {
   previewDialog,
   submitPreview,
 } from "./example";
+import {
+  expectMockChain,
+  MOCK_ACCOUNT_URL,
+  MOCK_CHAIN_BADGE,
+  MOCK_TIMEOUT,
+  newMockChainSandbox,
+} from "./mock-chain";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
 import {
   logBrowserErrors,
@@ -14,45 +21,10 @@ import {
   TRANSACTION_TIMEOUT,
 } from "./tutorial";
 
-// A MockChain sandbox: the chain runs in the browser, so nothing reaches a
-// node, a prover or a faucet, and a block is proven after each transaction.
-const MOCK_TIMEOUT = 30_000;
-// Its addresses carry its own prefix, on the pages and in their URLs.
-const ACCOUNT_URL = /\/accounts\/mmck1[0-9a-z]+$/;
-
-const newMockChainSandbox = async (page: Page) => {
-  await page.goto("/");
-  await expect(networkBadge(page)).toContainText(/#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  await switcher(page).click();
-  // The menu is open once its other entries show.
-  await expect(
-    page.getByRole("menuitem", { name: "New Testnet sandbox" }),
-  ).toBeVisible();
-  await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
-  await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-  // A fresh mock chain: no public faucet, and a block height of its own. The
-  // badge names it: until the switch is over it still shows the previous
-  // network's height, and the accounts page that network's menu (against
-  // production the counter packages take long enough for a click to land
-  // there).
-  await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  // From another MockChain sandbox the badge above is the old one's: the new
-  // sandbox lands once the API has compiled its counter scripts, seconds
-  // under load. Its accounts table is empty. A switch made before then is
-  // overwritten when it lands.
-  await expect(page.getByText("No results.")).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-};
-
 const openAccount = async (page: Page, name: string) => {
   await page.goto("/accounts");
   await page.getByRole("cell", { name, exact: true }).click();
-  await expect(page).toHaveURL(ACCOUNT_URL);
+  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
   await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(
     new RegExp(`^Name\\s*${name}$`),
   );
@@ -387,9 +359,7 @@ test("MockChain sandbox: the home card starts a sandbox", async ({ page }) => {
   await expect(create).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
   await create.click();
   await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-  await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await expectMockChain(page);
   await createWallet(page, "Wallet A");
   await openAccount(page, "Wallet A");
 });
@@ -569,7 +539,7 @@ const badgeHeight = async (page: Page) =>
 
 // Once the sandbox's badge shows one: after a load it reads no height yet.
 const settledBadgeHeight = async (page: Page) => {
-  await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#\d+/, {
+  await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE, {
     timeout: MOCK_TIMEOUT,
   });
   return badgeHeight(page);

@@ -25,7 +25,7 @@ const Step1: TutorialStep = {
         <p>
           In the previous tutorial, you interacted with a counter contract that
           was already deployed on testnet. In this tutorial, you'll build your
-          own from the same code, deploy it on testnet and increment its
+          own from the same code, deploy it on a MockChain and increment its
           counter.
         </p>
         <p>

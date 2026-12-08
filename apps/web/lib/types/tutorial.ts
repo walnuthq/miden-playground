@@ -22,6 +22,9 @@ export type TutorialMeta = {
   tagline: string;
   description: string;
   category: "beginner" | "advanced";
+  // The chain the tutorial runs on: starting it switches to that network, and
+  // its card and its menu item name it.
+  networkId: NetworkId;
   initialRoute: string;
   // `steps.length`, for the cards before the steps load; checked against the
   // steps in components/tutorials/loaders.ts (dev only).
@@ -39,7 +42,6 @@ export type TutorialStarter = WorkspaceStarter &
   Partial<Pick<State, "accounts">>;
 
 export type Tutorial = TutorialMeta & {
-  networkId: NetworkId;
   state: State;
   store: Store | null;
   // Scripts and components fetched from the API when the tutorial starts

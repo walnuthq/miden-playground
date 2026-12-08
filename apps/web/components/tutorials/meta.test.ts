@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { networks } from "../../lib/types/network.ts";
 import { nextTutorialMeta, tutorialMetas } from "./meta.ts";
+
+describe("tutorialMetas", () => {
+  test("every tutorial names the chain it runs on", () => {
+    for (const { id, networkId } of tutorialMetas) {
+      assert.ok(Object.hasOwn(networks, networkId ?? ""), id);
+    }
+  });
+
+  test("the tutorials that run on the MockChain", () => {
+    assert.deepEqual(
+      tutorialMetas
+        .filter(({ networkId }) => networkId === "mmck")
+        .map(({ number }) => number),
+      [7],
+    );
+  });
+});
 
 describe("nextTutorialMeta", () => {
   const metas = tutorialMetas.slice(0, 4).map((meta, index) => ({

@@ -27,7 +27,7 @@ const Step4: TutorialStep = {
           <ExternalLink href="https://docs.miden.xyz/reference/protocol/account/storage">
             storage
           </ExternalLink>{" "}
-          layout, it's time to deploy your counter contract on testnet.
+          layout, it's time to deploy your counter contract on the MockChain.
         </p>
         <p>
           Head to the{" "}
@@ -50,10 +50,11 @@ const Step4: TutorialStep = {
           zero, so the counter starts at <strong>0</strong>. Leave it as it is.
         </p>
         <p>
-          Finally, click the <em>"Deploy"</em> button. This takes a few moments:
-          the Playground creates the Account, then funds it so that it can pay
-          transaction fees. Funding the Account is its first Transaction, which
-          also registers it on testnet.
+          Finally, click the <em>"Deploy"</em> button. The Playground creates
+          the Account, then submits an empty Transaction for it: the Account's
+          first Transaction, which registers it on the chain and takes its nonce
+          to 1. On a real network the deploy also funds the Account, so that it
+          can pay transaction fees: the MockChain charges none.
         </p>
         <TutorialStepAlert
           completed={completed}

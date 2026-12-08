@@ -6,7 +6,6 @@ import Step5 from "@/components/tutorials/deploy-a-counter-contract/step5";
 import Step6 from "@/components/tutorials/deploy-a-counter-contract/step6";
 import { tutorialMeta } from "@/components/tutorials/meta";
 import type { Tutorial } from "@/lib/types/tutorial";
-import { midenFaucetAccount } from "@/lib/utils/account";
 import { defaultState } from "@/lib/utils/state";
 import { defaultTutorial } from "@/lib/utils/tutorial";
 
@@ -15,7 +14,6 @@ const tutorial: Tutorial = {
   ...tutorialMeta("deploy-a-counter-contract"),
   state: {
     ...defaultState(),
-    accounts: [midenFaucetAccount("mtst")],
     tutorialId: "deploy-a-counter-contract",
   },
   steps: [Step1, Step2, Step3, Step4, Step5, Step6],
