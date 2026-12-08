@@ -1,6 +1,6 @@
 # Tutorial 14: upgrade a wallet's authentication component, ECDSA to Falcon
 
-Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) opened 2026-12-08 from `feat/create-wallet-signature-scheme`; B, C and D not started. A handoff plan for an implementing agent, which keeps this status up to date per PR.
+Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) opened 2026-12-09 from `feat/auth-component-template`; C and D not started. A handoff plan for an implementing agent, which keeps this status up to date per PR.
 
 What PR A found:
 
@@ -8,6 +8,17 @@ What PR A found:
 - The Components tab showed no slot description (only the deploy dialog's storage editor did), so naming the ids in the schema wasn't enough: `componentStorageSlots` now carries a schema slot's `description` and `StorageSlotsTable` prints it under the name. The Upgrade Manager's slot gains its description there too.
 - In the browser client the upgradable ECDSA wallet's first transaction (nonce 1), a consume and a send are signed by the ECDSA key, and the key survives a reload (`e2e/mockchain-sandbox.spec.ts`). Its code commitment read `0x1fcde6e60044…` in a run of the phone spec, the spike's value; no spec asserts it. A saved project and a resumed tutorial are still PR C's to check.
 - The scheme select shows on every network where the dialog opens; the Upgradable box where `supportsAccountUpgrades`. "Create new wallet" itself is only offered on `mmck`.
+
+What PR B found and decided:
+
+- The template is `auth-single-sig-rotatable` ("Rotatable Single Sig" in the dialog). Compiled through the API it has step 0's two roots (`auth_tx` `0xef78e050…7565`, `set_public_key` `0xc9d1e9af…9ea6`), and in the browser client the ECDSA wallet's code goes from `0x1fcde6e60044…` to `0xf9b031097460…` on the upgrade, step 0's values, signed by the ECDSA key. No spec asserts the hex values.
+- **`set_public_key` doesn't start with `exec.authority::assert_authorized`.** Run in `spike-note.mjs` (mock chain, Node binding): a note whose script calls `set_public_key`, consumed by the wallet, replaces its key with one the holder never chose, and the wallet's own key no longer signs. With `assert_authorized` the result is the same under `AuthControlled` (a no-op there), and on an account without the Upgrade Manager's slot the procedure fails (`storage slot with the provided name does not exist`). So the check buys nothing for the tutorial's wallet, ties the component to upgradable accounts and changes the root: left out. The exposure is the one of any account procedure a note may call (the basic wallet's `move_asset_to_note` included): the account's signature on the consuming transaction. The template's doc comment says so; tutorial 14's ending should too.
+- The Authentication Component type needed a blank template (`authentication-component.masm`: an `@auth_script` that accepts everything, to be replaced), and the Auth No Auth example moved to it from Account Component. Rows created earlier keep their type.
+- The manifest of an exported authentication component says `account-component`, so the import reads the type from the source (an `@auth_script` procedure).
+- "Not on the account" only showed where a row had an Invoke button, which an authentication component's never has: it now shows on any procedure the code lacks.
+- The Create script dialog's two selects overflowed a phone with the new type's label: they stack below `sm`.
+- The Deploy dialog offers the user's authentication components, as it was written to. One built from the template deploys like the built-in Single Sig there: the user types a key commitment, and the Playground holds no key for it. Unchanged, and not what the tutorial uses.
+- `pnpm templates:check` went over the local API's 30 requests a minute with the two new templates: it waits out a 429.
 
 ## Context
 

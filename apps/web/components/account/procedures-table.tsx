@@ -21,8 +21,13 @@ const ProceduresTable = ({
   // The roots the account's code lacks: an older build runs there.
   missingRoots: string[];
 }) => {
-  const showResultColumn = script.procedureExports.some((procedureExport) =>
-    canInvokeProcedure({ account, script, procedureExport }),
+  // The second column holds a procedure's Invoke button and result, or says
+  // that the account's code lacks it: on an authentication component too,
+  // which has no Invoke.
+  const showResultColumn = script.procedureExports.some(
+    (procedureExport) =>
+      canInvokeProcedure({ account, script, procedureExport }) ||
+      missingRoots.includes(procedureExport.digest),
   );
   return (
     <div className="rounded-md border">

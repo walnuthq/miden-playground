@@ -1,0 +1,24 @@
+# An authentication component: its `@auth_script` procedure runs at the end
+# of every transaction of the account, and the transaction goes through only
+# if it doesn't fail. Every account has exactly one.
+#
+# This one checks nothing and pays no fee: anyone can submit a transaction for
+# the account. Replace its body with your own check (a signature, a
+# condition on the transaction), or start from an example.
+
+use miden::protocol::native_account
+
+#! Accepts every transaction and increments the account's nonce.
+#!
+#! Inputs:  [AUTH_ARGS, pad(12)]
+#! Outputs: [pad(16)]
+#!
+#! Invocation: call
+@auth_script
+pub proc auth(auth_args: word)
+    dropw
+    # => [pad(16)]
+
+    exec.native_account::incr_nonce drop
+    # => [pad(16)]
+end

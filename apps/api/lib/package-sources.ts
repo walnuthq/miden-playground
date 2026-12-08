@@ -6,6 +6,21 @@ import { isValidPackageName } from "./validation.ts";
 
 const lastSegment = (path: string) => path.split("/").at(-1);
 
+// Whether a MASM source marks a procedure `@auth_script`: the attribute at
+// the start of a line, so one named in a `#` comment doesn't count.
+const hasAuthScript = (masm: string) => /^[ \t]*@auth_script\b/m.test(masm);
+
+// The playground's type of an imported package. The assembler has no kind for
+// an authentication component, so the manifest the API writes for one says
+// account-component (lib/toml.ts): the source tells them apart, by its
+// `@auth_script` procedure.
+const importedType = (kind: string | undefined, masm: string | undefined) => {
+  const type = toPackageType(kind);
+  return type === "account-component" && masm && hasAuthScript(masm)
+    ? "authentication-component"
+    : type;
+};
+
 // Parses the packages' miden-project.toml and resolves their path dependencies
 // to package names, then orders them so each package comes after the ones it
 // depends on.
@@ -25,7 +40,7 @@ export const resolvePackageSources = (
         return fail(`invalid miden-project.toml: ${message}`);
       }
       const name = manifest.package?.name;
-      const type = toPackageType(manifest.lib?.kind);
+      const type = importedType(manifest.lib?.kind, masm);
       if (!name) {
         return fail("miden-project.toml has no [package] name.");
       }

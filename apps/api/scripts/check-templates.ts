@@ -29,10 +29,10 @@
 // a template or an example doesn't compile, printing the assembler's
 // diagnostics, or disagrees with its schema.
 import {
+  creatableScriptTypes,
   type ScriptExample,
   type ScriptType,
   scriptExamples,
-  scriptTypes,
 } from "../../web/lib/types/script.ts";
 import {
   applyCodeEdits,
@@ -51,14 +51,9 @@ import type { PackageMetadata } from "../lib/types.ts";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
 
-// The types the dialog offers (see components/scripts/create-script-dialog.tsx
-// in the web app).
-const HIDDEN_TYPES = ["kernel", "library", "authentication-component"];
-
+// Each type the dialog offers, then each example.
 const scripts: { type: ScriptType; example: ScriptExample | "none" }[] = [
-  ...(Object.keys(scriptTypes) as ScriptType[])
-    .filter((type) => !HIDDEN_TYPES.includes(type))
-    .map((type) => ({ type, example: "none" as const })),
+  ...creatableScriptTypes.map((type) => ({ type, example: "none" as const })),
   ...Object.entries(scriptExamples).map(([example, { type }]) => ({
     type,
     example: example as ScriptExample,
@@ -126,7 +121,14 @@ type CompiledPackage = {
 // delete it (lib/owner.ts).
 const OWNER_TOKEN = crypto.randomUUID() + crypto.randomUUID();
 
-const request = async <T>(path: string, init: RequestInit): Promise<T> => {
+// The API limits creates and compiles per minute (lib/rate-limit.ts), and the
+// check now makes more than a minute's worth: a 429 waits out its
+// `Retry-After` and tries again.
+const request = async <T>(
+  path: string,
+  init: RequestInit,
+  retries = 3,
+): Promise<T> => {
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
@@ -134,6 +136,12 @@ const request = async <T>(path: string, init: RequestInit): Promise<T> => {
       Authorization: `Bearer ${OWNER_TOKEN}`,
     },
   });
+  if (response.status === 429 && retries > 0) {
+    const seconds = Number(response.headers.get("Retry-After")) || 60;
+    console.info(`      rate limited: waiting ${seconds} s`);
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    return request(path, init, retries - 1);
+  }
   if (!response.ok) {
     throw new Error(
       `${init.method} ${path}: ${response.status} ${await response.text()}`,

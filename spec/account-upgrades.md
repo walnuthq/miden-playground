@@ -48,6 +48,10 @@ out of reach from the web SDK.
 3. **The dialog picks the new account component**: it defaults to the same
    script at its latest build and can be swapped for another compiled account
    component. The auth component is fixed. No adding or removing components.
+   Revisited 2026-12-09 (`spec/post-quantum-wallet-tutorial.md`, PR B): an
+   account on Single Sig or on an authentication component of the user's can
+   swap it for Single Sig or another of the user's, under the same layout
+   check. The other built-in auth components stay fixed.
 4. **The Counter Contract example's auto-deploy includes the Upgrade
    Manager; the Deploy account dialog gets an "Upgradable" checkbox, off by
    default.** Tutorial deploys are unchanged.

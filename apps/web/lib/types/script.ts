@@ -12,6 +12,15 @@ export const scriptTypes = {
 
 export type ScriptType = keyof typeof scriptTypes;
 
+// The types the "Create script" dialog offers: the API has a template for
+// each (`pnpm templates:check` in apps/api compiles them all).
+export const creatableScriptTypes = [
+  "account-component",
+  "authentication-component",
+  "note",
+  "transaction-script",
+] as const satisfies readonly ScriptType[];
+
 // Unused at the moment.
 // export type ScriptExampleItem = {
 //   name: string;
@@ -20,7 +29,13 @@ export type ScriptType = keyof typeof scriptTypes;
 
 export const scriptExamples = {
   "p2id-note": { name: "P2ID Note", type: "note" },
-  "auth-no-auth": { name: "Auth No Auth", type: "account-component" },
+  "auth-no-auth": { name: "Auth No Auth", type: "authentication-component" },
+  // Single Sig plus `set_public_key`: the standard component has no
+  // procedure that changes its key (spec/post-quantum-wallet-tutorial.md).
+  "auth-single-sig-rotatable": {
+    name: "Rotatable Single Sig",
+    type: "authentication-component",
+  },
   "counter-account": { name: "Counter Contract", type: "account-component" },
   "counter-note": { name: "Counter Note", type: "note" },
   "counter-script": { name: "Counter Script", type: "transaction-script" },
