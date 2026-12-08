@@ -22,8 +22,8 @@
     "analytics:report": "node scripts/analytics-report.ts"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "5.3.0",
-    "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
     "@getpara/evm-wallet-connectors": "3.31.0",
     "@getpara/react-sdk-lite": "3.31.0",
     "@getpara/web-sdk": "3.31.0",
@@ -35,7 +35,7 @@
     "@monaco-editor/react": "4.7.0",
     "@opentelemetry/api": "1.9.1",
     "@openzeppelin/miden-multisig-client": "0.20.0",
-    "@tanstack/react-query": "5.108.5",
+    "@tanstack/react-query": "5.108.6",
     "@tanstack/react-table": "9.3.1",
     "@wagmi/core": "3.6.10",
     "@workspace/ui": "workspace:*",
