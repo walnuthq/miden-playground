@@ -109,6 +109,19 @@ describe("account components", () => {
       [],
     );
   });
+
+  test("a slot carries its schema's description", () => {
+    const singleSig = defaultScripts.find(({ id }) => id === "auth-single-sig");
+    assert.ok(singleSig);
+    assert.deepEqual(componentStorageSlots(singleSig, []), [
+      { name: "miden::standards::auth::singlesig::pub_key", type: "value" },
+      {
+        name: "miden::standards::auth::singlesig::scheme",
+        type: "value",
+        description: "1 = ECDSA, 2 = Falcon",
+      },
+    ]);
+  });
 });
 
 describe("listed account components", () => {

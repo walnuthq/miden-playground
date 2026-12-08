@@ -4,21 +4,28 @@
 // (lib/types/script.ts). Every slot holds words, so every type is `word`; a
 // value slot's default is a word in hex, absent when it is zero. No SDK
 // import: the unit tests run on plain node.
+import {
+  SINGLE_SIG_PUBLIC_KEY_SLOT,
+  SINGLE_SIG_SCHEME_DESCRIPTION,
+  SINGLE_SIG_SCHEME_SLOT,
+  signatureSchemeIds,
+} from "../../utils/single-sig.ts";
 import { wordTextToHex } from "../../utils/storage-slots.ts";
 import type { StorageSchema } from "../script.ts";
 
 export const authSingleSigStorage: StorageSchema = {
   slots: [
     {
-      name: "miden::standards::auth::singlesig::pub_key",
+      name: SINGLE_SIG_PUBLIC_KEY_SLOT,
       type: "value",
       valueType: "word",
     },
     {
-      name: "miden::standards::auth::singlesig::scheme",
+      name: SINGLE_SIG_SCHEME_SLOT,
+      description: SINGLE_SIG_SCHEME_DESCRIPTION,
       type: "value",
       valueType: "word",
-      defaultValue: wordTextToHex("2"),
+      defaultValue: wordTextToHex(String(signatureSchemeIds.falcon)),
     },
   ],
 };
@@ -147,7 +154,8 @@ export const fungibleFaucetStorage: StorageSchema = {
       valueType: "word",
     },
     {
-      name: "miden::standards::auth::singlesig::scheme",
+      name: SINGLE_SIG_SCHEME_SLOT,
+      description: SINGLE_SIG_SCHEME_DESCRIPTION,
       type: "value",
       valueType: "word",
     },
@@ -214,7 +222,7 @@ export const fungibleFaucetStorage: StorageSchema = {
       valueType: "word",
     },
     {
-      name: "miden::standards::auth::singlesig::pub_key",
+      name: SINGLE_SIG_PUBLIC_KEY_SLOT,
       type: "value",
       valueType: "word",
     },

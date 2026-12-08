@@ -1,3 +1,5 @@
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Label } from "@workspace/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -51,4 +53,33 @@ export const AccountComponentSelect = ({
       ))}
     </SelectContent>
   </Select>
+);
+
+// Whether the account is deployed with the Upgrade Manager. Shown only where
+// `supportsAccountUpgrades` (the caller's check).
+export const UpgradableCheckbox = ({
+  checked,
+  onCheckedChange,
+  disabled,
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) => (
+  <div className="flex items-start gap-2 sm:col-span-2">
+    <Checkbox
+      id="upgradable"
+      className="mt-0.5"
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={(checked) => onCheckedChange(checked)}
+    />
+    <div className="grid gap-1">
+      <Label htmlFor="upgradable">Upgradable</Label>
+      <p className="text-xs text-muted-foreground">
+        Adds the Upgrade Manager component, so the account&apos;s code can be
+        replaced later.
+      </p>
+    </div>
+  </div>
 );

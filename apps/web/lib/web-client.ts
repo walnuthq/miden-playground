@@ -6,6 +6,7 @@ import {
   type AccountId as WasmAccountIdType,
   AccountStorageMode as WasmAccountStorageMode,
   Address as WasmAddress,
+  AuthSecretKey as WasmAuthSecretKey,
   BasicFungibleFaucetComponent as WasmBasicFungibleFaucetComponent,
   type CodeBuilder as WasmCodeBuilderType,
   Endpoint as WasmEndpoint,
@@ -70,12 +71,14 @@ import {
   getRoutingParametersPart,
 } from "@/lib/utils/account";
 import { missingProcedures } from "@/lib/utils/account-procedures";
+import { newWalletComponents } from "@/lib/utils/new-wallet";
 import type { OutputNoteSummary } from "@/lib/utils/private-note-target";
 import {
   assembledFromMasm,
   entryPointExport,
   invokeProcedureCustomTransactionScript,
 } from "@/lib/utils/script";
+import type { SignatureScheme } from "@/lib/utils/single-sig";
 import { stringToKeyValues, wordFelts } from "@/lib/utils/storage-slots";
 
 // An account's address, from its id (hex) or an address of any network. The
@@ -434,6 +437,40 @@ export const clientDeployAccount = async (options: AccountBuilderOptions) => {
   const { account } = accountBuilder.build();
   // console.log(toBase64(account.serialize()));
   await options.client.newAccount(account, true);
+  return account;
+};
+
+// A wallet the app builds itself (`usesWalletFactory` says when): the basic
+// wallet, Single Sig on a key generated here, and the Upgrade Manager when
+// upgradable, through the builder every deploy and upgrade uses. The key goes
+// in the client's keystore with the account, so the client signs for it.
+export const clientCreateWallet = async ({
+  client,
+  storageMode,
+  scheme,
+  upgradable,
+}: {
+  client: WebClientType;
+  storageMode: AccountStorageMode;
+  scheme: SignatureScheme;
+  upgradable: boolean;
+}) => {
+  const secretKey =
+    scheme === "ecdsa"
+      ? WasmAuthSecretKey.ecdsaWithRNG()
+      : WasmAuthSecretKey.rpoFalconWithRNG();
+  const accountBuilder = await accountBuilderFor({
+    client,
+    storageMode,
+    components: newWalletComponents({
+      scheme,
+      publicKey: secretKey.publicKey().toCommitment().toHex(),
+      upgradable,
+    }),
+    scripts: defaultScripts,
+  });
+  const { account } = accountBuilder.build();
+  await client.newAccountWithSecretKey(account, secretKey);
   return account;
 };
 

@@ -284,7 +284,22 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
     await expectWithinWidth(item);
     await item.click();
     const dialog = page.getByRole("dialog", { name: "Create Wallet" });
+    // The signature scheme and the Upgradable box: an ECDSA wallet with the
+    // Upgrade Manager.
+    const scheme = dialog.getByRole("combobox", { name: "Signature scheme" });
+    await expectWithinWidth(scheme);
+    await scheme.click();
+    const ecdsa = page.getByRole("option", { name: "ECDSA", exact: true });
+    await expectWithinWidth(ecdsa);
+    await ecdsa.click();
+    await expect(scheme).toContainText("ECDSA");
+    const upgradable = dialog.getByRole("checkbox", { name: "Upgradable" });
+    await expectWithinWidth(upgradable);
+    await expectWithinWidth(dialog.getByText(/Adds the Upgrade Manager/));
+    await upgradable.check();
+    await expectNoHorizontalOverflow(page);
     const submit = dialog.getByRole("button", { name: "Create" });
+    await submit.scrollIntoViewIfNeeded();
     await expectWithinWidth(submit);
     await submit.click();
     await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
@@ -300,15 +315,36 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
       .first()
       .click();
     await expect(page).toHaveURL(/\/accounts\/mmck1[0-9a-z]+$/);
-    // The account's code commitment, as a note shows its script root.
+    // The account's code commitment, as a note shows its script root, with
+    // the Upgrade button once the code is known to have `upgrade`.
     await expect(
       page
         .getByRole("row")
         .filter({ hasText: "Code commitment" })
         .getByRole("cell")
         .last(),
-    ).toHaveText(/^0x[0-9a-f]{64}$/);
+    ).toHaveText(/^0x[0-9a-f]{64}(Upgrade)?$/);
     await expectNoHorizontalOverflow(page);
     await expectHeaderFits(page);
+  });
+
+  await test.step("its components fit: the scheme slot reads ECDSA", async () => {
+    const upgrade = page.getByRole("button", { name: "Upgrade", exact: true });
+    await expect(upgrade).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expectWithinWidth(upgrade);
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(
+      page.getByText("Upgrade Manager", { exact: true }),
+    ).toBeVisible();
+    const description = page.getByText("1 = ECDSA, 2 = Falcon");
+    await description.scrollIntoViewIfNeeded();
+    await expectWithinWidth(description);
+    const value = componentRow(
+      page,
+      "miden::standards::auth::singlesig::scheme",
+    ).getByRole("button");
+    await expect(value).toHaveText("1");
+    await expectWithinWidth(value);
+    await expectNoHorizontalOverflow(page);
   });
 });

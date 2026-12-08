@@ -1,5 +1,4 @@
 import { Button } from "@workspace/ui/components/button";
-import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -24,6 +23,7 @@ import { toast } from "sonner";
 import {
   AccountComponentSelect,
   accountDialogContentClassName,
+  UpgradableCheckbox,
 } from "@/components/accounts/account-dialog-parts";
 import SelectScriptsCombobox from "@/components/accounts/select-scripts-combobox";
 import AccountAddress from "@/components/lib/account-address";
@@ -314,22 +314,11 @@ const DeployAccountDialog = () => {
               />
             </div>
             {canBeUpgradable && (
-              <div className="flex items-start gap-2 sm:col-span-2">
-                <Checkbox
-                  id="upgradable"
-                  className="mt-0.5"
-                  checked={upgradable}
-                  disabled={loading}
-                  onCheckedChange={(checked) => setUpgradable(checked)}
-                />
-                <div className="grid gap-1">
-                  <Label htmlFor="upgradable">Upgradable</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Adds the Upgrade Manager component, so the account&apos;s
-                    code can be replaced later.
-                  </p>
-                </div>
-              </div>
+              <UpgradableCheckbox
+                checked={upgradable}
+                disabled={loading}
+                onCheckedChange={setUpgradable}
+              />
             )}
             {isNetworkAccount && (
               <>
