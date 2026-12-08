@@ -103,13 +103,13 @@ const UpgradeAccountDialogContent = ({
   });
   const authScript = scripts.find(({ id }) => id === auth.replacedId);
   const authSwappable = auth.choices.length > 0;
-  const replacedId = component.replacedId;
   const [authId, setAuthId] = useState(auth.replacedId);
-  const [scriptId, setScriptId] = useState(replacedId);
+  const [componentId, setComponentId] = useState(component.replacedId);
   // The swaps the choices make: none for a component left as it is.
   const replacements = {
     ...(authSwappable && authId && { [auth.replacedId]: authId }),
-    ...(replacedId && scriptId && { [replacedId]: scriptId }),
+    ...(component.replacedId &&
+      componentId && { [component.replacedId]: componentId }),
   };
   const replacementsKey = Object.entries(replacements).flat().join();
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -244,12 +244,12 @@ const UpgradeAccountDialogContent = ({
             </div>
             <div className="grid gap-3">
               <Label htmlFor="upgrade-component">Account Component</Label>
-              {replacedId ? (
+              {component.replacedId ? (
                 <AccountComponentSelect
                   id="upgrade-component"
                   scripts={component.choices}
-                  value={scriptId}
-                  onValueChange={setScriptId}
+                  value={componentId}
+                  onValueChange={setComponentId}
                   placeholder="Select component…"
                   disabled={loading}
                 />

@@ -53,16 +53,21 @@ export const staleComponentIds = ({
     )
     .map(({ id }) => id);
 
+// An authentication component an upgrade may put in or take out: the
+// built-in Single Sig, or one of the user's. No Auth, the guarded multisig
+// and the network account are fixed: their storage is another layout, and
+// the last two aren't built from their slots alone.
+const isSwappableAuth = (script: Pick<Script, "id">) =>
+  script.id === SINGLE_SIG_ID || !isBuiltInScript(script);
+
 // What an upgrade can replace on an account, and with what: its
 // authentication component and its own (non-built-in) account component.
 // `replacedId` is the account's component, `choices` what the dialog offers
-// in its place, the component itself included; no choice means it's fixed.
+// in its place, the component itself included: none when it's fixed, or
+// when the account has no such component.
 //
-// The auth component can be swapped when it checks a signature: the built-in
-// Single Sig, or one of the user's. The choices are Single Sig and the
-// user's compiled authentication components. No Auth, the guarded multisig
-// and the network account stay as they are: their storage is another layout,
-// and the last two aren't built from their slots alone.
+// What a user's authentication component checks isn't known here: the
+// storage layout check is what refuses one with other slots.
 export const upgradeTargets = ({
   componentIds,
   scripts,
@@ -76,34 +81,30 @@ export const upgradeTargets = ({
   const authScript = componentScripts.find(
     ({ type }) => type === "authentication-component",
   );
-  const swappable =
-    !!authScript &&
-    (authScript.id === SINGLE_SIG_ID || !isBuiltInScript(authScript));
+  const componentScript = componentScripts.find(
+    (script) => script.type === "account-component" && !isBuiltInScript(script),
+  );
   return {
     auth: {
       replacedId: authScript?.id ?? "",
-      choices: swappable
-        ? authComponents(scripts).filter(
-            (script) => script.id === SINGLE_SIG_ID || !isBuiltInScript(script),
-          )
-        : [],
+      choices:
+        authScript && isSwappableAuth(authScript)
+          ? authComponents(scripts).filter(isSwappableAuth)
+          : [],
     },
     component: {
-      replacedId:
-        componentScripts.find(
-          (script) =>
-            script.type === "account-component" && !isBuiltInScript(script),
-        )?.id ?? "",
-      choices: deployableAccountComponents(scripts),
+      replacedId: componentScript?.id ?? "",
+      choices: componentScript ? deployableAccountComponents(scripts) : [],
     },
   };
 };
 
 // The components an upgrade builds the new code from: the account's, in its
 // order, each id in `replacements` swapped for its new script, without the
-// basic wallet (the builder adds it). Each with its slots at empty values, named and typed by
-// its script's schema, else as the account's storage has them: the code
-// doesn't depend on the values, and the storage is kept as it is.
+// basic wallet (the builder adds it). Each with its slots at empty values,
+// named and typed by its script's schema, else as the account's storage has
+// them: the code doesn't depend on the values, and the storage is kept as it
+// is.
 export const upgradeComponents = ({
   componentIds,
   replacements,

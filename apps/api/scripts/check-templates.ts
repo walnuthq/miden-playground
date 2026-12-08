@@ -121,13 +121,16 @@ type CompiledPackage = {
 // delete it (lib/owner.ts).
 const OWNER_TOKEN = crypto.randomUUID() + crypto.randomUUID();
 
+// How many times a rate-limited request is sent again.
+const RATE_LIMIT_RETRIES = 3;
+
 // The API limits creates and compiles per minute (lib/rate-limit.ts), and the
-// check now makes more than a minute's worth: a 429 waits out its
-// `Retry-After` and tries again.
+// check makes more than a minute's worth: a 429 waits out its `Retry-After`
+// and tries again.
 const request = async <T>(
   path: string,
   init: RequestInit,
-  retries = 3,
+  retries = RATE_LIMIT_RETRIES,
 ): Promise<T> => {
   const response = await fetch(`${API_URL}${path}`, {
     ...init,

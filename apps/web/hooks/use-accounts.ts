@@ -368,10 +368,10 @@ const useAccounts = () => {
     return account;
   };
   // The new code of an upgrade that swaps the components in `replacements`
-  // (the account's component id to its new script's), built
-  // with the deploy's builder (`clientAccountUpgradeCode`), and how its
-  // storage layout differs from the account's. `components` is the list the
-  // account will have.
+  // (the account's component id to its new script's), built with the
+  // deploy's builder (`clientAccountUpgradeCode`), and how its storage layout
+  // differs from the account's. `components` is the list the account will
+  // have.
   const prepareAccountUpgrade = async ({
     account,
     replacements,

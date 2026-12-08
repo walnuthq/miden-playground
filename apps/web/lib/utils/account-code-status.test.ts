@@ -220,6 +220,14 @@ describe("account code status", () => {
         ),
         { auth: [authId, []], component: ["counter", ["counter"]] },
       );
+      // Without an account component of the user's, nothing is offered.
+      assert.deepEqual(
+        targets(
+          ["basic-wallet", authId, "upgrade-manager"],
+          [...defaultScripts, compiledCounter, rotatable],
+        ).component,
+        ["", []],
+      );
     }
   });
 
