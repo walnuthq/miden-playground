@@ -51,6 +51,7 @@ const otherScheme = (scheme: SignatureScheme | undefined) =>
 // key signs the change. The new key goes in the keystore just before the
 // submit, next to the current one, which stays: a preview that fails or is
 // left, and a submit that fails, leave an account its current key signs for.
+// The submit only happens once the keystore has given the new key back.
 // Each opening is a fresh instance, so a key never carries over.
 const ChangeSigningKeyDialog = ({
   account,

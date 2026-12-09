@@ -5,6 +5,7 @@ import {
   setPublicKeyScript,
   signingKeyCommitment,
   signingKeyScheme,
+  storeSigningKey,
 } from "./signing-key.ts";
 
 const valueItem = (name: string, item: string): StorageItem => ({
@@ -91,6 +92,62 @@ push.${PUBLIC_KEY}
     exec.sys::truncate_stack
 end
 `,
+    );
+  });
+});
+
+// A keystore as the SDK's client is one: a key goes in, and is read back by
+// its public key's commitment, which throws for a key it doesn't hold.
+const OTHER_PUBLIC_KEY =
+  "0x1111111111111111111111111111111111111111111111111111111111111111";
+
+const keyOf = (commitment: string) => ({
+  publicKey: () => ({ toCommitment: () => ({ toHex: () => commitment }) }),
+});
+
+const keystore = () => {
+  const keys = new Map<string, ReturnType<typeof keyOf>>();
+  return {
+    keys,
+    read: async (publicKey: string) => {
+      const key = keys.get(publicKey);
+      if (!key) {
+        throw new Error("no key for this commitment");
+      }
+      return key;
+    },
+  };
+};
+
+describe("storeSigningKey", () => {
+  test("stores the key, which the keystore then gives back", async () => {
+    const { keys, read } = keystore();
+    await storeSigningKey({
+      publicKey: PUBLIC_KEY,
+      store: async () => {
+        keys.set(PUBLIC_KEY, keyOf(PUBLIC_KEY));
+      },
+      read,
+    });
+    assert.deepEqual([...keys.keys()], [PUBLIC_KEY]);
+  });
+
+  test("throws when the keystore doesn't give the key back", async () => {
+    const { read } = keystore();
+    await assert.rejects(
+      storeSigningKey({ publicKey: PUBLIC_KEY, store: async () => {}, read }),
+      /keystore .* new key/,
+    );
+  });
+
+  test("throws when the keystore gives back another key", async () => {
+    await assert.rejects(
+      storeSigningKey({
+        publicKey: PUBLIC_KEY,
+        store: async () => {},
+        read: async () => keyOf(OTHER_PUBLIC_KEY),
+      }),
+      /keystore .* new key/,
     );
   });
 });
