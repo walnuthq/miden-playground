@@ -29,11 +29,18 @@ describe("nextTutorialMeta", () => {
     assert.equal(nextTutorialMeta(4, metas), undefined);
   });
 
-  test("as shipped: none is skipped, and 12 leads to 13", () => {
+  test("as shipped: none is skipped, and 13 leads to 14", () => {
     assert.equal(nextTutorialMeta(4)?.number, 5);
     assert.equal(nextTutorialMeta(11)?.id, "contract-verification");
     assert.equal(nextTutorialMeta(12)?.id, "upgrade-a-contract");
-    assert.equal(nextTutorialMeta(13), undefined);
+    assert.equal(nextTutorialMeta(13)?.id, "post-quantum-wallet");
+    assert.equal(nextTutorialMeta(14), undefined);
+  });
+
+  test("tutorial 14 runs on the MockChain and needs no wallet", () => {
+    const meta = tutorialMetas.find(({ id }) => id === "post-quantum-wallet");
+    assert.equal(meta?.networkId, "mmck");
+    assert.equal(meta?.requiresWallet, false);
   });
 
   test("the tutorials are numbered in order, as it assumes", () => {

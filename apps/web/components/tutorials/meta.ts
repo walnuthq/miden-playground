@@ -177,6 +177,19 @@ export const tutorialMetas: TutorialMeta[] = [
     stepCount: 7,
     requiresWallet: false,
   },
+  {
+    id: "post-quantum-wallet",
+    number: 14,
+    title: "Upgrade a wallet to post-quantum signatures",
+    tagline: "Move a deployed wallet from ECDSA to Falcon, same address.",
+    description:
+      "In this tutorial, you'll create an ECDSA wallet on a MockChain, upgrade its authentication component to one that can change its key, then switch it to a Falcon key, keeping its address and its assets.",
+    category: "advanced",
+    networkId: "mmck",
+    initialRoute: "/accounts",
+    stepCount: 6,
+    requiresWallet: false,
+  },
 ];
 
 export const tutorialMeta = (id: Exclude<TutorialId, "">): TutorialMeta => {

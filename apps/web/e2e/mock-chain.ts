@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { networkBadge, switcher } from "./projects-menu";
-import { TRANSACTION_TIMEOUT } from "./tutorial";
+import { expectStep, startTutorial, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // The MockChain (`mmck`): the chain runs in the browser, so nothing reaches a
 // node, a prover or a faucet, and a block is proven after each transaction.
@@ -42,4 +42,32 @@ export const newMockChainSandbox = async (page: Page) => {
   await expect(page.getByText("No results.")).toBeVisible({
     timeout: TRANSACTION_TIMEOUT,
   });
+};
+
+// Leaves the MockChain tutorial `title` for the tutorial `other`, then
+// resumes it from its card at `step`: its chain comes back with the saved
+// state, where the tutorial finds its accounts again by their components.
+// Each switch is over once the badge names its network: `landed` waits for
+// the other tutorial's.
+export const leaveAndResume = async (
+  page: Page,
+  title: string,
+  other: string,
+  step: number,
+  landed: (page: Page) => Promise<void>,
+) => {
+  await startTutorial(page, other);
+  await landed(page);
+  await page.goto("/");
+  const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
+  await expect(showAll).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await showAll.click();
+  await page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByText(title, { exact: true }) })
+    .getByRole("button", { name: "Resume tutorial" })
+    .click();
+  await expectStep(page, step);
+  // Back from the other tutorial's chain.
+  await expectMockChainBadge(page);
 };

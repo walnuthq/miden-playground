@@ -73,10 +73,13 @@ const SignatureSchemeRow = ({
         <div className="flex flex-wrap items-center gap-2">
           <span>{signatureSchemes[scheme]}</span>
           {changeable && (
+            // Its label wraps: unbroken, it set the column's minimum width,
+            // and at 320 px the table scrolled sideways, taking the button
+            // and the code commitment's end off screen.
             <Button
               size="sm"
               variant="outline"
-              className="ml-auto"
+              className="ml-auto h-auto min-h-8 min-w-0 shrink whitespace-normal"
               onClick={onChangeKey}
             >
               Change signing key

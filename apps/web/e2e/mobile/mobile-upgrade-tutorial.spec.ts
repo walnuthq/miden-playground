@@ -221,7 +221,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
       await bar.click();
     }
     await expect(
-      panel.root.getByRole("button", { name: "Back to tutorials list" }),
+      panel.root.getByRole("button", { name: "Next tutorial" }),
     ).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expectPanelFits(page);
   });

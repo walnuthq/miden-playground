@@ -15,4 +15,5 @@ export type TutorialId =
   | "your-first-smart-contract-and-custom-note"
   | "contract-verification"
   | "upgrade-a-contract"
+  | "post-quantum-wallet"
   | "wallet-backup-using-miden-guardian";
