@@ -70,9 +70,18 @@ describe("toDataPoint", () => {
       "open_project_link",
       "share_project",
       "upgrade_account",
+      "change_signing_key",
     ]) {
       assert.notEqual(toDataPoint({ name }), null);
     }
+    assert.notEqual(
+      toDataPoint({
+        name: "change_signing_key",
+        network_id: "mmck",
+        outcome: "ok",
+      }),
+      null,
+    );
     assert.notEqual(
       toDataPoint({
         name: "create_script",

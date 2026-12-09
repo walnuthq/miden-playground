@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { SET_PUBLIC_KEY_PROCEDURE_ROOT } from "../../utils/account-upgrades.ts";
 import { masm } from "./auth-single-sig.ts";
 import { authSingleSigStorage } from "./storage-schemas.ts";
 
@@ -44,5 +45,36 @@ describe("the Rotatable Single Sig template", () => {
 
   test("its schema is the built-in's: the same slots, described alike", () => {
     assert.deepEqual(schema.storage, authSingleSigStorage);
+  });
+});
+
+// The roots as the SDK's assembler gives them (its Node binding, on a mock
+// client: no node, no API). api-compile gives the same for the package
+// created from the template (spec/post-quantum-wallet-tutorial.md, PR B): a
+// root changes with the code, so this fails when the template, its imports or
+// the assembler moves it.
+const templateRoots = async () => {
+  const { AccountComponent, MockWasmWebClient } =
+    await import("@miden-sdk/miden-sdk");
+  const client = await MockWasmWebClient.createClient();
+  const builder = await client.createCodeBuilder();
+  return AccountComponent.compile(
+    builder.compileAccountComponentCode(template),
+    [],
+  )
+    .getProcedures()
+    .map(({ digest }) => digest.toHex());
+};
+
+describe("the Rotatable Single Sig template's roots", () => {
+  test("are the built-in's auth_tx and the known set_public_key", async () => {
+    assert.deepEqual(await templateRoots(), [
+      "0xef78e050e8a0086115519fc1440ef6f26d94b63292a4d55f0aa1cd3451777565",
+      SET_PUBLIC_KEY_PROCEDURE_ROOT,
+    ]);
+    assert.equal(
+      SET_PUBLIC_KEY_PROCEDURE_ROOT,
+      "0xc9d1e9af5b13cbfb242e1330037ac5d3986e8436ca218b88262ec7199b859ea6",
+    );
   });
 });

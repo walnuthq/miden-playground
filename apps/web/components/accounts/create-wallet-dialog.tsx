@@ -10,19 +10,13 @@ import {
 } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { Switch } from "@workspace/ui/components/switch";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
   accountDialogContentClassName,
+  SignatureSchemeSelect,
   UpgradableCheckbox,
 } from "@/components/accounts/account-dialog-parts";
 import MainnetAllowlistAlert from "@/components/accounts/mainnet-allowlist-alert";
@@ -33,7 +27,6 @@ import { supportsAccountUpgrades } from "@/lib/utils/account-upgrades";
 import {
   DEFAULT_SIGNATURE_SCHEME,
   type SignatureScheme,
-  signatureSchemes,
 } from "@/lib/utils/single-sig";
 
 // import useTutorials from "@/hooks/use-tutorials";
@@ -134,25 +127,12 @@ const CreateWalletDialog = () => {
             </div>
             <div className="grid gap-3">
               <Label htmlFor="signature-scheme">Signature scheme</Label>
-              <Select
-                items={signatureSchemes}
-                onValueChange={(value) =>
-                  setScheme(value ?? DEFAULT_SIGNATURE_SCHEME)
-                }
+              <SignatureSchemeSelect
+                id="signature-scheme"
                 value={scheme}
+                onValueChange={setScheme}
                 disabled={loading}
-              >
-                <SelectTrigger id="signature-scheme" className="w-full sm:w-45">
-                  <SelectValue placeholder="Select signature scheme…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(signatureSchemes).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
             {canBeUpgradable && (
               <UpgradableCheckbox

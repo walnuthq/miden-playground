@@ -451,4 +451,37 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
     await expect(page.getByText("Not on the account")).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
   });
+
+  // PR C: the Signature scheme row's button and the Change Signing Key
+  // dialog, before and after its preview.
+  await test.step("its key changes to Falcon: the row and the dialog fit", async () => {
+    await page.getByRole("tab", { name: "Information" }).click();
+    const row = page.getByRole("row", { name: /^Signature scheme/ });
+    await expect(row).toContainText("ECDSA");
+    const change = row.getByRole("button", { name: "Change signing key" });
+    await expect(change).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await change.scrollIntoViewIfNeeded();
+    await expectWithinWidth(change);
+    await change.click();
+    const dialog = page.getByRole("dialog", { name: "Change Signing Key" });
+    const scheme = dialog.getByRole("combobox", { name: "Signature scheme" });
+    await expect(scheme).toContainText("Falcon");
+    await expectWithinDialog(scheme, dialog);
+    const preview = dialog.getByRole("button", { name: "Preview" });
+    await expectWithinDialog(preview, dialog);
+    await preview.click();
+    const submit = dialog.getByRole("button", { name: "Change key" });
+    await expect(submit).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+    await expectWithinDialog(
+      dialog.locator("p").filter({ hasText: "Commitment:" }),
+      dialog,
+    );
+    await submit.scrollIntoViewIfNeeded();
+    await expectWithinDialog(submit, dialog);
+    await expectNoHorizontalOverflow(page);
+    await submit.click();
+    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expect(row).toContainText("Falcon", { timeout: TRANSACTION_TIMEOUT });
+    await expectNoHorizontalOverflow(page);
+  });
 });

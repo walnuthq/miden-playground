@@ -1,6 +1,6 @@
 # Tutorial 14: upgrade a wallet's authentication component, ECDSA to Falcon
 
-Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) opened 2026-12-09 from `feat/auth-component-template` (#940); C and D not started. A handoff plan for an implementing agent, which keeps this status up to date per PR.
+Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) merged 2026-12-09 (#940). PR C (Change signing key) opened 2026-12-09 from `feat/change-signing-key` (#942); D not started. A handoff plan for an implementing agent, which keeps this status up to date per PR.
 
 What PR A found:
 
@@ -19,6 +19,15 @@ What PR B found and decided:
 - The Create script dialog's two selects overflowed a phone with the new type's label: they stack below `sm`.
 - The Deploy dialog offers the user's authentication components, as it was written to. One built from the template deploys like the built-in Single Sig there: the user types a key commitment, and the Playground holds no key for it. Unchanged, and not what the tutorial uses.
 - `pnpm templates:check` went over the local API's 30 requests a minute with the two new templates: it waits out a 429.
+
+What PR C found and decided:
+
+- `SET_PUBLIC_KEY_PROCEDURE_ROOT` is pinned by assembling the template with the SDK's Node binding in a unit test (`auth-single-sig.test.ts`, about 40 ms): it gives the same two roots as api-compile.
+- The key-change script calls the root (`call.0xc9d1…`) and links no package: on the mock chain the procedure runs from the account's code. So the action doesn't depend on which workspace script, if any, brought it.
+- The new key goes in the keystore just before the submit, not at the preview: the preview is signed by the old key and never needs the new one. A preview left or failed adds nothing; a submit that fails after the insert leaves an unused key next to the old one, which still signs. No key is removed.
+- In the browser client, a key added with `addAccountSecretKeyToWebStore` signs the next transaction, and both keys survive a saved project left and opened again (e2e, `mockchain-sandbox.spec.ts`). A resumed tutorial is the same snapshot path, unchecked until PR D's spec.
+- The action is a "Change signing key" button in a new "Signature scheme" row of the Information table, which every Single Sig account shows ("ECDSA" or "Falcon"): tutorial 14's steps 5 and 6 can name it.
+- The analytics event `change_signing_key` carries `network_id` and `outcome` only, not the scheme picked.
 
 ## Context
 

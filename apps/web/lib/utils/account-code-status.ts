@@ -14,17 +14,18 @@ import {
 } from "./account-components.ts";
 import { SINGLE_SIG_ID } from "./single-sig.ts";
 
-// The roots to ask an account's code for: the upgrade procedure's, and every
-// export of its non-built-in components.
+// The roots to ask an account's code for: the known ones (the upgrade
+// procedure's, set_public_key's), and every export of its non-built-in
+// components.
 export const codeStatusRoots = ({
   componentScripts,
-  upgradeRoot,
+  knownRoots,
 }: {
   componentScripts: Pick<Script, "id" | "procedureExports">[];
-  upgradeRoot: string;
+  knownRoots: string[];
 }) => [
   ...new Set([
-    upgradeRoot,
+    ...knownRoots,
     ...componentScripts
       .filter((script) => !isBuiltInScript(script))
       .flatMap(({ procedureExports }) =>
@@ -32,6 +33,29 @@ export const codeStatusRoots = ({
       ),
   ]),
 ];
+
+// The roots the code lacks that its components answer for: a known root
+// (asked of every account) only when one of them exports it. The Rotatable
+// Single Sig is a user's script, so a build of it the code doesn't run must
+// still show as stale.
+export const componentMissingRoots = ({
+  componentScripts,
+  knownRoots,
+  missing,
+}: {
+  componentScripts: Pick<Script, "procedureExports">[];
+  knownRoots: string[];
+  missing: string[];
+}) => {
+  const exported = new Set(
+    componentScripts.flatMap(({ procedureExports }) =>
+      procedureExports.map(({ digest }) => digest),
+    ),
+  );
+  return missing.filter(
+    (root) => !knownRoots.includes(root) || exported.has(root),
+  );
+};
 
 // The components the account runs an older build of: a non-built-in one with
 // an export whose root isn't in the code. A recompile replaces the script in

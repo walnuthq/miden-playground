@@ -7,6 +7,7 @@ import {
   AccountStorageMode as WasmAccountStorageMode,
   Address as WasmAddress,
   AuthSecretKey as WasmAuthSecretKey,
+  type AuthSecretKey as WasmAuthSecretKeyType,
   BasicFungibleFaucetComponent as WasmBasicFungibleFaucetComponent,
   type CodeBuilder as WasmCodeBuilderType,
   Endpoint as WasmEndpoint,
@@ -78,6 +79,7 @@ import {
   entryPointExport,
   invokeProcedureCustomTransactionScript,
 } from "@/lib/utils/script";
+import { setPublicKeyScript } from "@/lib/utils/signing-key";
 import type { SignatureScheme } from "@/lib/utils/single-sig";
 import { stringToKeyValues, wordFelts } from "@/lib/utils/storage-slots";
 
@@ -440,6 +442,12 @@ export const clientDeployAccount = async (options: AccountBuilderOptions) => {
   return account;
 };
 
+// A key the Playground generates, in `scheme`.
+const newSecretKey = (scheme: SignatureScheme) =>
+  scheme === "ecdsa"
+    ? WasmAuthSecretKey.ecdsaWithRNG()
+    : WasmAuthSecretKey.rpoFalconWithRNG();
+
 // A wallet the app builds itself (`usesWalletFactory` says when): the basic
 // wallet, Single Sig on a key generated here, and the Upgrade Manager when
 // upgradable, through the builder every deploy and upgrade uses. The key goes
@@ -455,10 +463,7 @@ export const clientCreateWallet = async ({
   scheme: SignatureScheme;
   upgradable: boolean;
 }) => {
-  const secretKey =
-    scheme === "ecdsa"
-      ? WasmAuthSecretKey.ecdsaWithRNG()
-      : WasmAuthSecretKey.rpoFalconWithRNG();
+  const secretKey = newSecretKey(scheme);
   const accountBuilder = await accountBuilderFor({
     client,
     storageMode,
@@ -473,6 +478,49 @@ export const clientCreateWallet = async ({
   await client.newAccountWithSecretKey(account, secretKey);
   return account;
 };
+
+// A new key in `scheme`, and the request that makes it sign for the account
+// (`set_public_key`, spec/post-quantum-wallet-tutorial.md, PR C). The key
+// isn't in the keystore yet: the old key signs this transaction, and the new
+// one is only needed after it (`clientAddAccountKey`, before the submit).
+export const clientPrepareSigningKeyChange = async ({
+  client,
+  scheme,
+}: {
+  client: WebClientType;
+  scheme: SignatureScheme;
+}) => {
+  const secretKey = newSecretKey(scheme);
+  const publicKey = secretKey.publicKey().toCommitment().toHex();
+  const builder = await client.createCodeBuilder();
+  const transactionScript = builder.compileTxScript(
+    setPublicKeyScript({ publicKey, scheme }),
+  );
+  return {
+    secretKey,
+    publicKey,
+    transactionRequest: new WasmTransactionRequestBuilder()
+      .withCustomScript(transactionScript)
+      .build(),
+  };
+};
+
+// Puts a key in the client's keystore for the account, next to the keys it
+// already holds: none is ever removed, so an older key that still signs for
+// the account (a key change that failed or was never submitted) stays usable.
+export const clientAddAccountKey = ({
+  client,
+  accountId,
+  secretKey,
+}: {
+  client: WebClientType;
+  accountId: string;
+  secretKey: WasmAuthSecretKeyType;
+}) =>
+  client.addAccountSecretKeyToWebStore(
+    WasmAccountId.fromHex(accountId),
+    secretKey,
+  );
 
 // The code an account would have with these components, and its storage's
 // slot names: an account built like a deploy of them (`accountBuilderFor`),

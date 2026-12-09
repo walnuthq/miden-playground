@@ -737,6 +737,171 @@ test("MockChain sandbox: upgrade a wallet's authentication component", async ({
   });
 });
 
+const signatureSchemeRow = (page: Page) =>
+  page.getByRole("row", { name: /^Signature scheme/ });
+
+const changeKeyButton = (page: Page) =>
+  signatureSchemeRow(page).getByRole("button", {
+    name: "Change signing key",
+  });
+
+// Saves the workspace to the project `name` (created on the first save), goes
+// on in a new MockChain sandbox, then opens the project again: its store,
+// secret keys included, and its chain come back from the snapshot.
+const saveAndReopen = async (
+  page: Page,
+  { name, create }: { name: string; create: boolean },
+) => {
+  // An earlier save's toast would pass the check below before this save ends.
+  await expect(page.getByText("Project saved.")).toHaveCount(0, {
+    timeout: MOCK_TIMEOUT,
+  });
+  await clickProjectsItem(page, "Save");
+  if (create) {
+    const save = page.getByRole("dialog", { name: /^Save Project/ });
+    await save.getByLabel("Name").fill(name);
+    await save.getByRole("button", { name: "Save", exact: true }).click();
+  }
+  await expect(page.getByText("Project saved.").last()).toBeVisible();
+  await newMockChainSandbox(page);
+  await expect(page.getByRole("row", { name: /Wallet/ })).toHaveCount(0);
+  await clickProjectsItem(page, `${name} MockChain`);
+  await expect(switcher(page)).toContainText(name, { timeout: MOCK_TIMEOUT });
+  await expect(page.getByRole("row", { name: /ECDSA Wallet/ })).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
+};
+
+// spec/post-quantum-wallet-tutorial.md, PR C: the wallet upgraded to the
+// Rotatable Single Sig changes the key that signs for it, ECDSA to Falcon,
+// signed by the ECDSA key, then back, signed by the Falcon key. Each key
+// survives a saved project left and opened again.
+test("MockChain sandbox: change a wallet's signing key", async ({ page }) => {
+  logBrowserErrors(page);
+  await newMockChainSandbox(page);
+
+  await test.step("an ECDSA wallet on the built-in Single Sig can't change its key", async () => {
+    await createWalletWith(page, {
+      name: "ECDSA Wallet",
+      scheme: "ECDSA",
+      upgradable: true,
+    });
+    await openAccount(page, "ECDSA Wallet");
+    await expect(upgradeButton(page)).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expect(signatureSchemeRow(page)).toHaveText(
+      /^Signature scheme\s*ECDSA$/,
+    );
+    await expect(changeKeyButton(page)).toHaveCount(0);
+  });
+
+  await test.step("upgraded to the Rotatable Single Sig, it can", async () => {
+    await createAuthScript(page, "rotatable-auth");
+    await openAccount(page, "ECDSA Wallet");
+    await upgradeButton(page).click();
+    await selectOption(page, "Auth Component", "rotatable-auth");
+    await expect(
+      page
+        .getByRole("dialog", { name: "Upgrade Account" })
+        .getByText("The new code declares the account's storage slots."),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await submitUpgrade(page);
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/, {
+      timeout: MOCK_TIMEOUT,
+    });
+    await expect(changeKeyButton(page)).toBeVisible({ timeout: MOCK_TIMEOUT });
+  });
+
+  await test.step("the ECDSA key survives a saved project left and opened again", async () => {
+    await saveAndReopen(page, { name: "Key change", create: true });
+    await openAccount(page, "ECDSA Wallet");
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/);
+    // Shown only once the keystore answers that it holds the account's key.
+    await expect(changeKeyButton(page)).toBeVisible({ timeout: MOCK_TIMEOUT });
+  });
+
+  const dialog = page.getByRole("dialog", { name: "Change Signing Key" });
+
+  await test.step("a preview left unsubmitted changes nothing", async () => {
+    await changeKeyButton(page).click();
+    await expect(
+      dialog.getByRole("combobox", { name: "Signature scheme" }),
+    ).toContainText("Falcon");
+    await expect(dialog.getByText("Today it signs with ECDSA.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Preview" }).click();
+    await expect(
+      dialog.getByRole("button", { name: "Change key" }),
+    ).toBeEnabled({ timeout: MOCK_TIMEOUT });
+    await expect(
+      dialog.getByText(/^Commitment: 0x[0-9a-f]{64}$/),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/);
+    await expect(signatureSchemeRow(page)).toContainText("ECDSA");
+  });
+
+  const changeKey = async (from: string, to: string, nonce: number) => {
+    await changeKeyButton(page).click();
+    await expect(
+      dialog.getByText(`Today it signs with ${from}.`),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("combobox", { name: "Signature scheme" }),
+    ).toContainText(to);
+    await dialog.getByRole("button", { name: "Preview" }).click();
+    const submit = dialog.getByRole("button", { name: "Change key" });
+    await expect(submit).toBeEnabled({ timeout: MOCK_TIMEOUT });
+    const commitment = /0x[0-9a-f]{64}/.exec(
+      (await dialog.getByText(/^Commitment: 0x/).textContent()) ?? "",
+    )?.[0];
+    await submit.click();
+    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await expect(
+      page.getByText(`ECDSA Wallet now signs with its new ${to} key.`).last(),
+    ).toBeVisible();
+    await expect(nonceRow(page)).toHaveText(new RegExp(`^Nonce\\s*${nonce}$`), {
+      timeout: MOCK_TIMEOUT,
+    });
+    await expect(signatureSchemeRow(page)).toContainText(to);
+    return commitment;
+  };
+
+  await test.step("to Falcon, signed by the ECDSA key", async () => {
+    const commitment = await changeKey("ECDSA", "Falcon", 3);
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expectScheme(page, 2);
+    // The tab shows a word's first felt (its hex in a tooltip): the
+    // commitment's first 8 bytes, little-endian.
+    const firstFelt = BigInt(
+      `0x${(commitment ?? "")
+        .slice(2, 18)
+        .match(/../g)
+        ?.toReversed()
+        .join("")}`,
+    );
+    await expect(
+      componentRow(
+        page,
+        "miden::standards::auth::singlesig::pub_key",
+      ).getByRole("button"),
+    ).toHaveText(String(firstFelt));
+    await page.getByRole("tab", { name: "Information" }).click();
+  });
+
+  await test.step("the Falcon key survives a saved project left and opened again", async () => {
+    await saveAndReopen(page, { name: "Key change", create: false });
+    await openAccount(page, "ECDSA Wallet");
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*3$/);
+    await expect(signatureSchemeRow(page)).toContainText("Falcon");
+  });
+
+  await test.step("back to ECDSA, signed by the Falcon key", async () => {
+    await changeKey("Falcon", "ECDSA", 4);
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expectScheme(page, 1);
+  });
+});
+
 // The home page's card starts one too.
 test("MockChain sandbox: the home card starts a sandbox", async ({ page }) => {
   logBrowserErrors(page);

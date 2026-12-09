@@ -59,7 +59,9 @@ Since: project links (`spec/project-links.md`) added `open_project_link`,
 `blob11` `count` the plan reserved was never used. Account upgrades
 (`spec/account-upgrades.md`) added `upgrade_account`, with `network_id` and
 `outcome`: `ok` once the upgrade is submitted, `error` when its preview fails,
-`failed` when the submit does. No account id, script name or error text.
+`failed` when the submit does. No account id, script name or error text. Changing an account's signing key (`spec/post-quantum-wallet-tutorial.md`,
+PR C) added `change_signing_key`, with the same two fields and the same
+outcomes. Not which scheme was picked.
 
 ## Out of scope, still open
 

@@ -52,6 +52,7 @@ const TransactionPreviewForm = ({
   onSubmitted,
   onFailed,
   components,
+  beforeSubmit,
 }: {
   formId: string;
   executingAccountId: string;
@@ -62,6 +63,9 @@ const TransactionPreviewForm = ({
   onFailed?: () => void;
   // The account's components after the transaction, when it changes them.
   components?: string[];
+  // Runs before the submit, which it stops by throwing: a key change puts the
+  // new key in the keystore there, not at the preview.
+  beforeSubmit?: () => Promise<void>;
 }) => {
   const { submitNewTransaction } = useTransactions();
   const { accounts } = useAccounts();
@@ -74,6 +78,7 @@ const TransactionPreviewForm = ({
         event.preventDefault();
         setLoading(true);
         try {
+          await beforeSubmit?.();
           const transactionRecord = await submitNewTransaction({
             accountId: executingAccountId,
             transactionRequest,
