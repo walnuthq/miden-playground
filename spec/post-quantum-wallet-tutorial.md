@@ -1,6 +1,6 @@
 # Tutorial 14: upgrade a wallet's authentication component, ECDSA to Falcon
 
-Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) merged 2026-12-09 (#940). PR C (Change signing key) merged 2026-12-09 (#942). PR D (the tutorial) opened 2026-12-09 from `feat/tutorial-14-post-quantum` (#943). A handoff plan for an implementing agent, which keeps this status up to date per PR.
+Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) merged 2026-12-09 (#940). PR C (Change signing key) merged 2026-12-09 (#942). PR D (the tutorial) merged and deployed 2026-12-09 (#943); tutorial 13 and 14's specs pass against production. The series is done.
 
 What PR A found:
 
