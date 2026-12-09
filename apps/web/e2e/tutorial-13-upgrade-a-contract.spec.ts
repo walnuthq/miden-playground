@@ -3,10 +3,10 @@ import { COMPILED, scriptHeader } from "./editor";
 import { componentRow, invoke, invokeAndSubmit } from "./example";
 import {
   expectMockChainBadge,
+  leaveAndResume,
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { expectTestnetBadge } from "./projects-menu";
 import {
   expectStep,
   logBrowserErrors,
@@ -36,32 +36,6 @@ const expectCount = async (page: Page, count: number) => {
       timeout: 10_000,
     });
   }).toPass({ timeout: MOCK_TIMEOUT });
-};
-
-// Leaves the tutorial for another one, then resumes it from its card: the
-// chain comes back with the saved state, where the account is found again by
-// its components. Each switch is over once the badge names its network:
-// `landed` waits for the other tutorial's.
-const leaveAndResume = async (
-  page: Page,
-  other: string,
-  step: number,
-  landed: (page: Page) => Promise<void>,
-) => {
-  await startTutorial(page, other);
-  await landed(page);
-  await page.goto("/");
-  const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
-  await expect(showAll).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
-  await showAll.click();
-  await page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByText(TITLE, { exact: true }) })
-    .getByRole("button", { name: "Resume tutorial" })
-    .click();
-  await expectStep(page, step);
-  // Back from the other tutorial's chain.
-  await expectMockChainBadge(page);
 };
 
 const openAccount = async (page: Page) => {
@@ -135,11 +109,18 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
   await test.step("resume after step 3", async () => {
     // Tutorial 1 runs on a MockChain of its own, where the Playground
     // creates its faucet: this one's chain is replaced, then given back.
-    await leaveAndResume(page, "Create and fund a wallet", 4, async (page) => {
-      await expectMockChainBadge(page);
-      await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible({
-        timeout: MOCK_TIMEOUT,
-      });
+    await leaveAndResume(page, {
+      tutorial: TITLE,
+      via: "Create and fund a wallet",
+      step: 4,
+      landed: async (page) => {
+        await expectMockChainBadge(page);
+        await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible(
+          {
+            timeout: MOCK_TIMEOUT,
+          },
+        );
+      },
     });
   });
 
@@ -215,17 +196,17 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
 
   await test.step("resume after step 6", async () => {
     // Another MockChain, whose setup builds three accounts.
-    await leaveAndResume(
-      page,
-      "Transfer assets between wallets",
-      7,
-      async (page) => {
+    await leaveAndResume(page, {
+      tutorial: TITLE,
+      via: "Transfer assets between wallets",
+      step: 7,
+      landed: async (page) => {
         await expectMockChainBadge(page);
         await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
           timeout: MOCK_TIMEOUT,
         });
       },
-    );
+    });
     await openAccount(page);
     await expect(
       page.getByText("Changed since deploy", { exact: true }),
@@ -234,23 +215,22 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
 
   await test.step(`7. the count is kept, then goes up by ${INCREMENT}`, async () => {
     await expectCount(page, 1);
-    // The last tutorial: no "Next tutorial".
-    const back = panel.root.getByRole("button", {
-      name: "Back to tutorials list",
-    });
-    await expect(back).toBeDisabled();
+    await expect(panel.nextTutorialButton).toBeDisabled();
     await invokeAndSubmit(page, "increment_count");
     await expectCount(page, 1 + INCREMENT);
-    await expect(back).toBeEnabled({ timeout: MOCK_TIMEOUT });
+    await expect(panel.nextTutorialButton).toBeEnabled({
+      timeout: MOCK_TIMEOUT,
+    });
     await expect(panel.root.getByText("This tutorial left out:")).toBeVisible();
   });
 
-  await test.step("the end: back to the home page, on Testnet", async () => {
-    await panel.root
-      .getByRole("button", { name: "Back to tutorials list" })
-      .click();
-    await expect(page).toHaveURL(/\/$/);
-    await expectTestnetBadge(page);
-    await expect(panel.root).toBeHidden();
+  await test.step("the end: on to tutorial 14, on a MockChain of its own", async () => {
+    await panel.nextTutorialButton.click();
+    await expect(
+      panel.root.getByText("Upgrade a wallet to post-quantum signatures"),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expectStep(page, 1);
+    await expect(page).toHaveURL(/\/accounts$/);
+    await expectMockChainBadge(page);
   });
 });

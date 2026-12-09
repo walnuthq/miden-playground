@@ -21,8 +21,10 @@ const ValueTooltip = ({ value }: { value: string }) => (
     <TooltipTrigger render={<Button type="button" variant="ghost" />}>
       {formatValue(value)}
     </TooltipTrigger>
+    {/* The word wraps inside the popup: unbroken, it ran past the popup's
+        width and, on a phone, past the screen, which then zoomed out. */}
     <TooltipContent>
-      <p>{value}</p>
+      <p className="min-w-0 break-all">{value}</p>
     </TooltipContent>
   </Tooltip>
 );

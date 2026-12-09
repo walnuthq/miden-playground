@@ -34,6 +34,8 @@ const loaders: Record<
     import("@/components/tutorials/contract-verification"),
   "upgrade-a-contract": () =>
     import("@/components/tutorials/upgrade-a-contract"),
+  "post-quantum-wallet": () =>
+    import("@/components/tutorials/post-quantum-wallet"),
 };
 
 const loaded = new Map<LoadableTutorialId, Promise<Tutorial>>();

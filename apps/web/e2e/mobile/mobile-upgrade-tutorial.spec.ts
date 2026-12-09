@@ -16,8 +16,10 @@ import {
 } from "../tutorial";
 import {
   closePanel,
+  expectPanelFits,
   expectNoHorizontalOverflow,
   expectWithinDialog,
+  openPanel,
 } from "./layout";
 
 // Tutorial 13 on a phone (spec/upgrade-tutorial.md), down to 320 px
@@ -27,33 +29,6 @@ import {
 // desktop spec.
 const SCRIPT_NAME = "upgradable-counter";
 const ACCOUNT_NAME = "Phone Counter";
-
-// A completed step opens the closed panel on its Next button; opens it by
-// hand when it hasn't yet.
-const openPanel = async (page: Page) => {
-  const next = tutorialPanel(page).nextStepButton;
-  const bar = page.getByRole("button", { name: "Open tutorial" });
-  await expect(next.or(bar).first()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  if (await bar.isVisible()) {
-    await bar.click();
-  }
-  await expect(next).toBeVisible();
-};
-
-// The panel's step fits: its text wraps, nothing scrolls sideways.
-const expectPanelFits = async (page: Page) => {
-  await expect
-    .poll(() =>
-      tutorialPanel(page)
-        .root.locator(".overflow-y-auto")
-        .first()
-        .evaluate((element) => element.scrollWidth - element.clientWidth),
-    )
-    .toBeLessThanOrEqual(0);
-  await expectNoHorizontalOverflow(page);
-};
 
 const expectCount = async (page: Page, count: number) => {
   const result = componentRow(page, "get_count").getByRole("cell").last();
@@ -221,7 +196,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
       await bar.click();
     }
     await expect(
-      panel.root.getByRole("button", { name: "Back to tutorials list" }),
+      panel.root.getByRole("button", { name: "Next tutorial" }),
     ).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expectPanelFits(page);
   });

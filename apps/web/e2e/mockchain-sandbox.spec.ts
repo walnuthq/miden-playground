@@ -1,10 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import {
-  COMPILED,
-  createCounterScript,
-  replaceInEditor,
-  waitForEditorText,
-} from "./editor";
+import { COMPILED, createCounterScript, replaceInEditor } from "./editor";
 import {
   componentRow,
   invoke,
@@ -21,6 +16,16 @@ import {
 } from "./mock-chain";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
 import {
+  changeKeyButton,
+  changeSigningKey,
+  createAuthScript,
+  createWalletWith,
+  expectScheme,
+  nonceRow,
+  signatureSchemeRow,
+  submitUpgrade,
+} from "./signing-key";
+import {
   logBrowserErrors,
   selectOption,
   TRANSACTION_TIMEOUT,
@@ -34,8 +39,6 @@ const openAccount = async (page: Page, name: string) => {
     new RegExp(`^Name\\s*${name}$`),
   );
 };
-
-const nonceRow = (page: Page) => page.getByRole("row", { name: /^Nonce/ });
 
 // The wallet's MDN amount, the last cell of its assets table's row. The row's
 // text runs its cells together ("MDN1,000"), so match the faucet's name.
@@ -58,34 +61,6 @@ const createWallet = async (page: Page, name: string) => {
   );
 };
 
-// A wallet from the Create wallet dialog with its two choices set: who signs
-// (the dialog's default is Falcon) and whether its code can be replaced.
-const createWalletWith = async (
-  page: Page,
-  {
-    name,
-    scheme,
-    upgradable,
-  }: { name: string; scheme: "Falcon" | "ECDSA"; upgradable: boolean },
-) => {
-  await page.getByRole("button", { name: "Create new account" }).click();
-  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
-  // Falcon and not upgradable until asked otherwise.
-  await expect(
-    dialog.getByRole("combobox", { name: "Signature scheme" }),
-  ).toContainText("Falcon");
-  const checkbox = dialog.getByRole("checkbox", { name: "Upgradable" });
-  await expect(checkbox).not.toBeChecked();
-  await selectOption(page, "Signature scheme", scheme);
-  if (upgradable) {
-    await checkbox.check();
-  }
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
-};
-
 // The titles of the components the account's Components tab lists.
 const expectComponents = async (page: Page, titles: string[]) => {
   await page.getByRole("tab", { name: "Components" }).click();
@@ -94,14 +69,6 @@ const expectComponents = async (page: Page, titles: string[]) => {
       titles.includes(title) ? 1 : 0,
     );
   }
-};
-
-// Single Sig's `scheme` slot on the Components tab: its value, under the
-// ids' meaning.
-const expectScheme = async (page: Page, id: number) => {
-  const row = componentRow(page, "miden::standards::auth::singlesig::scheme");
-  await expect(row).toContainText("1 = ECDSA, 2 = Falcon");
-  await expect(row.getByRole("button")).toHaveText(String(id));
 };
 
 const upgradeButton = (page: Page) =>
@@ -530,24 +497,6 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
   });
 });
 
-// A script of the Authentication Component type, from the Create script
-// dialog's Rotatable Single Sig example: compiled as it is.
-const createAuthScript = async (page: Page, name: string) => {
-  await page.goto("/scripts");
-  await page.getByRole("button", { name: "Create new script" }).click();
-  const dialog = page.getByRole("dialog").filter({ hasText: "Create Script" });
-  await dialog.getByLabel("Name").fill(name);
-  await selectOption(page, "Type", "Authentication Component");
-  await selectOption(page, "Example", "Rotatable Single Sig");
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
-  await waitForEditorText(page, "pub proc set_public_key");
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-};
-
 // The Upgrade dialog's two code commitments, once the new code is built.
 const dialogCommitments = async (page: Page) => {
   const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
@@ -559,15 +508,6 @@ const dialogCommitments = async (page: Page) => {
     timeout: MOCK_TIMEOUT,
   });
   return { current: await read("Current"), next: await read("New") };
-};
-
-const submitUpgrade = async (page: Page) => {
-  const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
-  await dialog.getByRole("button", { name: "Preview" }).click();
-  const upgrade = dialog.getByRole("button", { name: "Upgrade" });
-  await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
-  await upgrade.click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
 };
 
 // spec/post-quantum-wallet-tutorial.md, PR B: a wallet with no component of
@@ -737,14 +677,6 @@ test("MockChain sandbox: upgrade a wallet's authentication component", async ({
   });
 });
 
-const signatureSchemeRow = (page: Page) =>
-  page.getByRole("row", { name: /^Signature scheme/ });
-
-const changeKeyButton = (page: Page) =>
-  signatureSchemeRow(page).getByRole("button", {
-    name: "Change signing key",
-  });
-
 // Saves the workspace to the project `name` (created on the first save), goes
 // on in a new MockChain sandbox, then opens the project again: its store,
 // secret keys included, and its chain come back from the snapshot.
@@ -840,31 +772,8 @@ test("MockChain sandbox: change a wallet's signing key", async ({ page }) => {
     await expect(signatureSchemeRow(page)).toContainText("ECDSA");
   });
 
-  const changeKey = async (from: string, to: string, nonce: number) => {
-    await changeKeyButton(page).click();
-    await expect(
-      dialog.getByText(`Today it signs with ${from}.`),
-    ).toBeVisible();
-    await expect(
-      dialog.getByRole("combobox", { name: "Signature scheme" }),
-    ).toContainText(to);
-    await dialog.getByRole("button", { name: "Preview" }).click();
-    const submit = dialog.getByRole("button", { name: "Change key" });
-    await expect(submit).toBeEnabled({ timeout: MOCK_TIMEOUT });
-    const commitment = /0x[0-9a-f]{64}/.exec(
-      (await dialog.getByText(/^Commitment: 0x/).textContent()) ?? "",
-    )?.[0];
-    await submit.click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
-    await expect(
-      page.getByText(`ECDSA Wallet now signs with its new ${to} key.`).last(),
-    ).toBeVisible();
-    await expect(nonceRow(page)).toHaveText(new RegExp(`^Nonce\\s*${nonce}$`), {
-      timeout: MOCK_TIMEOUT,
-    });
-    await expect(signatureSchemeRow(page)).toContainText(to);
-    return commitment;
-  };
+  const changeKey = (from: string, to: string, nonce: number) =>
+    changeSigningKey(page, { account: "ECDSA Wallet", from, to, nonce });
 
   await test.step("to Falcon, signed by the ECDSA key", async () => {
     const commitment = await changeKey("ECDSA", "Falcon", 3);
