@@ -1,6 +1,6 @@
 # Tutorial 14: upgrade a wallet's authentication component, ECDSA to Falcon
 
-Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) merged 2026-12-09 (#940). PR C (Change signing key) opened 2026-12-09 from `feat/change-signing-key` (#942); D not started. A handoff plan for an implementing agent, which keeps this status up to date per PR.
+Status: planned 2026-12-08, step 0 (spike) run. PR A (Create wallet with a scheme and Upgradable) merged 2026-12-08 (#939). PR B (the auth component example, and upgrading to it) merged 2026-12-09 (#940). PR C (Change signing key) merged 2026-12-09 (#942). PR D (the tutorial) opened 2026-12-09 from `feat/tutorial-14-post-quantum`. A handoff plan for an implementing agent, which keeps this status up to date per PR.
 
 What PR A found:
 
@@ -28,6 +28,15 @@ What PR C found and decided:
 - In the browser client, a key added with `addAccountSecretKeyToWebStore` signs the next transaction, and both keys survive a saved project left and opened again (e2e, `mockchain-sandbox.spec.ts`). A resumed tutorial is the same snapshot path, unchecked until PR D's spec.
 - The action is a "Change signing key" button in a new "Signature scheme" row of the Information table, which every Single Sig account shows ("ECDSA" or "Falcon"): tutorial 14's steps 5 and 6 can name it.
 - The analytics event `change_signing_key` carries `network_id` and `outcome` only, not the scheme picked.
+
+What PR D found and decided:
+
+- The tutorial's id is `post-quantum-wallet`, its title the working one. Its wallet and script are found by `postQuantumWallet` (`components/tutorials/post-quantum-wallet/wallet.ts`, SDK-free, unit-tested): the user's Authentication Component the upgradable wallet runs, else the first compiled one exporting `set_public_key`'s root (so a second script made from the example replaces an edited first one, as step 3's hint says), else the first; the wallet, the upgradable account running that script, else an upgradable ECDSA wallet on the built-in Single Sig. Step 1's hint names a Single Sig wallet created Falcon or not upgradable.
+- Completion: step 1 the wallet exists; 2 and 6 its page is open; 3 the script is compiled with the root; 4 the wallet runs the script and `useAccountCodeStatus` finds the root in its code; 5 that, and `scheme` = Falcon. Step 6 completes on a visit alone, so the change back to ECDSA its ending invites (signed by the Falcon key) leaves it done.
+- **Keys survive a left and resumed tutorial** (`tutorial-14-post-quantum-wallet.spec.ts`): left for tutorial 1 after step 4 and resumed, the "Change signing key" button shows (the keystore holds the ECDSA key in `pub_key`) and the ECDSA key signs step 5's change; left for tutorial 2 after step 5 and resumed, the Falcon key signs a second change, back to ECDSA (nonce 4). Not checked by hand in a browser: the spec is the check.
+- Its phone spec found two layout bugs, fixed here: the "Change signing key" button kept its label on one line (stock `Button`: `shrink-0 whitespace-nowrap`) and widened the Information table past 320 px, taking the button and the code commitment's end off screen; and a storage change's tooltip (`AccountStorageDeltaTable`) let its full word run past its `max-w-xs` popup and the screen, so the phone zoomed out (Playwright's mouse left it open over the preview, about half the mobile-chrome runs). Both now wrap. The tooltip one predates this series: any preview with storage changes had it.
+- Tutorial 13 now ends on "Next tutorial", which starts tutorial 14 (both its specs). PR C's signing-key e2e helpers moved to `e2e/signing-key.ts` and tutorial 13's `leaveAndResume` to `e2e/mock-chain.ts`, shared by both tutorials' specs and `mockchain-sandbox.spec.ts`.
+- Copy left out the narrative's "Blake3-based" hash, "Partner Mainnet" and Bread Wallet's switch: nothing public to check them against. The ending names Falcon "lattice-based, designed to resist quantum computers" and puts the weight on changing scheme again.
 
 ## Context
 
