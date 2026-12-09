@@ -86,13 +86,17 @@ export const storeSigningKey = async ({
   read: (publicKey: string) => Promise<HeldKey>;
 }) => {
   await store();
-  const held = await read(publicKey).then(
-    (key) => key.publicKey().toCommitment().toHex(),
-    () => undefined,
-  );
+  let cause: unknown;
+  let held: string | undefined;
+  try {
+    held = (await read(publicKey)).publicKey().toCommitment().toHex();
+  } catch (error) {
+    cause = error;
+  }
   if (held !== publicKey) {
     throw new Error(
       "The keystore didn't keep the new key. The account's key wasn't changed.",
+      { cause },
     );
   }
 };

@@ -120,23 +120,26 @@ const keystore = () => {
 };
 
 describe("storeSigningKey", () => {
-  test("stores the key, which the keystore then gives back", async () => {
+  test("resolves once the keystore gives the stored key back", async () => {
     const { keys, read } = keystore();
-    await storeSigningKey({
-      publicKey: PUBLIC_KEY,
-      store: async () => {
-        keys.set(PUBLIC_KEY, keyOf(PUBLIC_KEY));
-      },
-      read,
-    });
-    assert.deepEqual([...keys.keys()], [PUBLIC_KEY]);
+    await assert.doesNotReject(
+      storeSigningKey({
+        publicKey: PUBLIC_KEY,
+        store: async () => {
+          keys.set(PUBLIC_KEY, keyOf(PUBLIC_KEY));
+        },
+        read,
+      }),
+    );
   });
 
   test("throws when the keystore doesn't give the key back", async () => {
     const { read } = keystore();
     await assert.rejects(
       storeSigningKey({ publicKey: PUBLIC_KEY, store: async () => {}, read }),
-      /keystore .* new key/,
+      (error: Error) =>
+        /keystore .* new key/.test(error.message) &&
+        (error.cause as Error).message === "no key for this commitment",
     );
   });
 
