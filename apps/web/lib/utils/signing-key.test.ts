@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { StorageItem } from "../types/account.ts";
-import { signingKeyScheme, setPublicKeyScript } from "./signing-key.ts";
+import {
+  setPublicKeyScript,
+  signingKeyCommitment,
+  signingKeyScheme,
+} from "./signing-key.ts";
 
 const valueItem = (name: string, item: string): StorageItem => ({
   name,
@@ -48,6 +52,23 @@ describe("signingKeyScheme", () => {
       ),
       undefined,
     );
+  });
+});
+
+describe("signingKeyCommitment", () => {
+  test("is Single Sig's pub_key slot, the key's commitment", () => {
+    assert.equal(
+      signingKeyCommitment(
+        singleSigStorage(
+          "0x0200000000000000000000000000000000000000000000000000000000000000",
+        ),
+      ),
+      PUBLIC_KEY,
+    );
+  });
+
+  test("is undefined without the slot", () => {
+    assert.equal(signingKeyCommitment([]), undefined);
   });
 });
 

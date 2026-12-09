@@ -11,6 +11,7 @@ import {
   invokeProcedureCustomTransactionScript,
 } from "./script.ts";
 import {
+  SINGLE_SIG_PUBLIC_KEY_SLOT,
   SINGLE_SIG_SCHEME_SLOT,
   type SignatureScheme,
   signatureSchemeIds,
@@ -31,6 +32,13 @@ export const signingKeyScheme = (
     (scheme) => BigInt(signatureSchemeIds[scheme]) === id,
   );
 };
+
+// The commitment of the key that signs for the account, from Single Sig's
+// `pub_key` slot: the key the keystore must hold for the account to sign.
+export const signingKeyCommitment = (storage: StorageItem[]) =>
+  storage.find(
+    ({ name, type }) => name === SINGLE_SIG_PUBLIC_KEY_SLOT && type === "value",
+  )?.item;
 
 // The transaction script that installs a key: `publicKey` is its commitment,
 // a word in hex. It calls the procedure by root, so no package is linked: the

@@ -44,7 +44,7 @@ import {
   clientCreateWallet,
   clientDeployAccount,
   clientNetworkNoteFee,
-  clientSigningKeyChange,
+  clientPrepareSigningKeyChange,
   type DeployedComponent,
   storageMode,
   wasmAccountToAccount,
@@ -471,7 +471,7 @@ const useAccounts = () => {
       throw new Error("MidenClient not ready");
     }
     const { secretKey, publicKey, transactionRequest } =
-      await clientSigningKeyChange({ client, scheme });
+      await clientPrepareSigningKeyChange({ client, scheme });
     const transactionResult = await client.executeTransaction(
       WasmAccountId.fromHex(accountId),
       transactionRequest,

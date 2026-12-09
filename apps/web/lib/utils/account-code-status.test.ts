@@ -5,6 +5,7 @@ import defaultScripts from "../types/default-scripts/index.ts";
 import type { Script } from "../types/script.ts";
 import {
   codeStatusRoots,
+  componentMissingRoots,
   staleComponentIds,
   storageLayoutMismatches,
   upgradeComponents,
@@ -75,6 +76,31 @@ describe("account code status", () => {
         knownRoots: ["0xupgrade", "0xsetpublickey"],
       }),
       ["0xupgrade", "0xsetpublickey", "0xget", "0xincrement"],
+    );
+  });
+
+  test("a known root the code lacks counts only when a component exports it", () => {
+    const rotatable = {
+      ...counter,
+      procedureExports: exports("0xsetpublickey"),
+    };
+    const knownRoots = ["0xupgrade", "0xsetpublickey"];
+    const missing = ["0xupgrade", "0xsetpublickey", "0xincrement"];
+    assert.deepEqual(
+      componentMissingRoots({
+        componentScripts: [basicWallet, upgradeManager, counter],
+        knownRoots,
+        missing,
+      }),
+      ["0xincrement"],
+    );
+    assert.deepEqual(
+      componentMissingRoots({
+        componentScripts: [basicWallet, upgradeManager, rotatable],
+        knownRoots,
+        missing,
+      }),
+      ["0xsetpublickey", "0xincrement"],
     );
   });
 

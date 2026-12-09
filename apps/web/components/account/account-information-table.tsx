@@ -1,4 +1,3 @@
-import { useMiden } from "@miden-sdk/react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -7,17 +6,19 @@ import {
   TableCell,
   TableRow,
 } from "@workspace/ui/components/table";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ChangeSigningKeyDialog from "@/components/account/change-signing-key-dialog";
 import AccountAddress from "@/components/lib/account-address";
 import CopyButton from "@/components/lib/copy-button";
 import useAccountCodeStatus from "@/hooks/use-account-code-status";
 import useAccounts from "@/hooks/use-accounts";
-import { keyHeld } from "@/hooks/use-keyless-accounts";
-import { enqueueSimulation } from "@/lib/simulation/simulation-client";
+import { useSigningKeyHeld } from "@/hooks/use-keyless-accounts";
 import type { Account } from "@/lib/types/account";
 import { formatAmount } from "@/lib/utils/asset";
-import { signingKeyScheme } from "@/lib/utils/signing-key";
+import {
+  signingKeyCommitment,
+  signingKeyScheme,
+} from "@/lib/utils/signing-key";
 import { signatureSchemes } from "@/lib/utils/single-sig";
 
 // The account's code commitment, and the Upgrade button when its code can be
@@ -44,39 +45,11 @@ const CodeCommitment = ({ account }: { account: Account }) => {
   );
 };
 
-// Whether the client's keystore holds a key of the account: undefined until
-// the store answers, or when it can't. Queued with the simulations: they share
-// the app's client.
-const useKeyHeld = (accountId: string) => {
-  const { client } = useMiden();
-  const [held, setHeld] = useState<boolean | undefined>(undefined);
-  useEffect(() => {
-    setHeld(undefined);
-    if (!client) {
-      return;
-    }
-    let cancelled = false;
-    enqueueSimulation(async () => {
-      if (cancelled) {
-        return;
-      }
-      const result = await keyHeld(client, accountId);
-      if (!cancelled) {
-        setHeld(result);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [client, accountId]);
-  return held;
-};
-
 // The scheme of the key that signs for a Single Sig account, and the Change
-// signing key button when its code has `set_public_key`, the Playground holds
-// its key and can authorise a transaction on it (a network account has no
-// key).
-// The dialog is the caller's, outside the table, whose cells would clip it.
+// signing key button when its code has `set_public_key`, the keystore holds
+// the key in its `pub_key` slot and the Playground can authorise a transaction
+// on it. The dialog is the caller's, outside the table, whose cells would clip
+// it.
 const SignatureSchemeRow = ({
   account,
   onChangeKey,
@@ -87,7 +60,7 @@ const SignatureSchemeRow = ({
   const scheme = signingKeyScheme(account.storage);
   const { signingKeyChangeable } = useAccountCodeStatus(account);
   const { isAuthorized } = useAccounts();
-  const held = useKeyHeld(account.id);
+  const held = useSigningKeyHeld(signingKeyCommitment(account.storage));
   if (!scheme) {
     return null;
   }

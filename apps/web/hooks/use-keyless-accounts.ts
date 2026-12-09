@@ -1,4 +1,4 @@
-import { AccountId } from "@miden-sdk/miden-sdk";
+import { AccountId, Word } from "@miden-sdk/miden-sdk";
 import { useMiden } from "@miden-sdk/react";
 import { useEffect, useMemo, useState } from "react";
 import useAccounts from "@/hooks/use-accounts";
@@ -14,7 +14,7 @@ const needsSignature = ({ components }: Pick<Account, "components">) =>
 // Whether the client's keystore holds a key of the account: false for a
 // wallet whose key is in Bread or Para, or an account imported by address.
 // Undefined when the store can't say, which keeps the account offered.
-export const keyHeld = async (
+const keyHeld = async (
   client: NonNullable<ReturnType<typeof useMiden>["client"]>,
   accountId: string,
 ) => {
@@ -91,3 +91,41 @@ const useKeylessAccounts = () => {
 };
 
 export default useKeylessAccounts;
+
+// Whether the keystore holds the key whose commitment is `publicKey`, the one
+// in force for an account (Single Sig's `pub_key` slot): undefined until the
+// store answers, and without a commitment. Unlike `useKeylessAccounts`, any
+// key of the account isn't enough: a key changed without the Playground (a
+// note calling `set_public_key`) leaves the account's keys in the keystore,
+// none of which signs.
+export const useSigningKeyHeld = (publicKey: string | undefined) => {
+  const { client } = useMiden();
+  const [held, setHeld] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    setHeld(undefined);
+    if (!client || !publicKey) {
+      return;
+    }
+    let cancelled = false;
+    // Queued with the simulations: they share the app's client.
+    enqueueSimulation(async () => {
+      if (cancelled) {
+        return;
+      }
+      let result: boolean;
+      try {
+        await client.getAccountAuthByPubKeyCommitment(Word.fromHex(publicKey));
+        result = true;
+      } catch {
+        result = false;
+      }
+      if (!cancelled) {
+        setHeld(result);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, publicKey]);
+  return held;
+};

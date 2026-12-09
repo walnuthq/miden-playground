@@ -15,7 +15,8 @@ import {
   signatureSchemes,
 } from "@/lib/utils/single-sig";
 
-// What the Deploy and Upgrade account dialogs share. Both are non-modal
+// What the account dialogs share: Deploy, Upgrade, Create wallet and Change
+// signing key. Those that preview a transaction are non-modal
 // (`modal={false}`, `disablePointerDismissal`) and hold wide content: a
 // column that shrinks to the dialog's width, scrolling when taller than the
 // screen (phone-layout.md).

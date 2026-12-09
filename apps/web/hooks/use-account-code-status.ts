@@ -7,6 +7,7 @@ import { enqueueSimulation } from "@/lib/simulation/simulation-client";
 import type { Account } from "@/lib/types/account";
 import {
   codeStatusRoots,
+  componentMissingRoots,
   staleComponentIds,
 } from "@/lib/utils/account-code-status";
 import {
@@ -26,7 +27,7 @@ export type AccountCodeStatus = {
   upgradable: boolean;
   // The code has `set_public_key` (spec/post-quantum-wallet-tutorial.md, PR
   // C): the key that signs for the account can be changed. Whether the
-  // Playground holds that key is asked separately (`useKeylessAccounts`).
+  // Playground holds that key is asked separately (`useSigningKeyHeld`).
   signingKeyChangeable: boolean;
   // The components the account runs an older build of.
   staleComponents: string[];
@@ -34,9 +35,12 @@ export type AccountCodeStatus = {
   missingRoots: string[];
 };
 
-// Asked of every account, whichever component brings them. Left out of
-// `missingRoots`: no component of the account need export them.
-const KNOWN_ROOTS = [UPGRADE_PROCEDURE_ROOT, SET_PUBLIC_KEY_PROCEDURE_ROOT];
+// Asked of every account, whichever component brings them. In
+// `missingRoots` only when a component of the account exports them.
+const ACCOUNT_WIDE_ROOTS = [
+  UPGRADE_PROCEDURE_ROOT,
+  SET_PUBLIC_KEY_PROCEDURE_ROOT,
+];
 
 // The roots each code commitment lacks, by `${code}:${roots}`: the same code
 // always has the same procedures, so a sync or a storage change reads nothing
@@ -56,7 +60,7 @@ const useAccountCodeStatus = (account: Account): AccountCodeStatus => {
   );
   const roots = codeStatusRoots({
     componentScripts,
-    knownRoots: KNOWN_ROOTS,
+    knownRoots: ACCOUNT_WIDE_ROOTS,
   });
   const key = `${account.code || account.id}:${roots.join()}`;
   const [missing, setMissing] = useState(() => missingByCode.get(key));
@@ -99,7 +103,11 @@ const useAccountCodeStatus = (account: Account): AccountCodeStatus => {
       missingRoots: [],
     };
   }
-  const missingRoots = missing.filter((root) => !KNOWN_ROOTS.includes(root));
+  const missingRoots = componentMissingRoots({
+    componentScripts,
+    knownRoots: ACCOUNT_WIDE_ROOTS,
+    missing,
+  });
   return {
     checked: true,
     upgradable:

@@ -442,6 +442,12 @@ export const clientDeployAccount = async (options: AccountBuilderOptions) => {
   return account;
 };
 
+// A key the Playground generates, in `scheme`.
+const newSecretKey = (scheme: SignatureScheme) =>
+  scheme === "ecdsa"
+    ? WasmAuthSecretKey.ecdsaWithRNG()
+    : WasmAuthSecretKey.rpoFalconWithRNG();
+
 // A wallet the app builds itself (`usesWalletFactory` says when): the basic
 // wallet, Single Sig on a key generated here, and the Upgrade Manager when
 // upgradable, through the builder every deploy and upgrade uses. The key goes
@@ -457,10 +463,7 @@ export const clientCreateWallet = async ({
   scheme: SignatureScheme;
   upgradable: boolean;
 }) => {
-  const secretKey =
-    scheme === "ecdsa"
-      ? WasmAuthSecretKey.ecdsaWithRNG()
-      : WasmAuthSecretKey.rpoFalconWithRNG();
+  const secretKey = newSecretKey(scheme);
   const accountBuilder = await accountBuilderFor({
     client,
     storageMode,
@@ -480,17 +483,14 @@ export const clientCreateWallet = async ({
 // (`set_public_key`, spec/post-quantum-wallet-tutorial.md, PR C). The key
 // isn't in the keystore yet: the old key signs this transaction, and the new
 // one is only needed after it (`clientAddAccountKey`, before the submit).
-export const clientSigningKeyChange = async ({
+export const clientPrepareSigningKeyChange = async ({
   client,
   scheme,
 }: {
   client: WebClientType;
   scheme: SignatureScheme;
 }) => {
-  const secretKey =
-    scheme === "ecdsa"
-      ? WasmAuthSecretKey.ecdsaWithRNG()
-      : WasmAuthSecretKey.rpoFalconWithRNG();
+  const secretKey = newSecretKey(scheme);
   const publicKey = secretKey.publicKey().toCommitment().toHex();
   const builder = await client.createCodeBuilder();
   const transactionScript = builder.compileTxScript(

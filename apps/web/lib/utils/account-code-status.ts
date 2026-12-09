@@ -34,6 +34,29 @@ export const codeStatusRoots = ({
   ]),
 ];
 
+// The roots the code lacks that its components answer for: a known root
+// (asked of every account) only when one of them exports it. The Rotatable
+// Single Sig is a user's script, so a build of it the code doesn't run must
+// still show as stale.
+export const componentMissingRoots = ({
+  componentScripts,
+  knownRoots,
+  missing,
+}: {
+  componentScripts: Pick<Script, "procedureExports">[];
+  knownRoots: string[];
+  missing: string[];
+}) => {
+  const exported = new Set(
+    componentScripts.flatMap(({ procedureExports }) =>
+      procedureExports.map(({ digest }) => digest),
+    ),
+  );
+  return missing.filter(
+    (root) => !knownRoots.includes(root) || exported.has(root),
+  );
+};
+
 // The components the account runs an older build of: a non-built-in one with
 // an export whose root isn't in the code. A recompile replaces the script in
 // place, so its exports are the new build's.
