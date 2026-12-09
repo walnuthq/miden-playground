@@ -54,15 +54,15 @@ export const postQuantumWallet = ({
         components.includes(SINGLE_SIG_ID) &&
         signingKeyScheme(storage) === "ecdsa",
     );
-  // Step 1's hint: a Single Sig wallet created Falcon or not upgradable,
-  // while there is no right one.
+  // Step 1's hint: a Single Sig wallet created with another scheme or not
+  // upgradable, while there is no right one.
   const account = wallet
     ? undefined
     : accounts.find(({ components }) => components.includes(SINGLE_SIG_ID));
   const mistake = account && {
     account,
-    falcon: signingKeyScheme(account.storage) !== "ecdsa",
-    notUpgradable: !account.components.includes(UPGRADE_MANAGER_ID),
+    scheme: signingKeyScheme(account.storage),
+    upgradable: account.components.includes(UPGRADE_MANAGER_ID),
   };
   const scriptChangesKey = !!script && changesKey(script);
   return {

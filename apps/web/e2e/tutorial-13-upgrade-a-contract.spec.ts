@@ -109,12 +109,11 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
   await test.step("resume after step 3", async () => {
     // Tutorial 1 runs on a MockChain of its own, where the Playground
     // creates its faucet: this one's chain is replaced, then given back.
-    await leaveAndResume(
-      page,
-      TITLE,
-      "Create and fund a wallet",
-      4,
-      async (page) => {
+    await leaveAndResume(page, {
+      tutorial: TITLE,
+      via: "Create and fund a wallet",
+      step: 4,
+      landed: async (page) => {
         await expectMockChainBadge(page);
         await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible(
           {
@@ -122,7 +121,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
           },
         );
       },
-    );
+    });
   });
 
   await test.step(`4. change the increment to ${INCREMENT} and compile`, async () => {
@@ -197,18 +196,17 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
 
   await test.step("resume after step 6", async () => {
     // Another MockChain, whose setup builds three accounts.
-    await leaveAndResume(
-      page,
-      TITLE,
-      "Transfer assets between wallets",
-      7,
-      async (page) => {
+    await leaveAndResume(page, {
+      tutorial: TITLE,
+      via: "Transfer assets between wallets",
+      step: 7,
+      landed: async (page) => {
         await expectMockChainBadge(page);
         await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
           timeout: MOCK_TIMEOUT,
         });
       },
-    );
+    });
     await openAccount(page);
     await expect(
       page.getByText("Changed since deploy", { exact: true }),

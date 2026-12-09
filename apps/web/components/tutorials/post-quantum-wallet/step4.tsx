@@ -1,9 +1,10 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
 import usePostQuantumWallet, {
   useUpgraded,
+  useUpgradedWithoutKeyChange,
 } from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
+import WalletPageLink from "@/components/tutorials/post-quantum-wallet/wallet-page-link";
 import { BulletList, InlineCode } from "@/components/tutorials/prose";
-import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -15,22 +16,18 @@ const Step4: TutorialStep = {
   title: "Upgrade the wallet to it.",
   Content: () => {
     const completed = useCompleted();
-    const { script, wallet } = usePostQuantumWallet();
+    const { script } = usePostQuantumWallet();
+    const name = script?.name ?? "your script";
+    const otherBuild = useUpgradedWithoutKeyChange();
     return (
       <>
         <p>
-          {wallet ? (
-            <TutorialLink href={`/accounts/${wallet.identifier}`}>
-              Open your wallet's page
-            </TutorialLink>
-          ) : (
-            "Open your wallet's page"
-          )}{" "}
-          and, in the <em>"Information"</em> tab, click the <em>"Upgrade"</em>{" "}
-          button next to the code commitment. In the dialog, select your script,{" "}
-          <strong>{script?.name}</strong>, as the{" "}
-          <strong>Auth Component</strong>. The dialog builds the wallet's new
-          code, with your script in place of Single Sig, and shows:
+          <WalletPageLink>Open your wallet's page</WalletPageLink> and, in the{" "}
+          <em>"Information"</em> tab, click the <em>"Upgrade"</em> button next
+          to the code commitment. In the dialog, select your script,{" "}
+          <strong>{name}</strong>, as the <strong>Auth Component</strong>. The
+          dialog builds the wallet's new code, with your script in place of
+          Single Sig, and shows:
         </p>
         <BulletList>
           <li>
@@ -69,10 +66,23 @@ const Step4: TutorialStep = {
           description={
             <p>
               On your wallet's page, click the <em>"Upgrade"</em> button, select{" "}
-              <strong>{script?.name ?? "your script"}</strong> as the{" "}
-              <strong>Auth Component</strong>, then click the <em>"Preview"</em>{" "}
-              button, then the <em>"Upgrade"</em> button.
+              <strong>{name}</strong> as the <strong>Auth Component</strong>,
+              then click the <em>"Preview"</em> button, then the{" "}
+              <em>"Upgrade"</em> button.
             </p>
+          }
+          hint={
+            otherBuild && (
+              <p>
+                Your wallet runs a build of <strong>{name}</strong> whose{" "}
+                <strong>
+                  <InlineCode>set_public_key</InlineCode>
+                </strong>{" "}
+                isn't the example's. Compile the example unchanged (step 3),
+                then upgrade the wallet again: the <em>"Upgrade"</em> button is
+                still there.
+              </p>
+            )
           }
         />
       </>

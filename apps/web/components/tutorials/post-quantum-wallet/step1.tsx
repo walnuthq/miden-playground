@@ -9,6 +9,7 @@ import {
 import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import type { TutorialStep } from "@/lib/types/tutorial";
+import { signatureSchemes } from "@/lib/utils/single-sig";
 
 // An upgradable wallet on the built-in Single Sig whose `scheme` slot says
 // ECDSA (wallet.ts): the dialog's two choices.
@@ -25,10 +26,10 @@ const Step1: TutorialStep = {
     return (
       <>
         <p>
-          Signature schemes age. New attacks, and one day quantum computers, can
-          make a scheme in use today unsafe. Where an account's address is
-          derived from its key, an account that has to change its scheme has to
-          move: a new address, and every asset sent over to it.
+          Signature schemes age: an attack found later, or a large enough
+          quantum computer, can break a scheme in use today. An account that
+          can't change its scheme then has to move: a new account at a new
+          address, and every asset sent over to it.
         </p>
         <p>
           Miden accounts work differently. How an Account authorizes its
@@ -91,11 +92,13 @@ const Step1: TutorialStep = {
             mistake && (
               <p>
                 <strong>{mistake.account.name}</strong> was created{" "}
-                {mistake.falcon && mistake.notUpgradable
-                  ? "with Falcon and without the Upgradable box"
-                  : mistake.falcon
-                    ? "with Falcon"
-                    : "without the Upgradable box"}
+                {[
+                  mistake.scheme !== "ecdsa" &&
+                    `with ${mistake.scheme ? signatureSchemes[mistake.scheme] : "another scheme"}`,
+                  !mistake.upgradable && "without the Upgradable box",
+                ]
+                  .filter(Boolean)
+                  .join(" and ")}
                 . Create another wallet, with <strong>ECDSA</strong> and the{" "}
                 <em>"Upgradable"</em> box checked.
               </p>

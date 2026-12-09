@@ -111,11 +111,11 @@ describe("postQuantumWallet", () => {
     });
     assert.deepEqual(
       postQuantumWallet({ accounts: [falcon], scripts: [] }).mistake,
-      { account: falcon, falcon: true, notUpgradable: false },
+      { account: falcon, scheme: "falcon", upgradable: true },
     );
     assert.deepEqual(
       postQuantumWallet({ accounts: [plain], scripts: [] }).mistake,
-      { account: plain, falcon: false, notUpgradable: true },
+      { account: plain, scheme: "ecdsa", upgradable: false },
     );
     const right = wallet({
       id: "right",

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { tutorialPanel } from "../tutorial";
+import { TRANSACTION_TIMEOUT, tutorialPanel } from "../tutorial";
 
 // The screen's width: the device's viewport. Not `window.innerWidth`, which a
 // phone browser widens to the page's width when it zooms a too-wide page out:
@@ -87,6 +87,33 @@ export const closePanel = async (page: Page, step: number) => {
   const bar = page.getByRole("button", { name: "Open tutorial" });
   await expect(bar).toBeVisible();
   await expect(bar).toContainText(new RegExp(`Step ${step} of \\d+`));
+};
+
+// A completed step opens the closed panel on its Next button; opens it by
+// hand when it hasn't yet. Retried: the step can open the panel between the
+// bar's check and its click, which then waits on a bar that's gone.
+export const openPanel = async (page: Page) => {
+  const next = tutorialPanel(page).nextStepButton;
+  const bar = page.getByRole("button", { name: "Open tutorial" });
+  await expect(async () => {
+    if (await bar.isVisible()) {
+      await bar.click({ timeout: 2_000 });
+    }
+    await expect(next).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: TRANSACTION_TIMEOUT });
+};
+
+// The panel's step fits: its text wraps, nothing scrolls sideways.
+export const expectPanelFits = async (page: Page) => {
+  await expect
+    .poll(() =>
+      tutorialPanel(page)
+        .root.locator(".overflow-y-auto")
+        .first()
+        .evaluate((element) => element.scrollWidth - element.clientWidth),
+    )
+    .toBeLessThanOrEqual(0);
+  await expectNoHorizontalOverflow(page);
 };
 
 // Runs `check` with the page at a 320 px phone's size, then restores it: for

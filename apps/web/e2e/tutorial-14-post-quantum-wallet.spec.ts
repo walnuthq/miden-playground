@@ -41,6 +41,18 @@ const openWallet = async (page: Page) => {
   await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
 };
 
+// Opens the Upgrade Account dialog on the wallet's page with the script as
+// its auth component, once the new code passes the layout check.
+const openUpgradeToScript = async (page: Page) => {
+  await page.getByRole("button", { name: "Upgrade", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+  await selectOption(page, "Auth Component", SCRIPT_NAME);
+  await expect(
+    dialog.getByText("The new code declares the account's storage slots."),
+  ).toBeVisible({ timeout: MOCK_TIMEOUT });
+  return dialog;
+};
+
 test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
   page,
 }) => {
@@ -93,20 +105,11 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
 
   await test.step("4. upgrade the wallet to it, signed by the ECDSA key", async () => {
     await panel.openLink("Open your wallet's page", MOCK_ACCOUNT_URL);
-    await page.getByRole("button", { name: "Upgrade", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
-    await selectOption(page, "Auth Component", SCRIPT_NAME);
-    await expect(
-      dialog.getByText("The new code declares the account's storage slots."),
-    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    const dialog = await openUpgradeToScript(page);
     // Cancelling leaves the step undone: it completes from the code.
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(panel.nextStepButton).toBeDisabled();
-    await page.getByRole("button", { name: "Upgrade", exact: true }).click();
-    await selectOption(page, "Auth Component", SCRIPT_NAME);
-    await expect(
-      dialog.getByText("The new code declares the account's storage slots."),
-    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await openUpgradeToScript(page);
     await submitUpgrade(page);
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/, {
       timeout: MOCK_TIMEOUT,
@@ -117,12 +120,11 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
   await test.step("resume after step 4: the ECDSA key is still held", async () => {
     // Tutorial 1 runs on a MockChain of its own: this one's chain and store
     // are replaced, then given back.
-    await leaveAndResume(
-      page,
-      TITLE,
-      "Create and fund a wallet",
-      5,
-      async () => {
+    await leaveAndResume(page, {
+      tutorial: TITLE,
+      via: "Create and fund a wallet",
+      step: 5,
+      landed: async () => {
         await expectMockChainBadge(page);
         await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible(
           {
@@ -130,7 +132,7 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
           },
         );
       },
-    );
+    });
     await openWallet(page);
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/, {
       timeout: MOCK_TIMEOUT,
@@ -156,18 +158,17 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
 
   await test.step("resume after step 5: the Falcon key is still held", async () => {
     // Another MockChain, whose setup builds three accounts.
-    await leaveAndResume(
-      page,
-      TITLE,
-      "Transfer assets between wallets",
-      6,
-      async () => {
+    await leaveAndResume(page, {
+      tutorial: TITLE,
+      via: "Transfer assets between wallets",
+      step: 6,
+      landed: async () => {
         await expectMockChainBadge(page);
         await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
           timeout: MOCK_TIMEOUT,
         });
       },
-    );
+    });
   });
 
   const back = panel.root.getByRole("button", {

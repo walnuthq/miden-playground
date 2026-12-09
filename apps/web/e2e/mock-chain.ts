@@ -44,19 +44,26 @@ export const newMockChainSandbox = async (page: Page) => {
   });
 };
 
-// Leaves the MockChain tutorial `title` for the tutorial `other`, then
-// resumes it from its card at `step`: its chain comes back with the saved
-// state, where the tutorial finds its accounts again by their components.
-// Each switch is over once the badge names its network: `landed` waits for
-// the other tutorial's.
+// Leaves the MockChain tutorial titled `tutorial` for the one titled `via`,
+// then resumes it from its card at `step`: its chain comes back with the
+// saved state, where the tutorial finds its accounts again by their
+// components. Each switch is over once the badge names its network: `landed`
+// waits for the other tutorial's.
 export const leaveAndResume = async (
   page: Page,
-  title: string,
-  other: string,
-  step: number,
-  landed: (page: Page) => Promise<void>,
+  {
+    tutorial,
+    via,
+    step,
+    landed,
+  }: {
+    tutorial: string;
+    via: string;
+    step: number;
+    landed: (page: Page) => Promise<void>;
+  },
 ) => {
-  await startTutorial(page, other);
+  await startTutorial(page, via);
   await landed(page);
   await page.goto("/");
   const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
@@ -64,7 +71,7 @@ export const leaveAndResume = async (
   await showAll.click();
   await page
     .locator('[data-slot="card"]')
-    .filter({ has: page.getByText(title, { exact: true }) })
+    .filter({ has: page.getByText(tutorial, { exact: true }) })
     .getByRole("button", { name: "Resume tutorial" })
     .click();
   await expectStep(page, step);

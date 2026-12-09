@@ -1,9 +1,7 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
-import usePostQuantumWallet, {
-  useOnWalletPage,
-} from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
+import { useOnWalletPage } from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
+import WalletPageLink from "@/components/tutorials/post-quantum-wallet/wallet-page-link";
 import { BulletList, InlineCode } from "@/components/tutorials/prose";
-import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -14,20 +12,12 @@ const Step2: TutorialStep = {
   title: "See how it signs.",
   Content: () => {
     const completed = useCompleted();
-    const { wallet } = usePostQuantumWallet();
     return (
       <>
         <p>
-          {wallet ? (
-            <TutorialLink href={`/accounts/${wallet.identifier}`}>
-              Open your wallet's page
-            </TutorialLink>
-          ) : (
-            "Open your wallet's page"
-          )}
-          . In the <em>"Information"</em> tab, the <em>"Signature scheme"</em>{" "}
-          row says <strong>ECDSA</strong>. Then click the <em>"Components"</em>{" "}
-          tab:
+          <WalletPageLink>Open your wallet's page</WalletPageLink>. In the{" "}
+          <em>"Information"</em> tab, the <em>"Signature scheme"</em> row says{" "}
+          <strong>ECDSA</strong>. Then click the <em>"Components"</em> tab:
         </p>
         <BulletList>
           <li>

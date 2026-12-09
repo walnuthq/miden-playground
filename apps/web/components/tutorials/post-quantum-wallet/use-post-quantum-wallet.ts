@@ -19,22 +19,35 @@ export const useOnWalletPage = () => {
   return !!wallet && pathname === `/accounts/${wallet.identifier}`;
 };
 
-// Step 4's check, shared by step 5: the wallet runs the script, and its code
-// has set_public_key (useAccountCodeStatus asks the code, never a stored
-// commitment).
-export const useUpgraded = () => {
+// Whether the wallet runs the script, and whether its code has
+// set_public_key (useAccountCodeStatus asks the code, never a stored
+// commitment): `checked` is false until the code was read.
+const useWalletCode = () => {
   const { script, wallet } = usePostQuantumWallet();
   // Hooks can't be skipped: with no wallet yet, a placeholder whose code
   // can't be read leaves the status unchecked.
   const { checked, signingKeyChangeable } = useAccountCodeStatus(
     wallet ?? defaultAccount(),
   );
-  return (
-    !!script &&
-    !!wallet?.components.includes(script.id) &&
-    checked &&
-    signingKeyChangeable
-  );
+  return {
+    runsScript: !!script && !!wallet?.components.includes(script.id),
+    checked: !!wallet && checked,
+    signingKeyChangeable,
+  };
+};
+
+// Step 4's check, shared by step 5: the wallet runs the script, and its code
+// has set_public_key.
+export const useUpgraded = () => {
+  const { runsScript, checked, signingKeyChangeable } = useWalletCode();
+  return runsScript && checked && signingKeyChangeable;
+};
+
+// Step 4's hint: the wallet runs a build of the script whose set_public_key
+// isn't the example's (edited before the upgrade).
+export const useUpgradedWithoutKeyChange = () => {
+  const { runsScript, checked, signingKeyChangeable } = useWalletCode();
+  return runsScript && checked && !signingKeyChangeable;
 };
 
 // Step 5's check, shared by step 6: the upgraded wallet's `scheme` slot says

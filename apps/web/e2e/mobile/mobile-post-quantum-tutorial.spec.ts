@@ -21,9 +21,11 @@ import {
 } from "../tutorial";
 import {
   closePanel,
+  expectPanelFits,
   expectNoHorizontalOverflow,
   expectWithinDialog,
   expectWithinWidth,
+  openPanel,
 } from "./layout";
 
 // Tutorial 14 on a phone (spec/post-quantum-wallet-tutorial.md, PR D), down
@@ -33,33 +35,6 @@ import {
 // desktop spec, which covers leaving and resuming it.
 const WALLET = "Phone Wallet";
 const SCRIPT_NAME = "rotatable-auth";
-
-// A completed step opens the closed panel on its Next button; opens it by
-// hand when it hasn't yet. Retried: the step can open the panel between the
-// bar's check and its click, which then waits on a bar that's gone.
-const openPanel = async (page: Page) => {
-  const next = tutorialPanel(page).nextStepButton;
-  const bar = page.getByRole("button", { name: "Open tutorial" });
-  await expect(async () => {
-    if (await bar.isVisible()) {
-      await bar.click({ timeout: 2_000 });
-    }
-    await expect(next).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: TRANSACTION_TIMEOUT });
-};
-
-// The panel's step fits: its text wraps, nothing scrolls sideways.
-const expectPanelFits = async (page: Page) => {
-  await expect
-    .poll(() =>
-      tutorialPanel(page)
-        .root.locator(".overflow-y-auto")
-        .first()
-        .evaluate((element) => element.scrollWidth - element.clientWidth),
-    )
-    .toBeLessThanOrEqual(0);
-  await expectNoHorizontalOverflow(page);
-};
 
 const openWallet = async (page: Page) => {
   await page.goto("/accounts");

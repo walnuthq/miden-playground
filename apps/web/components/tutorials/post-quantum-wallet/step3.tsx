@@ -85,7 +85,10 @@ end`}
           hint={
             compiledUndone && (
               <p>
-                Your script compiled, but its <strong>set_public_key</strong>{" "}
+                Your script compiled, but its{" "}
+                <strong>
+                  <InlineCode>set_public_key</InlineCode>
+                </strong>{" "}
                 isn't the example's. Undo your changes, or create the script
                 again from the <strong>Rotatable Single Sig</strong> example,
                 and click the <em>"Compile"</em> button again.

@@ -1,9 +1,7 @@
 import NextTutorialButton from "@/components/tutorials/next-tutorial-button";
-import usePostQuantumWallet, {
-  useOnWalletPage,
-} from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
+import { useOnWalletPage } from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
+import WalletPageLink from "@/components/tutorials/post-quantum-wallet/wallet-page-link";
 import { BulletList, InlineCode } from "@/components/tutorials/prose";
-import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -15,18 +13,10 @@ const Step6: TutorialStep = {
   title: "Check the result.",
   Content: () => {
     const completed = useCompleted();
-    const { wallet } = usePostQuantumWallet();
     return (
       <>
         <p>
-          {wallet ? (
-            <TutorialLink href={`/accounts/${wallet.identifier}`}>
-              Open your wallet's page
-            </TutorialLink>
-          ) : (
-            "Open your wallet's page"
-          )}
-          :
+          <WalletPageLink>Open your wallet's page</WalletPageLink>:
         </p>
         <BulletList>
           <li>

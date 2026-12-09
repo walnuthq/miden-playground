@@ -1,9 +1,7 @@
 import NextStepButton from "@/components/tutorials/next-step-button";
-import usePostQuantumWallet, {
-  useSwitched,
-} from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
+import { useSwitched } from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
+import WalletPageLink from "@/components/tutorials/post-quantum-wallet/wallet-page-link";
 import { BulletList, InlineCode } from "@/components/tutorials/prose";
-import TutorialLink from "@/components/tutorials/tutorial-link";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -15,7 +13,6 @@ const Step5: TutorialStep = {
   title: "Switch to Falcon.",
   Content: () => {
     const completed = useCompleted();
-    const { wallet } = usePostQuantumWallet();
     return (
       <>
         <p>
@@ -23,15 +20,8 @@ const Step5: TutorialStep = {
           <strong>
             <InlineCode>set_public_key</InlineCode>
           </strong>
-          , so{" "}
-          {wallet ? (
-            <TutorialLink href={`/accounts/${wallet.identifier}`}>
-              its page
-            </TutorialLink>
-          ) : (
-            "its page"
-          )}{" "}
-          has a <em>"Change signing key"</em> button in the{" "}
+          , so <WalletPageLink>its page</WalletPageLink> has a{" "}
+          <em>"Change signing key"</em> button in the{" "}
           <em>"Signature scheme"</em> row of the <em>"Information"</em> tab.
           Click it, keep <strong>Falcon</strong> as the signature scheme, and
           click the <em>"Preview"</em> button.
