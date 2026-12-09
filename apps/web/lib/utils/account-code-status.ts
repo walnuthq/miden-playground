@@ -14,17 +14,18 @@ import {
 } from "./account-components.ts";
 import { SINGLE_SIG_ID } from "./single-sig.ts";
 
-// The roots to ask an account's code for: the upgrade procedure's, and every
-// export of its non-built-in components.
+// The roots to ask an account's code for: the known ones (the upgrade
+// procedure's, set_public_key's), and every export of its non-built-in
+// components.
 export const codeStatusRoots = ({
   componentScripts,
-  upgradeRoot,
+  knownRoots,
 }: {
   componentScripts: Pick<Script, "id" | "procedureExports">[];
-  upgradeRoot: string;
+  knownRoots: string[];
 }) => [
   ...new Set([
-    upgradeRoot,
+    ...knownRoots,
     ...componentScripts
       .filter((script) => !isBuiltInScript(script))
       .flatMap(({ procedureExports }) =>

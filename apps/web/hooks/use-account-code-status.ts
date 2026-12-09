@@ -10,6 +10,7 @@ import {
   staleComponentIds,
 } from "@/lib/utils/account-code-status";
 import {
+  SET_PUBLIC_KEY_PROCEDURE_ROOT,
   supportsAccountUpgrades,
   UPGRADE_PROCEDURE_ROOT,
 } from "@/lib/utils/account-upgrades";
@@ -23,11 +24,19 @@ export type AccountCodeStatus = {
   // Playground can authorise a transaction on the account, and the network
   // allows upgrades. A network account only runs allowlisted scripts.
   upgradable: boolean;
+  // The code has `set_public_key` (spec/post-quantum-wallet-tutorial.md, PR
+  // C): the key that signs for the account can be changed. Whether the
+  // Playground holds that key is asked separately (`useKeylessAccounts`).
+  signingKeyChangeable: boolean;
   // The components the account runs an older build of.
   staleComponents: string[];
   // Their roots the code lacks: their Invoke buttons are disabled.
   missingRoots: string[];
 };
+
+// Asked of every account, whichever component brings them. Left out of
+// `missingRoots`: no component of the account need export them.
+const KNOWN_ROOTS = [UPGRADE_PROCEDURE_ROOT, SET_PUBLIC_KEY_PROCEDURE_ROOT];
 
 // The roots each code commitment lacks, by `${code}:${roots}`: the same code
 // always has the same procedures, so a sync or a storage change reads nothing
@@ -47,7 +56,7 @@ const useAccountCodeStatus = (account: Account): AccountCodeStatus => {
   );
   const roots = codeStatusRoots({
     componentScripts,
-    upgradeRoot: UPGRADE_PROCEDURE_ROOT,
+    knownRoots: KNOWN_ROOTS,
   });
   const key = `${account.code || account.id}:${roots.join()}`;
   const [missing, setMissing] = useState(() => missingByCode.get(key));
@@ -85,13 +94,12 @@ const useAccountCodeStatus = (account: Account): AccountCodeStatus => {
     return {
       checked: false,
       upgradable: false,
+      signingKeyChangeable: false,
       staleComponents: [],
       missingRoots: [],
     };
   }
-  const missingRoots = missing.filter(
-    (root) => root !== UPGRADE_PROCEDURE_ROOT,
-  );
+  const missingRoots = missing.filter((root) => !KNOWN_ROOTS.includes(root));
   return {
     checked: true,
     upgradable:
@@ -99,6 +107,7 @@ const useAccountCodeStatus = (account: Account): AccountCodeStatus => {
       !account.components.includes("auth-network-account") &&
       isAuthorized(account) &&
       supportsAccountUpgrades(networkId),
+    signingKeyChangeable: !missing.includes(SET_PUBLIC_KEY_PROCEDURE_ROOT),
     staleComponents: staleComponentIds({ componentScripts, missingRoots }),
     missingRoots,
   };

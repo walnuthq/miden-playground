@@ -14,7 +14,7 @@ const needsSignature = ({ components }: Pick<Account, "components">) =>
 // Whether the client's keystore holds a key of the account: false for a
 // wallet whose key is in Bread or Para, or an account imported by address.
 // Undefined when the store can't say, which keeps the account offered.
-const keyHeld = async (
+export const keyHeld = async (
   client: NonNullable<ReturnType<typeof useMiden>["client"]>,
   accountId: string,
 ) => {

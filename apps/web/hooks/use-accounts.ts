@@ -3,6 +3,7 @@ import {
   type AccountCode as WasmAccountCodeType,
   AccountId as WasmAccountId,
   Address as WasmAddress,
+  type AuthSecretKey as WasmAuthSecretKeyType,
   TransactionRequestBuilder as WasmTransactionRequestBuilder,
 } from "@miden-sdk/miden-sdk";
 import { useWallet } from "@miden-sdk/miden-wallet-adapter";
@@ -39,9 +40,11 @@ import {
 } from "@/lib/utils/single-sig";
 import {
   clientAccountUpgradeCode,
+  clientAddAccountKey,
   clientCreateWallet,
   clientDeployAccount,
   clientNetworkNoteFee,
+  clientSigningKeyChange,
   type DeployedComponent,
   storageMode,
   wasmAccountToAccount,
@@ -453,6 +456,40 @@ const useAccounts = () => {
     );
     return { transactionRequest, transactionResult };
   };
+  // A new key and the transaction that makes it sign for the account,
+  // executed (signed by the current key), not submitted. The new key isn't in
+  // the keystore yet: `addAccountKey` puts it there before the submit, so a
+  // preview that fails or is left leaves the keystore as it was.
+  const previewSigningKeyChange = async ({
+    accountId,
+    scheme,
+  }: {
+    accountId: string;
+    scheme: SignatureScheme;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const { secretKey, publicKey, transactionRequest } =
+      await clientSigningKeyChange({ client, scheme });
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { secretKey, publicKey, transactionRequest, transactionResult };
+  };
+  const addAccountKey = async ({
+    accountId,
+    secretKey,
+  }: {
+    accountId: string;
+    secretKey: WasmAuthSecretKeyType;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    await clientAddAccountKey({ client, accountId, secretKey });
+  };
   // After an upgrade, as after a deploy: the registry answers by code, and
   // the account has new code.
   const verifyUpgradedAccount = ({
@@ -560,6 +597,8 @@ const useAccounts = () => {
     deployAccount,
     prepareAccountUpgrade,
     previewAccountUpgrade,
+    previewSigningKeyChange,
+    addAccountKey,
     verifyUpgradedAccount,
     updateAccount,
     openCreateWalletDialog,

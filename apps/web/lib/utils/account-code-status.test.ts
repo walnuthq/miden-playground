@@ -68,13 +68,13 @@ const storage = [
 ];
 
 describe("account code status", () => {
-  test("asks for the upgrade root and the user's components' roots", () => {
+  test("asks for the known roots and the user's components' roots", () => {
     assert.deepEqual(
       codeStatusRoots({
         componentScripts: [basicWallet, upgradeManager, counter],
-        upgradeRoot: "0xupgrade",
+        knownRoots: ["0xupgrade", "0xsetpublickey"],
       }),
-      ["0xupgrade", "0xget", "0xincrement"],
+      ["0xupgrade", "0xsetpublickey", "0xget", "0xincrement"],
     );
   });
 

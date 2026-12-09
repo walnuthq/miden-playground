@@ -109,6 +109,7 @@ const productEvents = [
   "simulate",
   "deploy_account",
   "upgrade_account",
+  "change_signing_key",
 ];
 const productQuery = `
   SELECT
