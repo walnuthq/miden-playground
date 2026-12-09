@@ -367,26 +367,24 @@ const useAccounts = () => {
     track("ok");
     return account;
   };
-  // The new code of an upgrade that swaps `replacedId` for `scriptId`, built
-  // with the deploy's builder (`clientAccountUpgradeCode`), and how its
-  // storage layout differs from the account's. `components` is the list the
-  // account will have.
+  // The new code of an upgrade that swaps the components in `replacements`
+  // (the account's component id to its new script's), built with the
+  // deploy's builder (`clientAccountUpgradeCode`), and how its storage layout
+  // differs from the account's. `components` is the list the account will
+  // have.
   const prepareAccountUpgrade = async ({
     account,
-    replacedId,
-    scriptId,
+    replacements,
   }: {
     account: Account;
-    replacedId: string;
-    scriptId: string;
+    replacements: Record<string, string>;
   }) => {
     if (!client) {
       throw new Error("MidenClient not ready");
     }
     const components = upgradeComponents({
       componentIds: account.components,
-      replacedId,
-      scriptId,
+      replacements,
       scripts,
       storage: account.storage,
     });

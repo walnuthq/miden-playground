@@ -9,6 +9,7 @@ export type ScriptExample =
   | "none"
   | "p2id-note"
   | "auth-no-auth"
+  | "auth-single-sig-rotatable"
   | "counter-account"
   | "counter-note"
   | "counter-script"

@@ -41,6 +41,29 @@ describe("resolvePackageSources", () => {
     assert.deepEqual(result[1]?.dependencies, ["account-b"]);
     assert.equal(result[0]?.type, "account-component");
   });
+  test("an account component with an @auth_script procedure is an authentication component", () => {
+    // What the API's own manifest says of one (lib/toml.ts): the kind the
+    // assembler knows, so an exported script comes back with its type.
+    const auth =
+      "# never @auth_script in a comment\n    @auth_script\npub proc auth(auth_args: word)\n    dropw\nend\n";
+    const [exported, commented, declared] = resolvePackageSources({
+      exported: source(
+        manifest({ name: "exported", kind: "account-component" }),
+        auth,
+      ),
+      commented: source(
+        manifest({ name: "commented", kind: "account-component" }),
+        "# @auth_script\n@account_procedure\npub proc get()\n    nop\nend\n",
+      ),
+      declared: source(
+        manifest({ name: "declared", kind: "authentication-component" }),
+        auth,
+      ),
+    });
+    assert.equal(exported?.type, "authentication-component");
+    assert.equal(commented?.type, "account-component");
+    assert.equal(declared?.type, "authentication-component");
+  });
   test("ignores the built-in libraries", () => {
     const [pkg] = resolvePackageSources({
       "note-a": source(manifest({ name: "note-a" })),

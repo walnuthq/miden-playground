@@ -28,12 +28,11 @@ import useScripts from "@/hooks/use-scripts";
 import { trackEvent } from "@/lib/analytics";
 import type { AnalyticsOutcome } from "@/lib/analytics-events";
 import type { Account } from "@/lib/types/account";
-import type { LayoutMismatch } from "@/lib/utils/account-code-status";
 import {
-  componentTitle,
-  deployableAccountComponents,
-  isBuiltInScript,
-} from "@/lib/utils/account-components";
+  type LayoutMismatch,
+  upgradeTargets,
+} from "@/lib/utils/account-code-status";
+import { componentTitle } from "@/lib/utils/account-components";
 import { executionError } from "@/lib/utils/execution-error";
 
 const mismatchText: Record<LayoutMismatch["reason"], string> = {
@@ -42,7 +41,8 @@ const mismatchText: Record<LayoutMismatch["reason"], string> = {
   kind: "a value in one, a map in the other",
 };
 
-// Replaces an account's code with another build of its component
+// Replaces an account's code with other builds of its components: its own
+// account component, its authentication component, or both
 // (spec/account-upgrades.md). Not the deploy dialog: no name, no storage
 // mode, no storage editor, since the storage is kept as it is. Each opening
 // is a fresh instance (keyed on the account), so nothing carries over.
@@ -95,21 +95,23 @@ const UpgradeAccountDialogContent = ({
   } = useAccounts();
   const { scripts } = useScripts();
   const { networkId } = useNetwork();
-  const componentScripts = account.components.flatMap((id) =>
-    scripts.filter((script) => script.id === id),
-  );
-  const authScript = componentScripts.find(
-    ({ type }) => type === "authentication-component",
-  );
-  // The component the upgrade replaces: the account's own (non-built-in)
-  // account component.
-  const replacedId =
-    componentScripts.find(
-      (script) =>
-        script.type === "account-component" && !isBuiltInScript(script),
-    )?.id ?? "";
-  const accountScripts = deployableAccountComponents(scripts);
-  const [scriptId, setScriptId] = useState(replacedId);
+  // What the upgrade can replace: the account's authentication component
+  // (when it checks a signature) and its own account component.
+  const { auth, component } = upgradeTargets({
+    componentIds: account.components,
+    scripts,
+  });
+  const authScript = scripts.find(({ id }) => id === auth.replacedId);
+  const authSwappable = auth.choices.length > 0;
+  const [authId, setAuthId] = useState(auth.replacedId);
+  const [componentId, setComponentId] = useState(component.replacedId);
+  // The swaps the choices make: none for a component left as it is.
+  const replacements = {
+    ...(authSwappable && authId && { [auth.replacedId]: authId }),
+    ...(component.replacedId &&
+      componentId && { [component.replacedId]: componentId }),
+  };
+  const replacementsKey = Object.entries(replacements).flat().join();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planning, setPlanning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -126,16 +128,16 @@ const UpgradeAccountDialogContent = ({
   }, []);
   const track = (outcome: AnalyticsOutcome) =>
     trackEvent("upgrade_account", { network_id: networkId, outcome });
-  // The new code for the chosen script, built again on every choice. The
+  // The new code for the chosen scripts, built again on every choice. A
   // script's latest build is what the workspace holds.
   useEffect(() => {
-    if (!replacedId || !scriptId) {
+    if (!replacementsKey) {
       return;
     }
     let cancelled = false;
     setPlan(null);
     setPlanning(true);
-    prepareAccountUpgrade({ account, replacedId, scriptId })
+    prepareAccountUpgrade({ account, replacements })
       .then((plan) => {
         if (!cancelled) {
           setPlan(plan);
@@ -157,8 +159,8 @@ const UpgradeAccountDialogContent = ({
     return () => {
       cancelled = true;
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- built again when the script, its build or the account's code changes
-  }, [scriptId, replacedId, account.code, scripts]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- built again when a choice, a script's build or the account's code changes: `replacementsKey` stands for `replacements`
+  }, [replacementsKey, account.code, scripts]);
   const upToDate = plan?.commitment === account.code;
   const layoutMatches = plan?.mismatches.length === 0;
   const canPreview = !!plan && !upToDate && layoutMatches && !planning;
@@ -195,8 +197,8 @@ const UpgradeAccountDialogContent = ({
       <DialogHeader>
         <DialogTitle>Upgrade Account</DialogTitle>
         <DialogDescription>
-          Replace {account.name}&apos;s code with another build of its
-          component. Its address and storage are kept.
+          Replace {account.name}&apos;s code with other builds of its
+          components. Its address and storage are kept.
         </DialogDescription>
       </DialogHeader>
       {previewReady ? (
@@ -225,24 +227,35 @@ const UpgradeAccountDialogContent = ({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-3">
               <Label htmlFor="upgrade-auth-component">Auth Component</Label>
-              <p id="upgrade-auth-component" className="text-sm">
-                {authScript ? componentTitle(authScript) : "Unknown"}
-              </p>
+              {authSwappable ? (
+                <AccountComponentSelect
+                  id="upgrade-auth-component"
+                  scripts={auth.choices}
+                  value={authId}
+                  onValueChange={setAuthId}
+                  placeholder="Select component…"
+                  disabled={loading}
+                />
+              ) : (
+                <p id="upgrade-auth-component" className="text-sm">
+                  {authScript ? componentTitle(authScript) : "Unknown"}
+                </p>
+              )}
             </div>
             <div className="grid gap-3">
               <Label htmlFor="upgrade-component">Account Component</Label>
-              {replacedId ? (
+              {component.replacedId ? (
                 <AccountComponentSelect
                   id="upgrade-component"
-                  scripts={accountScripts}
-                  value={scriptId}
-                  onValueChange={setScriptId}
+                  scripts={component.choices}
+                  value={componentId}
+                  onValueChange={setComponentId}
                   placeholder="Select component…"
                   disabled={loading}
                 />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  The account has no component of yours to upgrade.
+                  The account has no account component of yours to upgrade.
                 </p>
               )}
             </div>

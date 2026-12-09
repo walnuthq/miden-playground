@@ -1,11 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED } from "../editor";
+import { COMPILED, waitForEditorText } from "../editor";
 import { componentRow, invoke, launchExample, previewDialog } from "../example";
 import { expectMockChainBadge } from "../mock-chain";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "../tutorial";
 import {
   expectHeaderFits,
   expectNoHorizontalOverflow,
+  expectWithinDialog,
   expectWithinWidth,
   navigateWithSidebar,
 } from "./layout";
@@ -345,6 +346,109 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
     ).getByRole("button");
     await expect(value).toHaveText("1");
     await expectWithinWidth(value);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  // spec/post-quantum-wallet-tutorial.md, PR B: the Create script dialog's
+  // widest type and its example, then the Upgrade dialog's two rows.
+  await test.step("an Authentication Component script: its dialog fits", async () => {
+    await navigateWithSidebar(page, "Scripts", /\/scripts$/);
+    await page.getByRole("button", { name: "Create new script" }).click();
+    const dialog = page
+      .getByRole("dialog")
+      .filter({ hasText: "Create Script" });
+    await dialog.getByLabel("Name").fill("phone-auth");
+    const [type, example] = await dialog.getByRole("combobox").all();
+    if (!type || !example) {
+      throw new Error("the dialog has a Type and an Example select");
+    }
+    await type.click();
+    const typeOption = page.getByRole("option", {
+      name: "Authentication Component",
+      exact: true,
+    });
+    await expectWithinWidth(typeOption);
+    await typeOption.click();
+    await expect(type).toContainText("Authentication Component");
+    await expectWithinDialog(type, dialog);
+    await example.click();
+    const exampleOption = page.getByRole("option", {
+      name: "Rotatable Single Sig",
+      exact: true,
+    });
+    await expectWithinWidth(exampleOption);
+    await exampleOption.click();
+    await expect(example).toContainText("Rotatable Single Sig");
+    await expectWithinDialog(example, dialog);
+    await expectNoHorizontalOverflow(page);
+    await dialog.getByRole("button", { name: "Create" }).click();
+    await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
+    await waitForEditorText(page, "pub proc set_public_key");
+    await page.getByRole("button", { name: "Compile", exact: true }).click();
+    await expect(page.getByText(COMPILED).last()).toBeVisible({
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expectNoHorizontalOverflow(page);
+  });
+
+  await test.step("the wallet's auth component is upgraded to it: the dialog fits", async () => {
+    await navigateWithSidebar(page, "Accounts", /\/accounts$/);
+    await page
+      .getByRole("cell", { name: /^mmck1/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/accounts\/mmck1[0-9a-z]+$/);
+    await page.getByRole("button", { name: "Upgrade", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    const auth = dialog.getByRole("combobox", { name: "Auth Component" });
+    await expect(auth).toContainText("Single Sig");
+    await expectWithinDialog(auth, dialog);
+    await expectWithinDialog(
+      dialog.getByText(
+        "The account has no account component of yours to upgrade.",
+      ),
+      dialog,
+    );
+    await auth.click();
+    const option = page.getByRole("option", {
+      name: "phone-auth",
+      exact: true,
+    });
+    await expectWithinWidth(option);
+    await option.click();
+    await expect(auth).toContainText("phone-auth");
+    await expect(
+      dialog.getByText("The new code declares the account's storage slots."),
+    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    for (const label of ["Current:", "New:"]) {
+      await expectWithinDialog(
+        dialog.locator("p").filter({ hasText: label }),
+        dialog,
+      );
+    }
+    const preview = dialog.getByRole("button", { name: "Preview" });
+    await preview.scrollIntoViewIfNeeded();
+    await expectWithinDialog(preview, dialog);
+    await preview.click();
+    const upgrade = dialog.getByRole("button", { name: "Upgrade" });
+    await expect(upgrade).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+    await expectWithinDialog(upgrade, dialog);
+    await upgrade.click();
+    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await expectNoHorizontalOverflow(page);
+  });
+
+  await test.step("its Components tab lists the script, within the screen", async () => {
+    await page.getByRole("tab", { name: "Components" }).click();
+    const link = page
+      .getByRole("tabpanel", { name: "Components" })
+      .getByRole("link", { name: "phone-auth" });
+    await link.scrollIntoViewIfNeeded();
+    await expectWithinWidth(link);
+    await expectWithinWidth(
+      componentRow(page, "set_public_key").getByText("set_public_key"),
+    );
+    await expect(page.getByText("Not on the account")).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
   });
 });

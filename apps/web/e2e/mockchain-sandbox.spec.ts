@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, createCounterScript, replaceInEditor } from "./editor";
+import {
+  COMPILED,
+  createCounterScript,
+  replaceInEditor,
+  waitForEditorText,
+} from "./editor";
 import {
   componentRow,
   invoke,
@@ -522,6 +527,213 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
     await expectCount(page, 1);
     await invokeAndSubmit(page, "increment_count");
     await expectCount(page, 6);
+  });
+});
+
+// A script of the Authentication Component type, from the Create script
+// dialog's Rotatable Single Sig example: compiled as it is.
+const createAuthScript = async (page: Page, name: string) => {
+  await page.goto("/scripts");
+  await page.getByRole("button", { name: "Create new script" }).click();
+  const dialog = page.getByRole("dialog").filter({ hasText: "Create Script" });
+  await dialog.getByLabel("Name").fill(name);
+  await selectOption(page, "Type", "Authentication Component");
+  await selectOption(page, "Example", "Rotatable Single Sig");
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
+  await waitForEditorText(page, "pub proc set_public_key");
+  await page.getByRole("button", { name: "Compile" }).click();
+  await expect(page.getByText(COMPILED).last()).toBeVisible({
+    timeout: TRANSACTION_TIMEOUT,
+  });
+};
+
+// The Upgrade dialog's two code commitments, once the new code is built.
+const dialogCommitments = async (page: Page) => {
+  const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+  const read = async (label: string) =>
+    /0x[0-9a-f]{64}/.exec(
+      (await dialog.getByText(new RegExp(`^${label}: 0x`)).textContent()) ?? "",
+    )?.[0];
+  await expect(dialog.getByText(/^New: 0x/)).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
+  return { current: await read("Current"), next: await read("New") };
+};
+
+const submitUpgrade = async (page: Page) => {
+  const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+  await dialog.getByRole("button", { name: "Preview" }).click();
+  const upgrade = dialog.getByRole("button", { name: "Upgrade" });
+  await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
+  await upgrade.click();
+  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+};
+
+// spec/post-quantum-wallet-tutorial.md, PR B: a wallet with no component of
+// the user's swaps its authentication component for a script of theirs, and
+// keeps signing with the key it has.
+test("MockChain sandbox: upgrade a wallet's authentication component", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  await newMockChainSandbox(page);
+  const AUTH = "rotatable-auth";
+  // The script's title on the Components tab (the sidebar links to it too).
+  const authLink = () =>
+    page
+      .getByRole("tabpanel", { name: "Components" })
+      .getByRole("link", { name: AUTH });
+
+  await test.step("an upgradable ECDSA wallet, on the built-in Single Sig", async () => {
+    await createWalletWith(page, {
+      name: "ECDSA Wallet",
+      scheme: "ECDSA",
+      upgradable: true,
+    });
+    await openAccount(page, "ECDSA Wallet");
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
+    await expect(upgradeButton(page)).toBeVisible({ timeout: MOCK_TIMEOUT });
+  });
+
+  const before = await codeCommitment(page);
+
+  await test.step("with no auth component of the user's, nothing to upgrade to", async () => {
+    await upgradeButton(page).click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    const select = dialog.getByRole("combobox", { name: "Auth Component" });
+    await expect(select).toContainText("Single Sig");
+    await expect(
+      dialog.getByText(
+        "The account has no account component of yours to upgrade.",
+      ),
+    ).toBeVisible();
+    await expect(dialog.getByText("Already up to date.")).toBeVisible({
+      timeout: MOCK_TIMEOUT,
+    });
+    await expect(
+      dialog.getByRole("button", { name: "Preview" }),
+    ).toBeDisabled();
+    // Single Sig is the only choice: the other built-ins have another
+    // storage layout.
+    await select.click();
+    await expect(page.getByRole("option")).toHaveText(["Single Sig"]);
+    await page.keyboard.press("Escape");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  await test.step("an Authentication Component script, from its example", async () => {
+    await createAuthScript(page, AUTH);
+    // The script keeps its type: listed as one, not as an account component.
+    await page.goto("/scripts");
+    await expect(
+      page.getByRole("row", { name: new RegExp(AUTH) }),
+    ).toContainText("Authentication Component");
+  });
+
+  await test.step("the wallet's auth component is swapped for it", async () => {
+    await openAccount(page, "ECDSA Wallet");
+    await upgradeButton(page).click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    await selectOption(page, "Auth Component", AUTH);
+    await expect(
+      dialog.getByText("The new code declares the account's storage slots."),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expect(dialog.getByText("Already up to date.")).toHaveCount(0);
+    const { current, next } = await dialogCommitments(page);
+    expect(current).toBe(before);
+    expect(next).not.toBe(before);
+    // Not a No Auth account: its key signs the upgrade.
+    await expect(
+      dialog.getByText("anyone can submit this upgrade", { exact: false }),
+    ).toHaveCount(0);
+    await submitUpgrade(page);
+    await expect(async () => {
+      expect(await codeCommitment(page)).toBe(next);
+    }).toPass({ timeout: MOCK_TIMEOUT });
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/);
+  });
+
+  await test.step("the Components tab lists the script as the auth component", async () => {
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(authLink()).toBeVisible();
+    await expect(page.getByText("Single Sig", { exact: true })).toHaveCount(0);
+    await expect(componentRow(page, "set_public_key")).toBeVisible();
+    await expect(componentRow(page, "auth_tx")).toBeVisible();
+    // The account runs the script's build: nothing stale.
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Not on the account")).toHaveCount(0);
+    // The storage is kept: the same key, still ECDSA.
+    await expectScheme(page, 1);
+  });
+
+  await test.step("the key still signs: a recompiled build is flagged, then upgraded to", async () => {
+    await authLink().click();
+    await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
+    // Another body for set_public_key, on the same two slots.
+    await replaceInEditor(
+      page,
+      "dup exec.signature::assert_supported_scheme",
+      "dup exec.signature::assert_supported_scheme push.0 drop",
+    );
+    await page.getByRole("button", { name: "Compile" }).click();
+    await expect(page.getByText(COMPILED).last()).toBeVisible({
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await openAccount(page, "ECDSA Wallet");
+    await expect(
+      page.getByText("This account runs an older build of", { exact: false }),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      componentRow(page, "set_public_key").getByText("Not on the account"),
+    ).toBeVisible();
+    // auth_tx is unchanged: the code still has it.
+    await expect(
+      componentRow(page, "auth_tx").getByText("Not on the account"),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Upgrade account" }).click();
+    const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
+    await expect(
+      dialog.getByRole("combobox", { name: "Auth Component" }),
+    ).toContainText(AUTH);
+    await expect(
+      dialog.getByText("The new code declares the account's storage slots."),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await submitUpgrade(page);
+    await page.getByRole("tab", { name: "Information" }).click();
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*3$/, {
+      timeout: MOCK_TIMEOUT,
+    });
+    await page.getByRole("tab", { name: "Components" }).click();
+    await expect(
+      page.getByText("Changed since deploy", { exact: true }),
+    ).toHaveCount(0, { timeout: MOCK_TIMEOUT });
+  });
+
+  await test.step("back to the built-in Single Sig: the code it started with", async () => {
+    await page.getByRole("tab", { name: "Information" }).click();
+    await upgradeButton(page).click();
+    await selectOption(page, "Auth Component", "Single Sig");
+    const { next } = await dialogCommitments(page);
+    expect(next).toBe(before);
+    await submitUpgrade(page);
+    await expect(async () => {
+      expect(await codeCommitment(page)).toBe(before);
+    }).toPass({ timeout: MOCK_TIMEOUT });
+    await expect(nonceRow(page)).toHaveText(/^Nonce\s*4$/);
+    await expectComponents(page, [
+      "Basic Wallet",
+      "Single Sig",
+      "Upgrade Manager",
+    ]);
+    await expect(authLink()).toHaveCount(0);
   });
 });
 

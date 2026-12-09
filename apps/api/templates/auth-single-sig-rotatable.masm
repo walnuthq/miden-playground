@@ -1,0 +1,132 @@
+# A Single Sig authentication component whose key can be changed. Every
+# account has exactly one authentication component, whose `@auth_script`
+# procedure the kernel runs at the end of each transaction.
+#
+# `auth_tx` and the two storage slots are the standard Single Sig's
+# (miden-standards' auth/singlesig), instruction for instruction: an account
+# that runs the standard component can be upgraded to this one and keeps its
+# key. `set_public_key`, at the end, is what this component adds.
+
+use miden::standards::auth::signature
+use miden::standards::fee
+use miden::protocol::native_account
+use miden::protocol::tx
+
+# CONSTANTS
+# =================================================================================================
+
+# The slot in this component's storage layout where the public key commitment is stored.
+const PUBLIC_KEY_COMMITMENT_SLOT = word("miden::standards::auth::singlesig::pub_key")
+
+# The slot in this component's storage layout where the corresponding signature scheme id is stored.
+const SCHEME_ID_SLOT = word("miden::standards::auth::singlesig::scheme")
+
+#! Authenticate a transaction using the signature scheme specified by scheme_id, paying the
+#! transaction fee in the process.
+#!
+#! Supported schemes:
+#! - 1 => ecdsa_k256_keccak
+#! - 2 => falcon512_poseidon2
+#!
+#! It first decodes the fee conversion info committed to by the AUTH_ARGS (see
+#! miden::standards::fee::load_conversion_info) and pays the transaction fee by creating and
+#! funding a public TX_FEE note (see miden::standards::fee::pay_fee). The conversion info
+#! committed via the AUTH_ARGS must name the reference block's fee asset at rate 1/1. On chains
+#! with a zero verification base fee no note is created.
+#! Because the fee is paid before the transaction summary is created, the fee note and the vault
+#! withdrawal funding it are covered by the signature.
+#!
+#! It then increments the nonce of the account, independent of whether the account's state has
+#! changed or not, and computes and signs the following message (in memory order):
+#! [ACCOUNT_DELTA_COMMITMENT, INPUT_NOTES_COMMITMENT, OUTPUT_NOTES_COMMITMENT,
+#!  BLOCK_COMMITMENT, [expiration_delta, final_nonce, 0, 0], [0, 0, 0, 0]]
+#!
+#! Including the final_nonce is necessary for replay protection. The reference block commitment is
+#! included to commit to the transaction creator's intended reference block of the transaction
+#! which determines the fee parameters and therefore the fee amount that is deducted. The
+#! expiration block delta is included to commit to the transaction's expiration.
+#!
+#! Inputs:  [AUTH_ARGS, pad(12)]
+#! Outputs: [pad(16)]
+#!
+#! Invocation: call
+@auth_script
+pub proc auth_tx(auth_args: word)
+    # Decode the fee conversion info committed to by the auth args.
+    # ---------------------------------------------------------------------------------------------
+
+    exec.fee::load_conversion_info
+    # => [CONVERSION_INFO, pad(12)]
+
+    # Fetch the signature scheme id from storage.
+    # ---------------------------------------------------------------------------------------------
+
+    push.SCHEME_ID_SLOT[0..2] exec.native_account::get_initial_item
+    # => [scheme_id, 0, 0, 0, CONVERSION_INFO, pad(12)]
+
+    movdn.3 drop drop drop
+    # => [scheme_id, CONVERSION_INFO, pad(12)]
+
+    # Pay the transaction fee before the summary is created so that the TX_FEE note and the
+    # vault withdrawal funding it are covered by the signed transaction summary.
+    # ---------------------------------------------------------------------------------------------
+
+    dup exec.signature::estimate_authentication_cycles
+    # => [num_extra_cycles, scheme_id, CONVERSION_INFO, pad(12)]
+
+    swap movdn.5
+    # => [num_extra_cycles, CONVERSION_INFO, scheme_id, pad(12)]
+
+    exec.tx::get_reference_block_number movdn.5
+    # => [num_extra_cycles, CONVERSION_INFO, serial_number_block, scheme_id, pad(12)]
+
+    exec.fee::pay_fee drop
+    # => [scheme_id, pad(12)]
+
+    # Fetch public key commitment from storage.
+    # ---------------------------------------------------------------------------------------------
+
+    push.PUBLIC_KEY_COMMITMENT_SLOT[0..2] exec.native_account::get_initial_item
+    # => [PK_COMM, scheme_id, pad(12)]
+
+    exec.signature::authenticate_transaction
+    # => [pad(16)]
+end
+
+#! Replaces the public key commitment and the signature scheme this component authenticates
+#! transactions against.
+#!
+#! The transaction that calls it is still authenticated against the previous key: auth_tx reads
+#! the slots' initial values. The next transaction is the first one the new key signs.
+#!
+#! Like every account procedure, it can be called by the transaction script and by the script of
+#! a note the account consumes. Nothing here checks the caller: the account's signature over the
+#! transaction, which covers the change to its storage, is what authorizes it.
+#!
+#! Inputs:  [PUB_KEY, scheme_id, pad(11)]
+#! Outputs: [pad(16)]
+#!
+#! Panics if:
+#! - scheme_id is not a supported signature scheme (1 or 2).
+#!
+#! Invocation: call
+@account_procedure
+pub proc set_public_key(pub_key: word, scheme_id: felt)
+    push.PUBLIC_KEY_COMMITMENT_SLOT[0..2] exec.native_account::set_item
+    # => [OLD_PUB_KEY, scheme_id, pad(11)]
+
+    dropw
+    # => [scheme_id, pad(15)]
+
+    dup exec.signature::assert_supported_scheme
+    # => [scheme_id, pad(15)]
+
+    push.0.0.0 movup.3
+    # => [scheme_id, 0, 0, 0, pad(15)]
+
+    push.SCHEME_ID_SLOT[0..2] exec.native_account::set_item
+    # => [OLD_SCHEME, pad(15)]
+
+    dropw
+    # => [pad(16)]
+end

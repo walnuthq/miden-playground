@@ -30,6 +30,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import useScripts from "@/hooks/use-scripts";
 import {
+  creatableScriptTypes,
   type ScriptExample,
   type ScriptType,
   scriptExamples,
@@ -98,8 +99,8 @@ const CreateScriptDialog = () => {
           }}
         >
           <FieldSet>
-            <FieldGroup className="grid grid-cols-2 gap-4">
-              <Field className="grid col-span-2">
+            <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field className="grid sm:col-span-2">
                 <FieldLabel htmlFor="name">Name</FieldLabel>
                 <Input
                   id="name"
@@ -119,24 +120,15 @@ const CreateScriptDialog = () => {
                   onValueChange={(type) => setScriptType(type as ScriptType)}
                   value={scriptType}
                 >
-                  <SelectTrigger className="w-45">
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select type…" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.keys(scriptTypes)
-                      .filter(
-                        (type) =>
-                          ![
-                            "kernel",
-                            "library",
-                            "authentication-component",
-                          ].includes(type),
-                      )
-                      .map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {scriptTypes[type as ScriptType]}
-                        </SelectItem>
-                      ))}
+                    {creatableScriptTypes.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {scriptTypes[type]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </Field>
@@ -157,7 +149,7 @@ const CreateScriptDialog = () => {
                   }
                   value={scriptExample}
                 >
-                  <SelectTrigger className="w-45">
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select example" />
                   </SelectTrigger>
                   <SelectContent>

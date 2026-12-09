@@ -84,6 +84,7 @@ const scriptsDependencies: Record<ScriptExample, Dependency[]> = {
   // every wallet has: no script to depend on.
   "p2id-note": [],
   "auth-no-auth": [],
+  "auth-single-sig-rotatable": [],
   "counter-account": [],
   "counter-note": [],
   "counter-script": [],
@@ -245,13 +246,11 @@ const scripts = createApp()
       if (!Object.hasOwn(scriptsDependencies, example)) {
         throw badRequest("Error: Invalid script example.");
       }
-      const actualType =
-        packageType === "authentication-component"
-          ? "account-component"
-          : packageType;
+      // An authentication component keeps its type: only its manifest's kind
+      // is the assembler's account-component (lib/toml.ts).
       const { id, files } = await createPackage({
         name,
-        type: actualType,
+        type: packageType,
         source: templates[example === "none" ? packageType : example],
         dependencies: scriptsDependencies[example],
         metadata: example === "none" ? null : templateMetadata(example),
@@ -261,7 +260,7 @@ const scripts = createApp()
         package: {
           id,
           name,
-          type: actualType,
+          type: packageType,
           files,
           dependencies: scriptsDependencies[example],
         },

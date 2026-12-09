@@ -45,7 +45,7 @@ const ProceduresTableRow = ({
   showResultColumn: boolean;
   // Whether the account's code lacks this build of the procedure: it runs an
   // older build of the script, so there's nothing to invoke, and the row says
-  // so in place of the button.
+  // so in place of the button, whether or not it would have one.
   missing: boolean;
 }) => {
   const {
@@ -73,6 +73,7 @@ const ProceduresTableRow = ({
     result,
     readOnlyProcedureResult,
   ]);
+  const canInvoke = canInvokeProcedure({ account, script, procedureExport });
   return (
     <TableRow key={procedureExport.path}>
       <TableCell>
@@ -88,11 +89,8 @@ const ProceduresTableRow = ({
           </span>
         </div>
       </TableCell>
-      {showResultColumn &&
-        !canInvokeProcedure({ account, script, procedureExport }) && (
-          <TableCell />
-        )}
-      {canInvokeProcedure({ account, script, procedureExport }) && (
+      {showResultColumn && !missing && !canInvoke && <TableCell />}
+      {(missing || canInvoke) && (
         <TableCell className="flex items-center justify-between gap-2">
           <span>{result}</span>
           {missing ? (

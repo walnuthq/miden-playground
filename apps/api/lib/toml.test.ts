@@ -74,6 +74,21 @@ describe("generateMidenProjectToml", () => {
       ),
     );
   });
+  test("an authentication component is an account component to the assembler", () => {
+    // api-compile refuses `kind = "authentication-component"` (invalid
+    // target type): the type is the playground's own label.
+    const toml = generateMidenProjectToml({
+      name: "my-auth",
+      type: "authentication-component",
+      masm: "",
+      dependencies: [],
+    });
+    assert.ok(
+      toml.includes(
+        'kind = "account-component"\nnamespace = "my_auth"\npath = "my_auth.masm"',
+      ),
+    );
+  });
   test("no Rust metadata", () => {
     const toml = generateMidenProjectToml({
       name: "my-counter",

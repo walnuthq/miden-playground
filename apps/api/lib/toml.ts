@@ -8,6 +8,14 @@ import { masmNamespace, sourceFilePath } from "./source-file.ts";
 // nothing.
 const usesStandards = (masm: string) => /\bmiden::standards\b/.test(masm);
 
+// The `[lib] kind` the assembler gets for a package type. An authentication
+// component is the playground's own type (the component whose `@auth_script`
+// procedure an account runs): Miden's `TargetType` has no such kind, and
+// api-compile refuses it (`invalid target type`), so its manifest says
+// account-component. The package's row keeps the playground's type.
+const libKind = (type: PackageType) =>
+  type === "authentication-component" ? "account-component" : type;
+
 // A package's miden-project.toml, which api-compile assembles: the core and
 // protocol libraries always, the standards library when the source uses it,
 // and the scripts it depends on by path (`../<name>`, next to it in the
@@ -29,7 +37,7 @@ export const generateMidenProjectToml = ({
   midenProjectToml += `name = "${name}"\n`;
   midenProjectToml += `version = "${version}"\n\n`;
   midenProjectToml += `[lib]\n`;
-  midenProjectToml += `kind = "${type}"\n`;
+  midenProjectToml += `kind = "${libKind(type)}"\n`;
   midenProjectToml += `namespace = "${masmNamespace(name)}"\n`;
   midenProjectToml += `path = "${sourceFilePath(name)}"\n\n`;
   midenProjectToml += `[dependencies]\n`;

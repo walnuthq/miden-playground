@@ -8,6 +8,7 @@ import {
   staleComponentIds,
   storageLayoutMismatches,
   upgradeComponents,
+  upgradeTargets,
 } from "./account-code-status.ts";
 import { defaultProcedureExport, defaultScript } from "./script.ts";
 
@@ -38,6 +39,18 @@ const builtIn = (id: string) => {
   const script = defaultScripts.find((script) => script.id === id);
   assert.ok(script);
   return script;
+};
+// A user's authentication component with Single Sig's two slots, as the
+// Rotatable Single Sig template's package has them.
+const rotatable: Script = {
+  ...defaultScript(),
+  id: "rotatable",
+  name: "my-auth",
+  type: "authentication-component",
+  status: "compiled",
+  masp: "AAAA",
+  procedureExports: exports("0xauth_tx", "0xset_public_key"),
+  metadata: builtIn("auth-single-sig").metadata,
 };
 const basicWallet = builtIn("basic-wallet");
 const upgradeManager = builtIn("upgrade-manager");
@@ -95,8 +108,7 @@ describe("account code status", () => {
           "upgrade-manager",
           "counter",
         ],
-        replacedId: "counter",
-        scriptId: "counter-5",
+        replacements: { counter: "counter-5" },
         scripts: [...defaultScripts, counter, counter5],
         storage,
       }),
@@ -120,6 +132,103 @@ describe("account code status", () => {
         },
       ],
     );
+  });
+
+  test("the new components: the auth component swapped too", () => {
+    const counter5 = { ...counter, id: "counter-5" };
+    assert.deepEqual(
+      upgradeComponents({
+        componentIds: [
+          "basic-wallet",
+          "auth-single-sig",
+          "upgrade-manager",
+          "counter",
+        ],
+        replacements: { "auth-single-sig": "rotatable", counter: "counter-5" },
+        scripts: [...defaultScripts, counter, counter5, rotatable],
+        storage,
+      }).map(({ scriptId, storageSlots }) => [
+        scriptId,
+        storageSlots.map(({ name, value }) => `${name}=${value}`),
+      ]),
+      [
+        [
+          "rotatable",
+          [
+            "miden::standards::auth::singlesig::pub_key=0",
+            "miden::standards::auth::singlesig::scheme=0",
+          ],
+        ],
+        [
+          "upgrade-manager",
+          ["miden::standards::access::authority::authority_config=0"],
+        ],
+        ["counter-5", ["counter_account::count_map="]],
+      ],
+    );
+  });
+
+  const targets = (componentIds: string[], scripts: Script[]) => {
+    const { auth, component } = upgradeTargets({ componentIds, scripts });
+    return {
+      auth: [auth.replacedId, auth.choices.map(({ id }) => id)],
+      component: [component.replacedId, component.choices.map(({ id }) => id)],
+    };
+  };
+
+  test("a wallet's Single Sig can be swapped for the user's auth components", () => {
+    const draft: Script = {
+      ...rotatable,
+      id: "draft-auth",
+      status: "draft",
+      masp: "",
+    };
+    assert.deepEqual(
+      targets(
+        ["basic-wallet", "auth-single-sig", "upgrade-manager"],
+        [...defaultScripts, counter, rotatable, draft],
+      ),
+      {
+        auth: ["auth-single-sig", ["auth-single-sig", "rotatable"]],
+        // No account component of the user's: nothing to swap there.
+        component: ["", []],
+      },
+    );
+  });
+
+  test("an account on a user's auth component can go back to Single Sig", () => {
+    assert.deepEqual(
+      targets(
+        ["basic-wallet", "rotatable", "upgrade-manager"],
+        [...defaultScripts, rotatable],
+      ).auth,
+      ["rotatable", ["auth-single-sig", "rotatable"]],
+    );
+  });
+
+  test("the other built-in auth components are fixed", () => {
+    const compiledCounter = { ...counter, masp: "AAAA" };
+    for (const authId of [
+      "auth-no-auth",
+      "auth-guarded-multisig",
+      "auth-network-account",
+    ]) {
+      assert.deepEqual(
+        targets(
+          ["basic-wallet", authId, "upgrade-manager", "counter"],
+          [...defaultScripts, compiledCounter, rotatable],
+        ),
+        { auth: [authId, []], component: ["counter", ["counter"]] },
+      );
+      // Without an account component of the user's, nothing is offered.
+      assert.deepEqual(
+        targets(
+          ["basic-wallet", authId, "upgrade-manager"],
+          [...defaultScripts, compiledCounter, rotatable],
+        ).component,
+        ["", []],
+      );
+    }
   });
 
   test("the same layout matches, the builder's own slot aside", () => {

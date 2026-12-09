@@ -4,6 +4,7 @@
 // ones, basic-wallet, auth-no-auth, and the counter's note and script, which
 // read no note storage. Relative imports only: `pnpm templates:check` reads
 // it on plain node.
+import authSingleSigRotatable from "../templates/auth-single-sig-rotatable.schema.ts";
 import countReader from "../templates/count-reader.schema.ts";
 import counterAccount from "../templates/counter-account.schema.ts";
 import p2idNote from "../templates/p2id-note.schema.ts";
@@ -14,6 +15,7 @@ import type {
 } from "./types.ts";
 
 export const templateSchemas: Partial<Record<ScriptExample, TemplateSchema>> = {
+  "auth-single-sig-rotatable": authSingleSigRotatable,
   "counter-account": counterAccount,
   "count-reader": countReader,
   "p2id-note": p2idNote,
