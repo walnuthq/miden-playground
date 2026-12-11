@@ -65,3 +65,38 @@ export const setPublicKeyScript = ({
       },
     ],
   });
+
+// A key as the SDK hands one back, down to what the read-back compares.
+type HeldKey = {
+  publicKey: () => { toCommitment: () => { toHex: () => string } };
+};
+
+// Puts a new signing key in the keystore and reads it back: `publicKey` is
+// its commitment, the one the key change's script installs. Throws unless
+// the keystore then holds that key, so the change is never submitted for a
+// key the Playground couldn't sign with: nothing could undo it.
+export const storeSigningKey = async ({
+  publicKey,
+  store,
+  read,
+}: {
+  publicKey: string;
+  store: () => Promise<unknown>;
+  // Throws for a key the keystore doesn't hold.
+  read: (publicKey: string) => Promise<HeldKey>;
+}) => {
+  await store();
+  let cause: unknown;
+  let held: string | undefined;
+  try {
+    held = (await read(publicKey)).publicKey().toCommitment().toHex();
+  } catch (error) {
+    cause = error;
+  }
+  if (held !== publicKey) {
+    throw new Error(
+      "The keystore didn't keep the new key. The account's key wasn't changed.",
+      { cause },
+    );
+  }
+};

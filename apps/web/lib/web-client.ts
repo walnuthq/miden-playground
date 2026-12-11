@@ -79,7 +79,7 @@ import {
   entryPointExport,
   invokeProcedureCustomTransactionScript,
 } from "@/lib/utils/script";
-import { setPublicKeyScript } from "@/lib/utils/signing-key";
+import { setPublicKeyScript, storeSigningKey } from "@/lib/utils/signing-key";
 import type { SignatureScheme } from "@/lib/utils/single-sig";
 import { stringToKeyValues, wordFelts } from "@/lib/utils/storage-slots";
 
@@ -508,6 +508,7 @@ export const clientPrepareSigningKeyChange = async ({
 // Puts a key in the client's keystore for the account, next to the keys it
 // already holds: none is ever removed, so an older key that still signs for
 // the account (a key change that failed or was never submitted) stays usable.
+// Throws unless the keystore then gives the key back (`storeSigningKey`).
 export const clientAddAccountKey = ({
   client,
   accountId,
@@ -517,10 +518,16 @@ export const clientAddAccountKey = ({
   accountId: string;
   secretKey: WasmAuthSecretKeyType;
 }) =>
-  client.addAccountSecretKeyToWebStore(
-    WasmAccountId.fromHex(accountId),
-    secretKey,
-  );
+  storeSigningKey({
+    publicKey: secretKey.publicKey().toCommitment().toHex(),
+    store: () =>
+      client.addAccountSecretKeyToWebStore(
+        WasmAccountId.fromHex(accountId),
+        secretKey,
+      ),
+    read: (publicKey) =>
+      client.getAccountAuthByPubKeyCommitment(WasmWord.fromHex(publicKey)),
+  });
 
 // The code an account would have with these components, and its storage's
 // slot names: an account built like a deploy of them (`accountBuilderFor`),
