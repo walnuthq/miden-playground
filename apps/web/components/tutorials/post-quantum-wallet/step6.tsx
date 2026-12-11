@@ -2,7 +2,7 @@ import NextTutorialButton from "@/components/tutorials/next-tutorial-button";
 import {
   BREAD_FALCON_DEMO_URL,
   PQAI_ROADMAP_URL,
-} from "@/components/tutorials/post-quantum-wallet/roadmap";
+} from "@/components/tutorials/post-quantum-wallet/links";
 import { useOnWalletPage } from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
 import WalletPageLink from "@/components/tutorials/post-quantum-wallet/wallet-page-link";
 import {
@@ -74,26 +74,15 @@ const Step6: TutorialStep = {
               ECDSA, some encryption still relies on elliptic curves, and a
               bridge also depends on the chain at its other end.{" "}
               <ExternalLink href={PQAI_ROADMAP_URL}>
-                Miden's post-quantum and post-AI roadmap
+                Miden's roadmap
               </ExternalLink>{" "}
-              lists them.
-            </p>
-            <p>
-              Your own wallet can make the same move. New Bread Wallet accounts
-              sign with ECDSA by default, and a guarded account can already
-              switch to Falcon at the same address, while its Guardian keeps its
-              ECDSA signature:{" "}
-              <ExternalLink href={BREAD_FALCON_DEMO_URL}>
-                watch the switch in Bread Wallet
-              </ExternalLink>
-              . It's optional, and Bread's single-signature accounts are next on
-              the roadmap.
+              lists what's left.
             </p>
             <p>This tutorial left out:</p>
             <BulletList>
               <li>
                 Hybrid and multisig setups, where several keys or schemes sign
-                together.
+                together, and wallets backed up with Miden Guardian.
               </li>
               <li>
                 Wallets whose keys the Playground doesn't hold, such as a
@@ -113,6 +102,17 @@ const Step6: TutorialStep = {
                 signature on that Transaction is what authorizes the change.
               </li>
             </BulletList>
+            <p>
+              Do you use Bread Wallet? Check which signature scheme your account
+              signs with: new accounts start on ECDSA. A guarded account, one
+              backed up with Miden Guardian, can already switch to Falcon and
+              keep its address, while the Guardian keeps its ECDSA signature:{" "}
+              <ExternalLink href={BREAD_FALCON_DEMO_URL}>
+                watch the demo
+              </ExternalLink>
+              . The switch is optional. Bread's single-signature accounts are
+              next on Miden's roadmap.
+            </p>
           </>
         )}
       </>

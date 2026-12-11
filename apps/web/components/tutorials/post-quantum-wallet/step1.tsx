@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import NextStepButton from "@/components/tutorials/next-step-button";
-import { PQAI_ROADMAP_URL } from "@/components/tutorials/post-quantum-wallet/roadmap";
+import { PQAI_ROADMAP_URL } from "@/components/tutorials/post-quantum-wallet/links";
 import usePostQuantumWallet from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
 import {
   BulletList,
@@ -28,15 +28,13 @@ const Step1: TutorialStep = {
       <>
         <p>
           Signature schemes age: an attack found later, or a large enough
-          quantum computer, can break a scheme in use today. No quantum computer
-          can forge an ECDSA signature yet, but the move to post-quantum
-          cryptography has started:{" "}
-          <ExternalLink href={PQAI_ROADMAP_URL}>
-            Miden's post-quantum and post-AI roadmap
-          </ExternalLink>{" "}
-          says where Miden stands. An account that can't change its scheme then
-          has to move: a new account at a new address, and every asset sent over
-          to it.
+          quantum computer, can break a scheme in use today. An account that
+          can't change its scheme then has to move: a new account at a new
+          address, and every asset sent over to it. No quantum computer can
+          forge an ECDSA signature yet, but the move to post-quantum
+          cryptography has started, and{" "}
+          <ExternalLink href={PQAI_ROADMAP_URL}>Miden's roadmap</ExternalLink>{" "}
+          says where Miden stands.
         </p>
         <p>
           Miden accounts work differently. How an Account authorizes its
@@ -46,10 +44,10 @@ const Step1: TutorialStep = {
           </ExternalLink>
           , its <strong>authentication component</strong>, and the key it checks
           and the scheme of that key are values in the Account's storage. The
-          signature is verified inside the Transaction, and the chain verifies
-          the Transaction's proof only, a hash-based STARK: it never checks the
-          signature itself, so it doesn't need to know the scheme. Code can be
-          upgraded and storage can be written, so an Account can change its
+          signature is verified inside the Transaction, and the chain only
+          verifies the Transaction's proof, a hash-based STARK, and never checks
+          the signature itself, so it doesn't need to know the scheme. Code can
+          be upgraded and storage can be written, so an Account can change its
           signature scheme and keep its address, with no network upgrade.
         </p>
         <p>
