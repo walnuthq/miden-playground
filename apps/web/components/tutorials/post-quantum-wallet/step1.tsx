@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import NextStepButton from "@/components/tutorials/next-step-button";
+import { PQAI_ROADMAP_URL } from "@/components/tutorials/post-quantum-wallet/links";
 import usePostQuantumWallet from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
 import {
   BulletList,
@@ -29,7 +30,11 @@ const Step1: TutorialStep = {
           Signature schemes age: an attack found later, or a large enough
           quantum computer, can break a scheme in use today. An account that
           can't change its scheme then has to move: a new account at a new
-          address, and every asset sent over to it.
+          address, and every asset sent over to it. No quantum computer can
+          forge an ECDSA signature yet, but the move to post-quantum
+          cryptography has started, and{" "}
+          <ExternalLink href={PQAI_ROADMAP_URL}>Miden's roadmap</ExternalLink>{" "}
+          says where Miden stands.
         </p>
         <p>
           Miden accounts work differently. How an Account authorizes its
@@ -39,16 +44,18 @@ const Step1: TutorialStep = {
           </ExternalLink>
           , its <strong>authentication component</strong>, and the key it checks
           and the scheme of that key are values in the Account's storage. The
-          signature is verified inside the Transaction, which is proven on your
-          side, and the chain verifies the proof. Code can be upgraded and
-          storage can be written, so an Account can change its signature scheme
-          and keep its address, with no network upgrade.
+          signature is verified inside the Transaction, and the chain only
+          verifies the Transaction's proof, a hash-based STARK, and never checks
+          the signature itself, so it doesn't need to know the scheme. Code can
+          be upgraded and storage can be written, so an Account can change its
+          signature scheme and keep its address, with no network upgrade.
         </p>
         <p>
           In this tutorial, you'll create a wallet that signs with an{" "}
           <strong>ECDSA</strong> key on a MockChain, upgrade its authentication
           component to one that can change its key, then switch it to a{" "}
-          <strong>Falcon</strong> key, a post-quantum scheme.
+          <strong>Falcon</strong> key (Falcon-512), a scheme designed to resist
+          quantum computers.
         </p>
         <p>
           On the <TutorialLink href="/accounts">accounts page</TutorialLink>,
