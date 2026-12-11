@@ -44,7 +44,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-resizable-panels": "4.27.2",
-    "react-router": "8.5.3",
+    "react-router": "8.5.4",
     "smol-toml": "1.9.1",
     "sonner": "2.0.8",
     "usehooks-ts": "3.1.1",
@@ -52,7 +52,7 @@
     "wagmi": "3.7.12"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261207.1",
+    "@cloudflare/workers-types": "5.20261208.1",
     "@miden-sdk/vite-plugin": "0.19.0",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
@@ -65,6 +65,6 @@
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vite-plugin-node-polyfills": "0.28.0",
-    "wrangler": "4.171.1"
+    "wrangler": "4.172.1"
   }
 }
