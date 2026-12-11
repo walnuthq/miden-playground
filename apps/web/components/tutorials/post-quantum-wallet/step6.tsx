@@ -1,7 +1,15 @@
 import NextTutorialButton from "@/components/tutorials/next-tutorial-button";
+import {
+  BREAD_FALCON_DEMO_URL,
+  PQAI_ROADMAP_URL,
+} from "@/components/tutorials/post-quantum-wallet/roadmap";
 import { useOnWalletPage } from "@/components/tutorials/post-quantum-wallet/use-post-quantum-wallet";
 import WalletPageLink from "@/components/tutorials/post-quantum-wallet/wallet-page-link";
-import { BulletList, InlineCode } from "@/components/tutorials/prose";
+import {
+  BulletList,
+  ExternalLink,
+  InlineCode,
+} from "@/components/tutorials/prose";
 import TutorialStepAlert from "@/components/tutorials/tutorial-step-alert";
 import type { TutorialStep } from "@/lib/types/tutorial";
 
@@ -50,17 +58,42 @@ const Step6: TutorialStep = {
             <p>
               Congratulations! You moved a deployed wallet from ECDSA to Falcon
               on a MockChain, without a new address and without a network
-              upgrade. Falcon is a lattice-based scheme, designed to resist
-              quantum computers. What matters as much is that the wallet can
-              change scheme again, should Falcon ever need replacing: click the{" "}
+              upgrade. Falcon's security rests on lattice problems, not on the
+              elliptic curves ECDSA uses, and it is designed to resist quantum
+              computers. No scheme is safe for good, and Miden is evaluating
+              hash-based ones so that accounts don't all depend on one family.
+              What matters as much is that the wallet can change scheme again,
+              should Falcon ever need replacing: click the{" "}
               <em>"Change signing key"</em> button once more to switch back to
               ECDSA, this time signed by the Falcon key.
+            </p>
+            <p>
+              A wallet's key is one part of the picture. Miden's Transaction
+              proofs are hash-based, so they were built to withstand quantum
+              attacks from the start, but validators still sign blocks with
+              ECDSA, some encryption still relies on elliptic curves, and a
+              bridge also depends on the chain at its other end.{" "}
+              <ExternalLink href={PQAI_ROADMAP_URL}>
+                Miden's post-quantum and post-AI roadmap
+              </ExternalLink>{" "}
+              lists them.
+            </p>
+            <p>
+              Your own wallet can make the same move. New Bread Wallet accounts
+              sign with ECDSA by default, and a guarded account can already
+              switch to Falcon at the same address, while its Guardian keeps its
+              ECDSA signature:{" "}
+              <ExternalLink href={BREAD_FALCON_DEMO_URL}>
+                watch the switch in Bread Wallet
+              </ExternalLink>
+              . It's optional, and Bread's single-signature accounts are next on
+              the roadmap.
             </p>
             <p>This tutorial left out:</p>
             <BulletList>
               <li>
                 Hybrid and multisig setups, where several keys or schemes sign
-                together, and wallets backed up with Miden Guardian.
+                together.
               </li>
               <li>
                 Wallets whose keys the Playground doesn't hold, such as a
