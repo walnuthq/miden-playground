@@ -104,14 +104,14 @@ const Step6: TutorialStep = {
             </BulletList>
             <p>
               Do you use Bread Wallet? Check which signature scheme your account
-              signs with: new accounts start on ECDSA. A guarded account, one
-              backed up with Miden Guardian, can already switch to Falcon and
-              keep its address, while the Guardian keeps its ECDSA signature:{" "}
+              signs with: new accounts start on ECDSA, and Bread backs each one
+              up with a Miden Guardian. Such a guarded account can already
+              switch to Falcon and keep its address, while the Guardian keeps
+              its ECDSA signature:{" "}
               <ExternalLink href={BREAD_FALCON_DEMO_URL}>
                 watch the demo
               </ExternalLink>
-              . The switch is optional. Bread's single-signature accounts are
-              next on Miden's roadmap.
+              . The switch is optional.
             </p>
           </>
         )}
