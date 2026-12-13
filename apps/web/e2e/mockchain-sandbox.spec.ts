@@ -432,7 +432,12 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
 
   await test.step("recompile the counter to add 5", async () => {
     await page.getByRole("tab", { name: "Components" }).click();
-    await page.getByRole("link", { name: "counter-account" }).click();
+    // The sidebar lists the script under the same name once the workspace's
+    // scripts have loaded.
+    await page
+      .getByRole("tabpanel", { name: "Components" })
+      .getByRole("link", { name: "counter-account" })
+      .click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await replaceInEditor(page, "add.1", "add.5");
     await page.getByRole("button", { name: "Compile" }).click();

@@ -88,7 +88,12 @@ test("example: counter contract", async ({ page }) => {
 
   await test.step("change the increment to 5 and compile", async () => {
     await page.getByRole("tab", { name: "Components" }).click();
-    await page.getByRole("link", { name: "counter-account" }).click();
+    // The sidebar lists the script under the same name once the workspace's
+    // scripts have loaded.
+    await page
+      .getByRole("tabpanel", { name: "Components" })
+      .getByRole("link", { name: "counter-account" })
+      .click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await replaceInEditor(page, "add.1", "add.5");
     await page.getByRole("button", { name: "Compile" }).click();
