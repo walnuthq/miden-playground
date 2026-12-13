@@ -37,3 +37,7 @@ overrides:
   # on minimatch 11. Remove both once the SDK and shadcn's ts-morph move on.
   "minimatch": "^11.0.10"
   "glob": "^14.0.3"
+  # The wallet adapter (0.19.0) still peers on TypeScript ^5. It only ships type
+  # declarations, which TypeScript 7 checks fine (`pnpm typecheck`). Drop this
+  # once the adapter widens its range.
+  "@miden-sdk/miden-wallet-adapter-miden>typescript:peer": "^5.0.0 || ^7.0.0"
