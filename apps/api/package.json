@@ -21,16 +21,16 @@
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.6",
     "fflate": "0.8.4",
-    "hono": "5.0.1",
+    "hono": "5.0.2",
     "pg": "8.23.1",
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@workspace/typescript-config": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
     "typescript": "7.0.2",
-    "wrangler": "4.172.1"
+    "wrangler": "4.173.1"
   }
 }
