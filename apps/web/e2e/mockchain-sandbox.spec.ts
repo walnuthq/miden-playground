@@ -432,8 +432,7 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
 
   await test.step("recompile the counter to add 5", async () => {
     await page.getByRole("tab", { name: "Components" }).click();
-    // The sidebar lists the script under the same name once the workspace's
-    // scripts have loaded.
+    // In the Components tab: the sidebar can link to the script too.
     await page
       .getByRole("tabpanel", { name: "Components" })
       .getByRole("link", { name: "counter-account" })
