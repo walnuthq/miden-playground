@@ -41,6 +41,8 @@ overrides:
   # declarations, which TypeScript 7 checks fine (`pnpm typecheck`). Drop this
   # once the adapter widens its range.
   "@miden-sdk/miden-wallet-adapter-miden>typescript:peer": "^5.0.0 || ^7.0.0"
+# SDK 0.19.1 was taken the day it came out (2026-12-15 01:45 UTC). Remove this
+# whole key once it has aged out: after 2026-12-16 02:00 UTC.
 minimumReleaseAgeExclude:
   - "@miden-sdk/miden-sdk@0.19.1"
   - "@miden-sdk/miden-wallet-adapter-base@0.19.1"

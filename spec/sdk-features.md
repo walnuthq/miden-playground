@@ -113,7 +113,7 @@ Decisions (user):
 - The upstream report was filed on the user's word: `0xMiden/rust-sdk#2859`.
 - The work lands from `feat/node-health-badge`, rebased on main and extended, as one PR. Until then the branch stays local.
 
-To resume, once `getStatus()` answers in the browser (in a page of the dev server: `new RpcClient(Endpoint.testnet()).getStatus()`, then Mainnet's endpoint): rebase the branch (its badge view, unit tests and e2e specs stand; the comment in `lib/utils/node-status.ts` names the old cause), rerun the measurements above, then build the recommended shape, one status call when a sync fails (no polling while all is well):
+To resume, now that `getStatus()` answers in the browser (recheck in a page of the dev server: `new RpcClient(Endpoint.testnet()).getStatus()`, then `Endpoint.mainnet()`): rebase the branch (its badge view, unit tests and e2e specs stand; the comment in `lib/utils/node-status.ts` names the old cause), rerun the measurements above, then build the recommended shape, one status call when a sync fails (no polling while all is well):
 
 - `clientGetNodeStatus(networkId)` in `lib/web-client.ts` next to `wasmRpcClient` (it already maps each network to its endpoint), returning plain data; throws on `mmck`.
 - A hook returning `ok | unreachable`: unreachable when a failed sync is confirmed by a failed status call, ok on the first successful sync or status; never on `mmck`, in a hidden tab, or during a workspace switch. No toast.
