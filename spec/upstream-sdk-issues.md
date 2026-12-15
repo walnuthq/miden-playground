@@ -12,7 +12,7 @@ A running log of every workaround the playground carries because of one of the M
 | `@miden-sdk/vite-plugin`              | 0.19.1    | `0xMiden/web-sdk`                                          |
 | `@openzeppelin/miden-multisig-client` | 0.21.0    | `OpenZeppelin/guardian` (`packages/miden-multisig-client`) |
 
-Next to them: Para 3.32.0 (`@getpara/*`), Bread Wallet 1.19.4 (on SDK 0.19.0), Vite 8.4.3. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0 or 0.19.1.
+Next to them: Para 3.32.0 (`@getpara/*`), Bread Wallet 1.19.5 (on SDK 0.19.1), Vite 8.4.3. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0 or 0.19.1.
 
 ## How to read this
 
@@ -107,7 +107,7 @@ What each release and pass changed for this list. The detail of each fix is unde
   - _Fixed for us:_ S17 (`getStatus()` answers in the browser on Testnet, Devnet and Mainnet, run 2026-12-15), which unblocks N6, and S2's `Endpoint.mainnet()`, now used by `wasmRpcClient` (`lib/web-client.ts`; `lib/constants.test.ts` holds it to `MAINNET_RPC_URL`).
   - _Not touching us:_ `notes.waitFor` (a `MidenClient` resource, R4; the React SDK's `useWaitForNotes` predates 0.19.1, and `waitForConsumableFeeNote` in `lib/miden-faucet.ts` keeps its own loop: it waits for a note carrying the fee asset, on the auto-sync, where the helper syncs on each check and counts any payment; not evaluated further); `transactions.insertPending` and `discardPending` (`insertPendingTransaction` and `discardPendingTransaction` on `WasmWebClient`): our Guardian proposals are executed by the playground's own client (`multisig.executeProposal`), not by Guardian; `compile.component` copying its slots (we call `AccountComponent.compile` and `fromPackage` with slots built per call); `hasProcedure` and `toPreparedSignature` borrowing their `Word` (we build one per call); the latest-call state of `useResendPrivateNotes`, `useImportNote`, `useExportNote`, `usePreview` and `useChainAnchor` (we use `resend`'s promise only, and none of the others); `useTransactionHistory`, `keystore.getAccountId`, the account-file imports and `fundAccount`'s amount check (not called); the adapter's `connect()` reading its current `network` (`MidenFiSignerProvider` already did, and A5's reconnect on a network switch stays).
   - _Unchanged (read):_ the SDK's own `createMockClient` calls in `dist/st/index.js` (four arguments; `replaceMockChain` passes three, leaving out the store name, as before), the adapter's TypeScript `^5.0.0` peer (the override stays), the shipped skills' list. Still open upstream: `web-sdk#713` (R4), `#714` (PR1), `#715` (P1).
-  - _Bread:_ 1.19.4, still on SDK 0.19.0, the same minor.
+  - _Bread:_ 1.19.5, on SDK 0.19.1 too.
 
 ## `@miden-sdk/miden-sdk`
 
