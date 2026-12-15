@@ -1,18 +1,18 @@
 # Upstream issues and improvements found while integrating the Miden packages
 
-A running log of every workaround the playground carries because of one of the Miden packages, and of the API gaps that made the integration harder than it should be, so they can be filed upstream. Started on 2026-11-11 (`e98a171`, SDK 0.17.8) and re-read at each bump up to 0.19.0; the last full pass was on 2026-12-03 at `069219d2`. Findings fixed upstream are cut down to what was fixed, where, and what we still keep; open ones are in full. The file is untracked on purpose: edit it in place, don't `git add` it.
+A running log of every workaround the playground carries because of one of the Miden packages, and of the API gaps that made the integration harder than it should be, so they can be filed upstream. Started on 2026-11-11 (`e98a171`, SDK 0.17.8) and re-read at each bump up to 0.19.1; the last full pass was on 2026-12-03 at `069219d2`. Findings fixed upstream are cut down to what was fixed, where, and what we still keep; open ones are in full.
 
 | Package                               | Installed | Repository                                                 |
 | ------------------------------------- | --------- | ---------------------------------------------------------- |
-| `@miden-sdk/miden-sdk`                | 0.19.0    | `0xMiden/web-sdk` (`crates/web-client`)                    |
-| `@miden-sdk/react`                    | 0.19.0    | `0xMiden/web-sdk`                                          |
-| `@miden-sdk/miden-wallet-adapter`     | 0.19.0    | `0xMiden/web-sdk` (`packages/adapter/*`)                   |
-| `@miden-sdk/para`                     | 0.19.0    | `0xMiden/web-sdk` (`packages/para/core`)                   |
-| `@miden-sdk/para-react`               | 0.19.0    | `0xMiden/web-sdk` (`packages/para/react`)                  |
-| `@miden-sdk/vite-plugin`              | 0.19.0    | `0xMiden/web-sdk`                                          |
-| `@openzeppelin/miden-multisig-client` | 0.20.0    | `OpenZeppelin/guardian` (`packages/miden-multisig-client`) |
+| `@miden-sdk/miden-sdk`                | 0.19.1    | `0xMiden/web-sdk` (`crates/web-client`)                    |
+| `@miden-sdk/react`                    | 0.19.1    | `0xMiden/web-sdk`                                          |
+| `@miden-sdk/miden-wallet-adapter`     | 0.19.1    | `0xMiden/web-sdk` (`packages/adapter/*`)                   |
+| `@miden-sdk/para`                     | 0.19.1    | `0xMiden/web-sdk` (`packages/para/core`)                   |
+| `@miden-sdk/para-react`               | 0.19.1    | `0xMiden/web-sdk` (`packages/para/react`)                  |
+| `@miden-sdk/vite-plugin`              | 0.19.1    | `0xMiden/web-sdk`                                          |
+| `@openzeppelin/miden-multisig-client` | 0.21.0    | `OpenZeppelin/guardian` (`packages/miden-multisig-client`) |
 
-Next to them: Para 3.30.0 (`@getpara/*`), Bread Wallet 1.18.3, Vite 8.4.1. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0.
+Next to them: Para 3.32.0 (`@getpara/*`), Bread Wallet 1.19.4 (on SDK 0.19.0), Vite 8.4.3. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0 or 0.19.1.
 
 ## How to read this
 
@@ -40,7 +40,7 @@ The issue is the source for its text and its discussion; this table only says wh
 
 ## Summary
 
-What is still worth filing or following, by cost to us or by how likely it is to bite any client app. Fixed and left the list: S1, S3, S5, A1, A2, PR3, V2, V7 (0.18.x), M1 (already fixed in the multisig client), S15's `storeName`, S16, R5, R6's names, V1 (0.19.0); S6 left it because upstream declined it (`web-sdk#158`), V3 because it was wrong, M5 as settled (Bread won't sign for Guardian, and tutorial 5 no longer asks it to).
+What is still worth filing or following, by cost to us or by how likely it is to bite any client app. Fixed and left the list: S1, S3, S5, A1, A2, PR3, V2, V7 (0.18.x), M1 (already fixed in the multisig client), S15's `storeName`, S16, R5, R6's names, V1 (0.19.0), S2's `Endpoint.mainnet()`, S17 (0.19.1); S6 left it because upstream declined it (`web-sdk#158`), V3 because it was wrong, M5 as settled (Bread won't sign for Guardian, and tutorial 5 no longer asks it to).
 
 | #   | Package         | Kind        | Finding                                                                          |
 | --- | --------------- | ----------- | -------------------------------------------------------------------------------- |
@@ -49,8 +49,7 @@ What is still worth filing or following, by cost to us or by how likely it is to
 | A4  | wallet-adapter  | Bug         | Amounts are typed `number`, so u64 amounts above 2^53 − 1 can't be sent          |
 | P1  | para            | Gap         | `createParaMidenClient` can't set the prover or the store, and always auto-syncs |
 | PR1 | para-react      | Bug         | `paraVitePlugin` doesn't stub `@opentelemetry/context-zone`                      |
-| M2  | multisig-client | Bug         | Depends on `@miden-sdk/miden-sdk` pinned to one exact version (0.17.8 in 0.20.0) |
-| S17 | miden-sdk       | Bug         | `RpcClient.getStatus()` is refused by the Testnet node; it blocks N6             |
+| M2  | multisig-client | Bug         | Depends on `@miden-sdk/miden-sdk` pinned to one exact version (0.19.0 in 0.21.0) |
 
 R1 is left alone, by decision (2026-12-03): nothing is filed or asked upstream. Its 0.19.0 case, the blank during a store switch, bites only an app that changes `storeName`, and the playground doesn't; it would matter only if we took up workspace stores (`workspace-stores.md`), which nothing forces and which isn't planned.
 
@@ -60,7 +59,7 @@ Audit of 2026-12-03 at `069219d2` (SDK 0.19.0): every `[FEATURE]`, `[CHANGE]` an
 
 One constraint shapes many answers: a large share of the new APIs live on `MidenClient`'s resources only (`client.chain.*`, `checkHealth`, `contracts.deploy`, `compile.*({ package })`, `notes.screen`, `notes.listPage`, `fundAccount`, `accounts.importWatched`), and the React provider hands out a `WasmWebClient` (R4). Most have a low-level twin on `WasmWebClient`; where one doesn't, R4 is what blocks it.
 
-Six items were worth acting on, N1 to N6. What shipped, what each found and N6's blocker are in [`sdk-features.md`](sdk-features.md): N1 (the Simulate tab's own store, #912), N2 (structured execution errors, #913), N4 (standard note decoders, #916) and N5 (cycle counts, #915) shipped; N6 (node health) is blocked on [S17](#s17-rpcclientgetstatus-is-refused-by-the-testnet-node); N3 (a store per workspace) isn't planned, and its plan is in [`workspace-stores.md`](workspace-stores.md).
+Six items were worth acting on, N1 to N6. What shipped, what each found and N6's blocker are in [`sdk-features.md`](sdk-features.md): N1 (the Simulate tab's own store, #912), N2 (structured execution errors, #913), N4 (standard note decoders, #916) and N5 (cycle counts, #915) shipped; N6 (node health) was blocked on [S17](#s17-rpcclientgetstatus-fails-in-the-browser-the-nodes-reject-its-accept-header), fixed in 0.19.1, and can resume; N3 (a store per workspace) isn't planned, and its plan is in [`workspace-stores.md`](workspace-stores.md).
 
 ### Considered, no gain here
 
@@ -104,6 +103,11 @@ What each release and pass changed for this list. The detail of each fix is unde
   - _Bread:_ every Bread spec passed on Bread 1.18.3 (SDK 0.18.2), the Guardian ones included, so Bread accepts 0.19's requests.
   - _Not touching us:_ `keystore.get` returns `null` for a missing key (we read keys through the raw `getAccountAuthByPubKeyCommitment`), `importAccountFile` and `importNoteFile` no longer free their file (we build a new `NoteFile` per import), and `notes.listAvailable` and friends no longer free the `AccountId` (we don't call them).
   - _A dev-only fix that isn't 0.19's:_ see S1.
+- **0.19.1 (2026-12-15)**, bumped the same day on `chore/miden-sdk-0.19.1`: `miden-client` 0.19.1, the protocol crates unchanged (0.19.0), so api-compile, the templates and the MASM syncs stand as they are (`pnpm templates:check` passes). No breaking change and no app change needed.
+  - _Fixed for us:_ S17 (`getStatus()` answers in the browser on Testnet, Devnet and Mainnet, run 2026-12-15), which unblocks N6, and S2's `Endpoint.mainnet()`, now used by `wasmRpcClient` (`lib/web-client.ts`; `lib/constants.test.ts` holds it to `MAINNET_RPC_URL`).
+  - _Not touching us:_ `notes.waitFor` (a `MidenClient` resource, R4; the React SDK's `useWaitForNotes` predates 0.19.1, and `waitForConsumableFeeNote` in `lib/miden-faucet.ts` keeps its own loop: it waits for a note carrying the fee asset, on the auto-sync, where the helper syncs on each check and counts any payment; not evaluated further); `transactions.insertPending` and `discardPending` (`insertPendingTransaction` and `discardPendingTransaction` on `WasmWebClient`): our Guardian proposals are executed by the playground's own client (`multisig.executeProposal`), not by Guardian; `compile.component` copying its slots (we call `AccountComponent.compile` and `fromPackage` with slots built per call); `hasProcedure` and `toPreparedSignature` borrowing their `Word` (we build one per call); the latest-call state of `useResendPrivateNotes`, `useImportNote`, `useExportNote`, `usePreview` and `useChainAnchor` (we use `resend`'s promise only, and none of the others); `useTransactionHistory`, `keystore.getAccountId`, the account-file imports and `fundAccount`'s amount check (not called); the adapter's `connect()` reading its current `network` (`MidenFiSignerProvider` already did, and A5's reconnect on a network switch stays).
+  - _Unchanged (read):_ the SDK's own `createMockClient` calls in `dist/st/index.js` (four arguments; `replaceMockChain` passes three, leaving out the store name, as before), the adapter's TypeScript `^5.0.0` peer (the override stays), the shipped skills' list. Still open upstream: `web-sdk#713` (R4), `#714` (PR1), `#715` (P1).
+  - _Bread:_ 1.19.4, still on SDK 0.19.0, the same minor.
 
 ## `@miden-sdk/miden-sdk`
 
@@ -117,8 +121,9 @@ What each release and pass changed for this list. The detail of each fix is unde
 
 - **Kind:** Gap. **Evidence:** Read.
 - **Fixed in 0.18.1, except two pieces:** the `"mainnet"` shorthand for `rpcUrl`, `proverUrl` and `noteTransportUrl`, `MidenClient.createMainnet()`, and the React SDK resolving `rpcUrl: "mainnet"` (`#478`, `#544`). Since 2026-11-29 we pass `"mainnet"` as `rpcUrl` and as the prover, and `MAINNET_PROVER_URL` is gone.
-- **Still open (0.19.0, read).** `Endpoint` has `testnet()`, `devnet()` and `localhost()` but no `mainnet()`, so `MAINNET_RPC_URL` stays (`new WasmEndpoint(MAINNET_RPC_URL)` in `lib/web-client.ts`, and the multisig client's `midenRpcEndpoint`, which takes a URL). And `MidenProvider` resolves `rpcUrl` only (`resolveRpcUrl`), handing `noteTransportUrl` to `WebClient.createClient` as it is, for testnet and devnet too, so `MAINNET_NOTE_TRANSPORT_URL` stays.
-- **Ask.** `Endpoint.mainnet()`, and the note transport shorthand in the React SDK.
+- **Fixed in 0.19.1** (`web-sdk#719`): `Endpoint.mainnet()`, which `wasmRpcClient` uses since the bump (`lib/web-client.ts`). `MAINNET_RPC_URL` stays for the one caller that takes a URL (the multisig client's `midenRpcEndpoint`, through `rpcUrls` in `lib/miden-client.ts`), and `lib/constants.test.ts` checks it is the SDK's endpoint.
+- **Still open (0.19.1, read).** `MidenProvider` resolves `rpcUrl` only (`resolveRpcUrl`), handing `noteTransportUrl` to `WebClient.createClient` as it is, for testnet and devnet too, so `MAINNET_NOTE_TRANSPORT_URL` stays.
+- **Ask.** The note transport shorthand in the React SDK.
 
 ### S3. Sign callbacks relayed through the worker time out after a fixed 30 s
 
@@ -222,16 +227,62 @@ Fixed by 0.18.2 (not traced to a PR): `createAuthComponentFromCommitment` and th
 
 Fixed in 0.19.0 (`#673`, after our `web-sdk#672`). Since faucet 0.17, `get_metadata`'s `id` is the node's funding service account (the wallet the notes are sent from), not the faucet issuing the asset, and `/get_tokens` returns `{"note_id":"0x…"}` without `tx_id`; the helper checked both and failed on Testnet and Devnet (reproduced 2026-11-29 and 2026-12-01; upstream's test faked the pre-0.17 faucet). A receipt now carries `transactionId: null` when the faucet gives none, and `fundAccount` checks the committed note's asset before consuming it. Not run by us: `lib/miden-faucet.ts` makes the same three requests itself, treats `id` as the funder, reports the proof-of-work's progress, and has no reason to switch.
 
-### S17. `RpcClient.getStatus()` is refused by the Testnet node
+### S17. `RpcClient.getStatus()` fails in the browser: the nodes reject its `Accept` header
 
-- **Kind:** Bug. **Evidence:** Reproduced (SDK 0.19.0, web build in Chromium, Testnet, 2026-12-03); the cause wasn't read (it's in the Rust transport or the node).
-- **What happens.** On a stateless `RpcClient` (`new RpcClient(Endpoint.testnet())`, no store), `getStatus()` rejects in ~120 ms against the healthy Testnet node, with `failed to get node status: accept header validation failed: server rejected request - please check your version and network settings (client version: 0.19.0, genesis commitment: none)`. Its doc comment (`miden_client_web.d.ts`, above `getStatus`) says the request "skips the client's version and genesis negotiation, so it also answers when the node runs an incompatible version": the node rejects it on exactly that negotiation. Other stateless calls get through: in the same page, on the same endpoint, `getBlockHeaderByNumber()` returned the chain tip.
-- **Seen also.** With the node unreachable (its requests aborted with Playwright's `context.route`), `getStatus()` rejects at once with `grpc request failed for status: … TypeError: Failed to fetch`. When the requests hang, it never settles on its own: we had to race it against our own 5 s timer, since an `AbortSignal` can't reach a wasm call.
-- **What it costs.** Plan N6 (the network badge saying when the node is unreachable, [`sdk-features.md`](sdk-features.md#n6-node-health)) is blocked on it. `checkHealth` and `monitorHealth` aren't an alternative: they're `MidenClient`'s (R4). The sync's own failures (`useSyncState().error`) work as a signal but can't tell a node outage from a local sync failure, so no workaround ships, by decision (2026-12-03).
-- **Workaround.** None in the app. The fallback that was built and tested stays on the unpushed branch `feat/node-health-badge` (`463988fa`).
-- **Ask.** Make `getStatus()` answer without the genesis commitment, as its doc says: either the client sends no version or genesis requirement for this call, or the node exempts its status endpoint. Otherwise, document that a stateless `RpcClient` must be given the genesis commitment, and offer a way to set it (`registerAccount` already fetches block zero and sets its commitment in the headers; `getStatus` could do the same).
-- **To check before filing.** Only Testnet was tried: not Devnet or Mainnet, nor the Node build, nor whether a store-backed client's RPC (which knows the genesis) answers. Search `0xMiden/web-sdk` and `0xMiden/node` for the error text first.
-- **Status (0.19.0).** Stands. Not filed: nothing is drafted until the user says so.
+- **Kind:** Bug. **Evidence:** Reproduced and traced to one request header (SDK 0.19.0; Testnet and Devnet on node 0.18.4, Mainnet on 0.18.3; 2026-12-03 and 2026-12-07). The source was read on 2026-12-07 (`0xMiden/rust-sdk` at `v0.19.0` and `next`, `tonic-web-wasm-client` 0.9).
+- **What happens.** In a browser, on a stateless `RpcClient` (`new RpcClient(Endpoint.testnet())`, no store), `getStatus()` rejects in ~120 ms against a healthy node, with `failed to get node status: accept header validation failed: server rejected request - please check your version and network settings (client version: 0.19.0, genesis commitment: none)`. Its doc comment (`miden_client_web.d.ts`, above `getStatus`) says the request "skips the client's version and genesis negotiation, so it also answers when the node runs an incompatible version". Other stateless calls get through: in the same page, on the same endpoint, `getBlockHeaderByNumber()` returned the chain tip.
+- **The cause.** The request does skip the negotiation: it leaves out the client's `Accept: application/vnd.miden; version=0.19.0`. The gRPC-web transport then sends its own default, `Accept: application/grpc-web+proto` (seen on the wire in Chromium, next to `application/vnd.miden; version=0.19.0` on `GetBlockHeaderByNumber`), and the node rejects an `Accept` that names no `application/vnd.miden` type: `grpc-status: 3`, `server does not support any of the specified application/vnd.miden content types`. With no `Accept`, `*/*`, `application/vnd.miden` or `application/vnd.miden; version=0.19.0`, the same request is answered, on Testnet, Devnet and Mainnet.
+- **Where it is.** In the Rust client (`0xMiden/rust-sdk`, the `miden-client` crate), not in `web-sdk`, whose `getStatus` only calls `get_status_unversioned()`. That builds a second API client with `ApiClient::new_client_without_accept_header` (`crates/rust-client/src/rpc/tonic_client/api_client.rs` at `v0.19.0`, `crates/grpc/src/tonic_client/api_client.rs` on `next`, unchanged there). Its wasm variant sets no `accept` metadata, and `tonic-web-wasm-client` always appends `Accept: application/grpc-web+proto` unless the request overrides it (`src/call.rs`): in a browser "without an Accept header" can't happen through this transport. The native variant goes through tonic's channel, which adds none.
+- **Only the web build.** From the Node binding (`js/node-index.js`, the native variant), `getStatus()` answers on the three networks in ~400 ms. A plain `fetch` from a page (a 5-byte empty gRPC-web message, `Accept: application/vnd.miden`) is answered too, CORS included: the node's `Status` endpoint is fine.
+- **Seen also.** With the node unreachable (its requests aborted with Playwright's `context.route`), `getStatus()` rejects at once with `grpc request failed for status: … TypeError: Failed to fetch`. When the request hangs (routed and never answered, 2026-12-07), it rejects after 10 s, the client's own deadline: `request to Miden node timed out; the node may be under heavy load`. The 2026-12-03 note that it never settles wasn't reproduced.
+- **What it cost.** Plan N6 (the network badge saying when the node is unreachable, [`sdk-features.md`](sdk-features.md#n6-node-health)) was blocked on it until 0.19.1. `checkHealth` and `monitorHealth` aren't an alternative: they're `MidenClient`'s (R4).
+- **Workaround.** None was taken in the app, by decision (2026-12-03, confirmed 2026-12-07 with the cause known). Two existed: the app's own `fetch` of `Status`, and the sync's failures alone (`useSyncState().error`), which can't tell a node outage from a local sync failure (built and tested on the unpushed branch `feat/node-health-badge`, `463988fa`).
+- **Ask.** In the wasm `new_client_without_accept_header`, set `accept: application/vnd.miden`, without a version or genesis, which the nodes answer. Or have the node accept `application/grpc-web+proto` on its status endpoint.
+- **Status (0.19.1).** Fixed: `0xMiden/rust-sdk#2859`, filed 2026-12-07 with the text below, was closed on 2026-12-11 by `rust-sdk#2863` (the client drops its `Accept` workarounds, the node not validating versions), released in `miden-client` 0.19.1. Run on 2026-12-15 in Chromium on SDK 0.19.1: `getStatus()` answers on Testnet and Devnet (node 0.18.4) and on Mainnet (0.18.3, through `Endpoint.mainnet()`).
+
+As filed on `0xMiden/rust-sdk` (the web SDK's `RpcClient.getStatus()` is how it shows):
+
+````markdown
+**`get_status_unversioned()` always fails on wasm: the node rejects the `Accept` header**
+
+In a browser, `RpcClient.getStatus()` fails against a healthy node. Seen with `@miden-sdk/miden-sdk` 0.19.0 in Chromium, on Testnet, Devnet and Mainnet.
+
+```ts
+const rpc = new RpcClient(Endpoint.testnet());
+await rpc.getBlockHeaderByNumber(); // ok
+await rpc.getStatus();
+// failed to get node status: accept header validation failed: server rejected
+// request - please check your version and network settings (client version:
+// 0.19.0, genesis commitment: none)
+```
+
+The same code works from the Node build.
+
+**Cause**
+
+`get_status_unversioned()` uses `ApiClient::new_client_without_accept_header`. On wasm that client sets no `accept`, so `tonic-web-wasm-client` sends its default, `Accept: application/grpc-web+proto`, and the node rejects it. The native client sends no `Accept` at all, which the node allows.
+
+The node's behaviour can be checked with curl:
+
+```sh
+printf '\x00\x00\x00\x00\x00' > empty.bin
+status() {
+  curl -s -D - -o /dev/null -X POST \
+    https://rpc.testnet.miden.io/miden.node.v1.NodeService/Status \
+    -H 'content-type: application/grpc-web+proto' -H 'x-grpc-web: 1' \
+    -H "accept: $1" --data-binary @empty.bin | grep -i '^grpc-'
+}
+status 'application/grpc-web+proto' # grpc-status: 3
+status 'application/vnd.miden'      # ok (prints nothing)
+status '*/*'                        # ok (prints nothing)
+```
+
+The rejection message is `server does not support any of the specified application/vnd.miden content types`.
+
+**Possible fix**
+
+Have the wasm `new_client_without_accept_header` set `accept: application/vnd.miden`, with no version or genesis. The code is the same on `v0.19.0` and `next`.
+````
 
 ### To re-check before filing
 
@@ -451,7 +502,7 @@ Fixed in the multisig client before our audit (`guardian#542`, merged 2026-10-21
 - **What happens.** An app on another SDK version installs two copies, hence two WASM instances, and objects from one fail in the other (`WASM_CLASS_MISMATCH`).
 - **Workaround.** `overrides` in `pnpm-workspace.yaml` force the app's version (0.18.2) for the whole workspace, a minor ahead of what the package was built against.
 - **Ask.** Make it a `peerDependency` with a range (`^0.17.3`).
-- **Status (0.18.2).** Stands (read). The range to ask for is now one that admits 0.18. 0.20.0 (2026-11-30) keeps the pin at 0.17.8, and its release notes say so ("Miden pins are unchanged").
+- **Status (0.18.2).** Stands (read). The range to ask for is now one that admits 0.18. 0.20.0 (2026-11-30) keeps the pin at 0.17.8, and its release notes say so ("Miden pins are unchanged"). 0.21.0, installed since 2026-12-13, pins `0.19.0` exactly (read 2026-12-15): the override now forces 0.19.1 over it, a patch ahead.
 
 ### M3. The client needs a `MidenClient` and gives no way to release it
 

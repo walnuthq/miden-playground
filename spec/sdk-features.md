@@ -9,7 +9,7 @@ Six items from the 2026-12-03 audit of what SDK 0.17 to 0.19 added that the play
 | N3   | A store per workspace on `MidenConfig.storeName`             | Not planned, by decision (2026-12-03): plan kept in `workspace-stores.md` |
 | N4   | P2ID and P2IDE notes decoded once, by the SDK                | Merged and deployed 2026-12-04, #916 (`b29bf65a`)                         |
 | N5   | VM cycles in the transaction preview and the Simulate result | Merged and deployed 2026-12-04, #915 (`40b1aa6d`)                         |
-| N6   | The network badge says when the node is unreachable          | BLOCKED upstream: `RpcClient.getStatus()` refused by Testnet (see N6)     |
+| N6   | The network badge says when the node is unreachable          | Unblocked by SDK 0.19.1 (2026-12-15), not started: see N6                 |
 
 None of N1, N2, N4, N5 had a prod e2e run after deploy. Where this file and `docs/claude/` disagree on how something works today, `docs/claude/` is right.
 
@@ -91,24 +91,32 @@ Measured on 0.19.0, on the mock client and on Testnet:
 
 Goal: when the network's node can't be reached, the header badge says so instead of showing a height that quietly stops moving, and recovers on its own.
 
-**Blocked upstream (2026-12-03).** On SDK 0.19.0, `RpcClient.getStatus()` on a stateless client (`new RpcClient(Endpoint.testnet())`) is refused by the healthy Testnet node in ~120 ms:
+**Unblocked (2026-12-15).** SDK 0.19.1 ships the fix (`rust-sdk#2863`): in a page of the dev server, `getStatus()` answers on Testnet, Devnet and Mainnet (`Endpoint.mainnet()` exists since 0.19.1 too). Nothing is built yet: the steps under "To resume" stand. What follows is the record of the blocker.
+
+**Blocked upstream (2026-12-03, cause found 2026-12-07).** On SDK 0.19.0, in a browser, `RpcClient.getStatus()` on a stateless client (`new RpcClient(Endpoint.testnet())`) is refused by the healthy node in ~120 ms:
 
 > `failed to get node status: accept header validation failed: server rejected request - please check your version and network settings (client version: 0.19.0, genesis commitment: none)`
 
-Its doc comment says the request "skips the client's version and genesis negotiation, so it also answers when the node runs an incompatible version"; it fails on exactly that. In the same page, `getBlockHeaderByNumber()` on the same endpoint returned the tip, so it is `getStatus` alone. Only Testnet was tried, not Devnet or Mainnet. This is finding S17 in `upstream-sdk-issues.md`, not drafted or filed.
+The nodes are fine: `Status` answers on Testnet, Devnet and Mainnet from the SDK's Node binding, from curl and from a plain `fetch` in a page. The request leaves out the client's `Accept: application/vnd.miden; version=…`, as its doc says, and the browser's gRPC-web transport then sends its default, `Accept: application/grpc-web+proto`, which the nodes reject (`grpc-status: 3`). No `Accept`, `*/*` or an `application/vnd.miden` one is answered. This is finding S17 in `upstream-sdk-issues.md`, with the reproduction, filed as `0xMiden/rust-sdk#2859` (2026-12-07). The fix belongs in the Rust client (`0xMiden/rust-sdk`): its wasm client for this call sets no `Accept`, and the gRPC-web transport then adds its own.
 
 What was measured, for when this resumes:
 
 - With the node's requests aborted (`context.route` on `rpc.testnet.miden.io`, which catches the client's web worker in Chromium and WebKit), `useSyncState().error` is set on every failed auto-sync (5 s apart): at once for an aborted request, after ~11 s (the SDK's deadline) for a hung one. The SDK clears `error` at the start of each sync (`beginSync`), so a sync's outcome is `error` when `isSyncing` falls back to false. `lastSyncTime` also moves on local state changes (`onStateChanged`): not a success signal.
-- With the node unreachable, `getStatus()` rejects at once (`grpc request failed for status: … TypeError: Failed to fetch`). On a hung request it never settles: race it against a timer (5 s), since an `AbortSignal` can't reach a wasm call.
+- With the node unreachable, `getStatus()` rejects at once (`grpc request failed for status: … TypeError: Failed to fetch`). On a hung request it rejects after 10 s, the client's deadline (2026-12-07; the earlier note that it never settles wasn't reproduced): race it against a shorter timer only if 10 s is too long for the badge.
 - `checkHealth` and `monitorHealth` are `MidenClient`'s, so out of reach (R4). `mmck` has no node: never call it there.
 
-Decision (user, 2026-12-03): no workaround. A fallback on the sync's failures alone was built and tested on the local, unpushed branch `feat/node-health-badge` (`463988fa`), but it can't tell a node outage from a local sync failure, so it doesn't ship.
+Decisions (user):
 
-To resume, once `getStatus()` answers on Testnet and Mainnet: rerun the measurements above, then build the recommended shape, one status call when a sync fails (no polling while all is well):
+- 2026-12-03: no workaround. A fallback on the sync's failures alone was built and tested on the local, unpushed branch `feat/node-health-badge` (`463988fa`), but it can't tell a node outage from a local sync failure, so it doesn't ship.
+- 2026-12-07, with the cause known: still wait for the SDK. The app's own `fetch` of `Status` (a 5-byte empty gRPC-web message to `/miden.node.v1.NodeService/Status`, `Accept: application/vnd.miden`) works today on the three networks, tells the two failures apart and can be aborted; it was declined, as a hand-written request that would outlive the fix.
+- A failed sync while the node answers its status (a local failure) shows nothing: the badge only speaks about the node.
+- The upstream report was filed on the user's word: `0xMiden/rust-sdk#2859`.
+- The work lands from `feat/node-health-badge`, rebased on main and extended, as one PR. Until then the branch stays local.
 
-- `clientGetNodeStatus(networkId)` in `lib/web-client.ts` next to `wasmRpcClient` (Mainnet from `MAINNET_RPC_URL`, `Endpoint.mainnet()` being missing), returning plain data, with the 5 s race; throws on `mmck`.
-- A hook returning `ok | unreachable`: unreachable after two failures in a row (or a failed sync confirmed by a failed status call), ok on the first success; never on `mmck`, in a hidden tab, or during a workspace switch. No toast.
+To resume, now that `getStatus()` answers in the browser (recheck in a page of the dev server: `new RpcClient(Endpoint.testnet()).getStatus()`, then `Endpoint.mainnet()`): rebase the branch (its badge view, unit tests and e2e specs stand; the comment in `lib/utils/node-status.ts` names the old cause), rerun the measurements above, then build the recommended shape, one status call when a sync fails (no polling while all is well):
+
+- `clientGetNodeStatus(networkId)` in `lib/web-client.ts` next to `wasmRpcClient` (it already maps each network to its endpoint), returning plain data; throws on `mmck`.
+- A hook returning `ok | unreachable`: unreachable when a failed sync is confirmed by a failed status call, ok on the first successful sync or status; never on `mmck`, in a hidden tab, or during a workspace switch. No toast.
 - `NetworkBadgeView` stays SDK-free (the shell renders it) with an optional `unreachable` prop: a problem icon in place of `CircleDot`, a `title` that says so, an accessible name. The trap: half the e2e suite waits on the badge's text (`/#\d+/`, `/MockChain\s*\|\s*#\d+/`), so the name and `#N` stay where they are. On a phone the badge has no height, so the icon is the whole signal.
 - An e2e spec aborting the node's gRPC-web requests with `page.route` (the prover and the note transport are other hosts), in a mobile project too. The production CSP (report-only) shouldn't report the call: same RPC host.
 

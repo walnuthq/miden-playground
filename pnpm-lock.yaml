@@ -182,8 +182,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@miden-sdk/miden-sdk': 0.19.0
-  '@miden-sdk/react': 0.19.0
+  '@miden-sdk/miden-sdk': 0.19.1
+  '@miden-sdk/react': 0.19.1
   node-forge: ^1.4.4
   dompurify: ^3.5.0
   follow-redirects: ^1.16.2
@@ -316,20 +316,20 @@ importers:
         specifier: 3.32.0
         version: 3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       '@miden-sdk/miden-sdk':
-        specifier: 0.19.0
-        version: 0.19.0
+        specifier: 0.19.1
+        version: 0.19.1
       '@miden-sdk/miden-wallet-adapter':
-        specifier: 0.19.0
-        version: 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        specifier: 0.19.1
+        version: 0.19.1(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       '@miden-sdk/para':
-        specifier: 0.19.0
-        version: 0.19.0(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)
+        specifier: 0.19.1
+        version: 0.19.1(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.1)
       '@miden-sdk/para-react':
-        specifier: 0.19.0
-        version: 0.19.0(@getpara/react-sdk-lite@3.32.0(5917d6d60ee9bbc7267f4c24e81c9329))(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/para@0.19.0(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0))(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))
+        specifier: 0.19.1
+        version: 0.19.1(@getpara/react-sdk-lite@3.32.0(5917d6d60ee9bbc7267f4c24e81c9329))(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/para@0.19.1(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.1))(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))
       '@miden-sdk/react':
-        specifier: 0.19.0
-        version: 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
+        specifier: 0.19.1
+        version: 0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
       '@monaco-editor/react':
         specifier: 4.7.0
         version: 4.7.0(monaco-editor@0.57.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -389,8 +389,8 @@ importers:
         specifier: 5.20261211.1
         version: 5.20261211.1
       '@miden-sdk/vite-plugin':
-        specifier: 0.19.0
-        version: 0.19.0(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
+        specifier: 0.19.1
+        version: 0.19.1(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
@@ -1393,25 +1393,25 @@ packages:
   '@lit/reactive-element@2.1.2':
     resolution: {integrity: sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==}
 
-  '@miden-sdk/miden-sdk@0.19.0':
-    resolution: {integrity: sha512-Wu2wfQw8NV6YbXnAS8gLncQIoUfKgyEHQhP5cgXAjTCH8ku9VzmCPT9tI43V2owEAookW7WjmLcva6YuNhBYmg==}
+  '@miden-sdk/miden-sdk@0.19.1':
+    resolution: {integrity: sha512-w+zuHJvxDTvyuQwcpuFpepGjoCpemVkvPOmdbGQDIX7VZI305t0NB8qctuCkq2byERgj7LRZUIJMLbxo13uAfw==}
 
-  '@miden-sdk/miden-wallet-adapter-base@0.19.0':
-    resolution: {integrity: sha512-cseFYAvOnzEqV0T7xhBFlhqGvGaD71IURNKoubrVwiAr1CbnQyq6int6+wQP0An4ZMlJU84TxCpo9j3u2NohgA==}
+  '@miden-sdk/miden-wallet-adapter-base@0.19.1':
+    resolution: {integrity: sha512-0xdEtHdebxauz5LEfIrQqYCdi/IEPKl0bWdO2IT+KA1BkIc4B7gB5pLYP9mzeOm9z9DjPwstt72RvXDDxwR7CA==}
     peerDependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
 
-  '@miden-sdk/miden-wallet-adapter-miden@0.19.0':
-    resolution: {integrity: sha512-xdMLAhcvs/VmVmS5SIthgrf09DaCUm1F5HQWpknpC0qhD/p/c1tq9dbZmsfrSxyJErdrULBbTtDa35B/n0o0+g==}
+  '@miden-sdk/miden-wallet-adapter-miden@0.19.1':
+    resolution: {integrity: sha512-ihpf003oHg3ZfiUr9DnSFls+mJUDSaIR95fco3ffwFSwCI8vIwn8uQBDssNU3jxhi6xHcXenRsqio5E7lHKhcw==}
     peerDependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
       typescript: ^5.0.0 || ^7.0.0
 
-  '@miden-sdk/miden-wallet-adapter-react@0.19.0':
-    resolution: {integrity: sha512-ot3SPeYePpjQ2Y4UqFc6LT5A3XZZD/LOxUrVD0JJNQkcc2cni8BOKAczh9t1H/z9/qHtOWgVrNdAL2IH4FR/Bg==}
+  '@miden-sdk/miden-wallet-adapter-react@0.19.1':
+    resolution: {integrity: sha512-pvh7R4ZKPgzkV8tw7wYLJj3pX0SZ3oWlfuTUVnKmVjS2YoenO+LlaSZ2kFrXTg+5xx7zhu9c564AYFwA9MW37g==}
     peerDependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
-      '@miden-sdk/react': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
+      '@miden-sdk/react': 0.19.1
       '@types/react': ^18.0.0 || ^19.0.0
       react: ^18.0.0 || ^19.0.0
     peerDependenciesMeta:
@@ -1420,53 +1420,53 @@ packages:
       '@types/react':
         optional: true
 
-  '@miden-sdk/miden-wallet-adapter-reactui@0.19.0':
-    resolution: {integrity: sha512-2M0BJYhU1LSqoUg65QSMIKNpU+RpoVAwWvJZgDqswZ+Pr7cYDqn0T2csEF7lpg/dNl9MuT+Wz2ILRZ17FSGvDQ==}
+  '@miden-sdk/miden-wallet-adapter-reactui@0.19.1':
+    resolution: {integrity: sha512-qhMmqSivA75/jjC2bjheEhfQpaF/EHD5bjcDQV5ZBua78TcPzjsM5sbC0xJ+/qyFmuDbfLkDslH9fGQBOjKvEg==}
     peerDependencies:
       '@types/react': ^19.0.0
       '@types/react-dom': ^19.0.0
       react: ^19.1.1
       react-dom: ^19.1.1
 
-  '@miden-sdk/miden-wallet-adapter@0.19.0':
-    resolution: {integrity: sha512-MoJLuwRIgM/yuapqqZYZEePZRS7XqFZMt7JudOCSCeZ26gEva+fbwDbPpsOYCcL5W3VR2VTca+8I5OluFIglTQ==}
+  '@miden-sdk/miden-wallet-adapter@0.19.1':
+    resolution: {integrity: sha512-r1xg/qECc6W5ot6aFRw7tJmGaU6dWxOmFuy9MjbvMYYwbEU4IpnxB4FgKs1Jg55uhUENezafNzVk++KiOo/MUg==}
     peerDependencies:
       '@types/react': ^19.0.0
       '@types/react-dom': ^19.0.0
       react: ^19.1.1
       react-dom: ^19.1.1
 
-  '@miden-sdk/node-darwin-arm64@0.19.0':
-    resolution: {integrity: sha512-/2sJRNAvruCG3OlDzkyJPqycHpSXdTX4Qp8i1hlhL45Zu2pKKuOVxMm59raIPph9e0yt/m2ujcVzkpLH6iGIgw==}
+  '@miden-sdk/node-darwin-arm64@0.19.1':
+    resolution: {integrity: sha512-kCwMeTmnHFQa1KWPNLFFusKyOG+TuYz41qRjy1isG76ejZx4E2pYPMlriHX/qGIqRT9q9uXhmVn4ursx0YTX6A==}
     cpu: [arm64]
     os: [darwin]
 
-  '@miden-sdk/node-darwin-x64@0.19.0':
-    resolution: {integrity: sha512-3eCEVRKfYNpap8pllPf5f+RoydeuM21cC6+Dhm6hP5G8LJcqOWHjoiEO/h1DQlUGKZaA3YpJ1dUYQiZn4uiUpg==}
+  '@miden-sdk/node-darwin-x64@0.19.1':
+    resolution: {integrity: sha512-tGMisD5pL2bynwF7qCy1vLKxMKptSlIwjSu0nN84dW2dTCzjlApqiTHxZPd9Uq3lOcKdYwnl1bmJpxbzBluA/Q==}
     cpu: [x64]
     os: [darwin]
 
-  '@miden-sdk/node-linux-x64-gnu@0.19.0':
-    resolution: {integrity: sha512-HcFpSskLl50fey0cEee72vupP8SziB1nwUE9bMkMsWOPYCrTQQSq7pnuK1fUp4vWUXMh3cicoKGfTU4AxNwwqw==}
+  '@miden-sdk/node-linux-x64-gnu@0.19.1':
+    resolution: {integrity: sha512-UFgVeoFUyK55dd7UToJ0dPBe1kCX8KV0IhBSdyv9KnMyO8LfaXejYqimfwkP3fhy6Omdo8ZXysEuMTgAjgoz2w==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@miden-sdk/node-linux-x64-musl@0.19.0':
-    resolution: {integrity: sha512-LYmpNoTiZZhCwbU2PcckABQHqjBI6FwSXiwXiHL/0JdpXTSlfg/K5pxlxwTfrvlRnkM4dhpX8FcLUZpLqPdUvA==}
+  '@miden-sdk/node-linux-x64-musl@0.19.1':
+    resolution: {integrity: sha512-WApYhEZoU/vR5aNSRCcfnvL/Lq3REU5uKc4/GEzLwvUy3axxOip3O99BNH72DmHoAqdFGsm4lOT6bqUC1z5MUw==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@miden-sdk/para-react@0.19.0':
-    resolution: {integrity: sha512-CK6Cpsp71njbeoG7a2vVJpHEG647RH3+rnBBr2gkBovWojinWy0lSsq23avtGBYbJe2IwVD2vdKZk+SIh3uY3w==}
+  '@miden-sdk/para-react@0.19.1':
+    resolution: {integrity: sha512-RO/oReakfu4edjO1hN+n8adVwRacCaUbTbtD3XXDm33RqDG+5vZW71VNgWERY15xP7SiXwXEa1x92wHch6oRSA==}
     engines: {node: '>=18'}
     peerDependencies:
       '@getpara/react-sdk-lite': ^3.18.0
       '@getpara/web-sdk': ^3.18.0
-      '@miden-sdk/miden-sdk': 0.19.0
-      '@miden-sdk/para': ^0.19.0
-      '@miden-sdk/react': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
+      '@miden-sdk/para': ^0.19.1
+      '@miden-sdk/react': 0.19.1
       '@tanstack/react-query': ^5.0.0
       react: ^18.0.0 || ^19.0.0
       vite-plugin-node-polyfills: '>=0.23.1 <1.0.0'
@@ -1474,24 +1474,24 @@ packages:
       vite-plugin-node-polyfills:
         optional: true
 
-  '@miden-sdk/para@0.19.0':
-    resolution: {integrity: sha512-r6+TbXz+lH3l807Oc4bt2N+ocZpG9xf+IQTG7Mab3F9lwx6BJI0XbC3/Twg+O72lMiZ8GlA22oQ9WxyZub35uw==}
+  '@miden-sdk/para@0.19.1':
+    resolution: {integrity: sha512-DSWwVj37th+q/wt+tJ+5LtD8MuKdCoEaUYe18Q57ptkby5QBLiBjNoq9zXa81bn32lnqOe8mRAt1ZVXXb+IXFw==}
     peerDependencies:
       '@getpara/web-sdk': ^3.18.0
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
 
-  '@miden-sdk/react@0.19.0':
-    resolution: {integrity: sha512-X6IDlnAUShcDi8kRCQbXXwQz+OetoDMYKr08y+Ih7BjyZ97Z3jpI543UEuqM+skhGdLEVWDCVdq1mPasisbhoQ==}
+  '@miden-sdk/react@0.19.1':
+    resolution: {integrity: sha512-MqzS5wfNjL/rAjHHNHfO/NGgQPahmclK//8yPWwFiIf+CUqCslDe+0MGJVR1yRriTCD5dx549y68B4+s3jwIfg==}
     peerDependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
       '@types/react': '>=18.0.0'
       react: '>=18.0.0'
     peerDependenciesMeta:
       '@types/react':
         optional: true
 
-  '@miden-sdk/vite-plugin@0.19.0':
-    resolution: {integrity: sha512-fBdkkdtNLucnUVixOQmLhkVb5CPFNQT37OuYvk34ZMFyu/JeHu4S1LbCshID78kJfZgbYDRLKEoFCN/ZGdBk6Q==}
+  '@miden-sdk/vite-plugin@0.19.1':
+    resolution: {integrity: sha512-bagCNps48UVEINnu+krxh588DH9HgN6w1Q3T+LxUUIbcIq6eSAirQib0ZqYT5KGolKDEFQyHSTr21YMKch9UJA==}
     peerDependencies:
       vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
 
@@ -6938,44 +6938,44 @@ snapshots:
     dependencies:
       '@lit-labs/ssr-dom-shim': 1.6.0
 
-  '@miden-sdk/miden-sdk@0.19.0':
+  '@miden-sdk/miden-sdk@0.19.1':
     dependencies:
       dexie: 4.4.7
       glob: 14.0.6
     optionalDependencies:
-      '@miden-sdk/node-darwin-arm64': 0.19.0
-      '@miden-sdk/node-darwin-x64': 0.19.0
-      '@miden-sdk/node-linux-x64-gnu': 0.19.0
-      '@miden-sdk/node-linux-x64-musl': 0.19.0
+      '@miden-sdk/node-darwin-arm64': 0.19.1
+      '@miden-sdk/node-darwin-x64': 0.19.1
+      '@miden-sdk/node-linux-x64-gnu': 0.19.1
+      '@miden-sdk/node-linux-x64-musl': 0.19.1
 
-  '@miden-sdk/miden-wallet-adapter-base@0.19.0(@miden-sdk/miden-sdk@0.19.0)':
+  '@miden-sdk/miden-wallet-adapter-base@0.19.1(@miden-sdk/miden-sdk@0.19.1)':
     dependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
       eventemitter3: 5.0.4
 
-  '@miden-sdk/miden-wallet-adapter-miden@0.19.0(@miden-sdk/miden-sdk@0.19.0)(typescript@7.0.2)':
+  '@miden-sdk/miden-wallet-adapter-miden@0.19.1(@miden-sdk/miden-sdk@0.19.1)(typescript@7.0.2)':
     dependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
-      '@miden-sdk/miden-wallet-adapter-base': 0.19.0(@miden-sdk/miden-sdk@0.19.0)
+      '@miden-sdk/miden-sdk': 0.19.1
+      '@miden-sdk/miden-wallet-adapter-base': 0.19.1(@miden-sdk/miden-sdk@0.19.1)
       typescript: 7.0.2
 
-  '@miden-sdk/miden-wallet-adapter-react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)':
+  '@miden-sdk/miden-wallet-adapter-react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)':
     dependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
-      '@miden-sdk/miden-wallet-adapter-base': 0.19.0(@miden-sdk/miden-sdk@0.19.0)
-      '@miden-sdk/miden-wallet-adapter-miden': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(typescript@7.0.2)
+      '@miden-sdk/miden-sdk': 0.19.1
+      '@miden-sdk/miden-wallet-adapter-base': 0.19.1(@miden-sdk/miden-sdk@0.19.1)
+      '@miden-sdk/miden-wallet-adapter-miden': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(typescript@7.0.2)
       react: 19.3.1
     optionalDependencies:
-      '@miden-sdk/react': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
+      '@miden-sdk/react': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
       '@types/react': 19.3.3
     transitivePeerDependencies:
       - typescript
 
-  '@miden-sdk/miden-wallet-adapter-reactui@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
+  '@miden-sdk/miden-wallet-adapter-reactui@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
     dependencies:
-      '@miden-sdk/miden-wallet-adapter-base': 0.19.0(@miden-sdk/miden-sdk@0.19.0)
-      '@miden-sdk/miden-wallet-adapter-miden': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(typescript@7.0.2)
-      '@miden-sdk/miden-wallet-adapter-react': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)
+      '@miden-sdk/miden-wallet-adapter-base': 0.19.1(@miden-sdk/miden-sdk@0.19.1)
+      '@miden-sdk/miden-wallet-adapter-miden': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(typescript@7.0.2)
+      '@miden-sdk/miden-wallet-adapter-react': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
       react: 19.3.1
@@ -6985,12 +6985,12 @@ snapshots:
       - '@miden-sdk/react'
       - typescript
 
-  '@miden-sdk/miden-wallet-adapter@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
+  '@miden-sdk/miden-wallet-adapter@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
     dependencies:
-      '@miden-sdk/miden-wallet-adapter-base': 0.19.0(@miden-sdk/miden-sdk@0.19.0)
-      '@miden-sdk/miden-wallet-adapter-miden': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(typescript@7.0.2)
-      '@miden-sdk/miden-wallet-adapter-react': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)
-      '@miden-sdk/miden-wallet-adapter-reactui': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+      '@miden-sdk/miden-wallet-adapter-base': 0.19.1(@miden-sdk/miden-sdk@0.19.1)
+      '@miden-sdk/miden-wallet-adapter-miden': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(typescript@7.0.2)
+      '@miden-sdk/miden-wallet-adapter-react': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)
+      '@miden-sdk/miden-wallet-adapter-reactui': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
       react: 19.3.1
@@ -7000,39 +7000,39 @@ snapshots:
       - '@miden-sdk/react'
       - typescript
 
-  '@miden-sdk/node-darwin-arm64@0.19.0':
+  '@miden-sdk/node-darwin-arm64@0.19.1':
     optional: true
 
-  '@miden-sdk/node-darwin-x64@0.19.0':
+  '@miden-sdk/node-darwin-x64@0.19.1':
     optional: true
 
-  '@miden-sdk/node-linux-x64-gnu@0.19.0':
+  '@miden-sdk/node-linux-x64-gnu@0.19.1':
     optional: true
 
-  '@miden-sdk/node-linux-x64-musl@0.19.0':
+  '@miden-sdk/node-linux-x64-musl@0.19.1':
     optional: true
 
-  '@miden-sdk/para-react@0.19.0(@getpara/react-sdk-lite@3.32.0(5917d6d60ee9bbc7267f4c24e81c9329))(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)(@miden-sdk/para@0.19.0(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0))(@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))':
+  '@miden-sdk/para-react@0.19.1(@getpara/react-sdk-lite@3.32.0(5917d6d60ee9bbc7267f4c24e81c9329))(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.1)(@miden-sdk/para@0.19.1(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.1))(@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1)))(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite-plugin-node-polyfills@0.28.0(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))':
     dependencies:
       '@getpara/react-sdk-lite': 3.32.0(5917d6d60ee9bbc7267f4c24e81c9329)
       '@getpara/web-sdk': 3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      '@miden-sdk/miden-sdk': 0.19.0
-      '@miden-sdk/para': 0.19.0(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)
-      '@miden-sdk/react': 0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
+      '@miden-sdk/miden-sdk': 0.19.1
+      '@miden-sdk/para': 0.19.1(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.1)
+      '@miden-sdk/react': 0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
     optionalDependencies:
       vite-plugin-node-polyfills: 0.28.0(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
-  '@miden-sdk/para@0.19.0(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.0)':
+  '@miden-sdk/para@0.19.1(@getpara/web-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@miden-sdk/miden-sdk@0.19.1)':
     dependencies:
       '@getpara/web-sdk': 3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
       '@noble/hashes': 2.4.0
 
-  '@miden-sdk/react@0.19.0(@miden-sdk/miden-sdk@0.19.0)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))':
+  '@miden-sdk/react@0.19.1(@miden-sdk/miden-sdk@0.19.1)(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))':
     dependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
       react: 19.3.1
       zustand: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
     optionalDependencies:
@@ -7041,7 +7041,7 @@ snapshots:
       - immer
       - use-sync-external-store
 
-  '@miden-sdk/vite-plugin@0.19.0(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))':
+  '@miden-sdk/vite-plugin@0.19.1(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))':
     dependencies:
       vite: 8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)
 
@@ -7261,7 +7261,7 @@ snapshots:
 
   '@openzeppelin/miden-multisig-client@0.21.0':
     dependencies:
-      '@miden-sdk/miden-sdk': 0.19.0
+      '@miden-sdk/miden-sdk': 0.19.1
       '@noble/curves': 1.9.7
       '@noble/hashes': 2.4.0
       '@openzeppelin/guardian-client': 0.21.0

@@ -50,7 +50,7 @@ import {
   type WebClient as WebClientType,
 } from "@miden-sdk/miden-sdk";
 import { normalizeAccountId } from "@miden-sdk/react";
-import { EMPTY_WORD, MAINNET_RPC_URL } from "@/lib/constants";
+import { EMPTY_WORD } from "@/lib/constants";
 import { tabRunsMockChain } from "@/lib/mock-chain";
 import type {
   Account,
@@ -115,7 +115,7 @@ export const randomWord = () => {
 
 const wasmRpcClient = (networkId: NetworkId) => {
   const endpoints = {
-    mm: () => new WasmEndpoint(MAINNET_RPC_URL),
+    mm: () => WasmEndpoint.mainnet(),
     mtst: () => WasmEndpoint.testnet(),
     mdev: () => WasmEndpoint.devnet(),
     mlcl: () => WasmEndpoint.localhost(),
