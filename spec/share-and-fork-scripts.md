@@ -84,9 +84,11 @@ Smaller calls made with them:
   caller's owner. Built-ins and the tutorials' embedded packages aren't rows
   (non-UUID ids), and no route sets `read_only`: nothing shared can be
   claimed.
-- The rate limiter never refuses in production (plan 027), so Fork is an
-  unauthenticated write amplifier: it is bounded to `MAX_PACKAGES` (16)
-  packages, 400 beyond, and copies stored rows without compiling.
+- Fork is an unauthenticated write amplifier: it is bounded to `MAX_PACKAGES`
+  (16) packages, 400 beyond, and copies stored rows without compiling. The
+  rate limiter, which never refused in production until it moved to a Durable
+  Object, allows a client 60 requests a minute, shared with the other limited
+  routes except imports (`apps/api/lib/rate-limit.ts`).
 - `GET /scripts/:id` used to return dependencies as bare ids, so a shared
   script's dependencies table had no names: it now returns objects, as the
   web's `Script` type expected. It returns `writable`, never the hash (false

@@ -44,4 +44,8 @@ const app = createApp()
   .route("/scripts", scripts)
   .route("/", verified);
 
+// The RATE_LIMITER binding's class: a Worker exports its Durable Objects from
+// its entrypoint.
+export { RateLimiter } from "@/lib/rate-limiter-object";
+
 export default app;

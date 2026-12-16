@@ -26,16 +26,15 @@
       // through CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
     },
   ],
-  // Limits the routes that compile, verify or create rows (lib/rate-limit.ts):
-  // 30 requests per 60 seconds per client IP, shared by all of them. The
-  // numbers are the operator's to tune.
-  "ratelimits": [
-    {
-      "name": "COMPILE_RATE_LIMITER",
-      "namespace_id": "48271",
-      "simple": { "limit": 30, "period": 60 },
-    },
-  ],
+  // Counts each client's requests to the routes that compile, verify or create
+  // rows, one object per client and budget (lib/rate-limit.ts).
+  "durable_objects": {
+    "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }],
+  },
+  // The Durable Object classes of index.ts. Unlike bindings, migrations are
+  // inherited: `env.production` applies these, and must not declare its own,
+  // which would replace them. Never edit one that was deployed, add the next.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateLimiter"] }],
   // Bundle the MASM templates as strings (lib/templates.ts).
   "rules": [
     {
@@ -56,7 +55,7 @@
   },
   "env": {
     // Vars and bindings aren't inherited from the top level: each environment
-    // declares its own.
+    // declares its own. `migrations` is.
     "production": {
       "name": "miden-playground-api",
       // Deploys attach the custom domains listed here and detach any other.
@@ -76,16 +75,11 @@
           "id": "27b933dd0e7c47bf9a29803a28b62b85",
         },
       ],
-      // Limits the routes that compile, verify or create rows (lib/rate-limit.ts):
-      // 30 requests per 60 seconds per client IP, shared by all of them. The
-      // numbers are the operator's to tune.
-      "ratelimits": [
-        {
-          "name": "COMPILE_RATE_LIMITER",
-          "namespace_id": "48271",
-          "simple": { "limit": 30, "period": 60 },
-        },
-      ],
+      // Counts each client's requests to the routes that compile, verify or create
+      // rows, one object per client and budget (lib/rate-limit.ts).
+      "durable_objects": {
+        "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }],
+      },
     },
   },
 }
