@@ -50,9 +50,26 @@ const RATE_LIMITS = { requests: 60, imports: 5 };
 
 type RateLimitBudget = keyof typeof RATE_LIMITS;
 
-// Asks the client's counter for the budget (lib/rate-limiter.ts) about one more
-// request. A counter that fails, or an address that can't be read, must not take
-// the API down with it: the request goes through.
+// How long a request waits for its counter, which normally answers in
+// milliseconds.
+const COUNTER_TIMEOUT_MS = 2_000;
+
+const withTimeout = async <T>(promise: Promise<T>, timeoutMs: number) => {
+  const { promise: timedOut, reject } = Promise.withResolvers<never>();
+  const timer = setTimeout(
+    () => reject(new Error(`No answer after ${timeoutMs} ms.`)),
+    timeoutMs,
+  );
+  try {
+    return await Promise.race([promise, timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+// Asks the client's counter for the budget (lib/rate-limiter-object.ts) about
+// one more request. A counter that fails or hangs, or an address that can't be
+// read, must not take the API down with it: the request goes through.
 const countClientRequest = async (
   limiter: AppEnv["Bindings"]["RATE_LIMITER"],
   headers: Headers,
@@ -63,7 +80,11 @@ const countClientRequest = async (
     if (key === undefined) {
       return { allowed: true };
     }
-    return await limiter.getByName(`${budget} ${key}`).hit(RATE_LIMITS[budget]);
+    const counter = limiter.getByName(`${budget} ${key}`);
+    return await withTimeout<RateLimitResult>(
+      counter.hit(RATE_LIMITS[budget]),
+      COUNTER_TIMEOUT_MS,
+    );
   } catch (error) {
     console.error("The rate limit counter failed:", error);
     return { allowed: true };

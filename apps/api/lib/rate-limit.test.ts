@@ -123,3 +123,22 @@ test("rateLimit lets a client with a malformed address through", async (t) => {
   assert.equal(response.status, 200);
   assert.equal(log.mock.callCount(), 1);
 });
+
+test("rateLimit logs a counter that hangs and lets the request through", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let counterCalled = () => {};
+  const called = new Promise<void>((resolve) => {
+    counterCalled = resolve;
+  });
+  const response = request({
+    hit: () => {
+      counterCalled();
+      return new Promise(() => {});
+    },
+  });
+  await called;
+  t.mock.timers.tick(2_000);
+  assert.equal((await response).status, 200);
+  assert.equal(log.mock.callCount(), 1);
+});
