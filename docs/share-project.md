@@ -66,7 +66,7 @@ Limits, which the script checks before sending:
 - 16 packages per project.
 - 512 KB per source and 16 KB per manifest.
 - 2 MB per request.
-- 30 requests a minute per address. One run is one request.
+- 5 uploads a minute per address. One run is one upload.
 
 ## The link
 

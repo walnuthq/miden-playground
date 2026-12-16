@@ -40,7 +40,7 @@ export const clientAddressHeaders = (
   return address === undefined ? {} : { "x-real-ip": address };
 };
 
-// Requests per client and window (RATE_LIMIT_WINDOW_MS), by budget. A whole
+// Requests per client and one-minute window, by budget. A whole
 // tutorial sends 1 to 4 and a busy user about 12 a minute, so `requests` leaves
 // room for several users behind one address; api-compile builds one package at
 // a time, in about 0.75 s, so it also keeps one client from filling its queue.
@@ -51,14 +51,18 @@ const RATE_LIMITS = { requests: 60, imports: 5 };
 type RateLimitBudget = keyof typeof RATE_LIMITS;
 
 // Asks the client's counter for the budget (lib/rate-limiter.ts) about one more
-// request. A counter that fails must not take the API down with it: the request
-// goes through.
+// request. A counter that fails, or an address that can't be read, must not take
+// the API down with it: the request goes through.
 const countClientRequest = async (
   limiter: AppEnv["Bindings"]["RATE_LIMITER"],
-  key: string,
+  headers: Headers,
   budget: RateLimitBudget,
 ): Promise<RateLimitResult> => {
   try {
+    const key = rateLimitKey(headers);
+    if (key === undefined) {
+      return { allowed: true };
+    }
     return await limiter.getByName(`${budget} ${key}`).hit(RATE_LIMITS[budget]);
   } catch (error) {
     console.error("The rate limit counter failed:", error);
@@ -66,13 +70,13 @@ const countClientRequest = async (
   }
 };
 
-const rateLimitBudget = (budget: RateLimitBudget) =>
+const createRateLimit = (budget: RateLimitBudget) =>
   createMiddleware<AppEnv>(async (c, next) => {
-    const key = rateLimitKey(c.req.raw.headers);
-    if (key === undefined) {
-      return next();
-    }
-    const result = await countClientRequest(c.env.RATE_LIMITER, key, budget);
+    const result = await countClientRequest(
+      c.env.RATE_LIMITER,
+      c.req.raw.headers,
+      budget,
+    );
     if (!result.allowed) {
       return c.text("Error: Too many requests. Try again in a minute.", 429, {
         "Retry-After": String(result.retryAfter),
@@ -83,5 +87,5 @@ const rateLimitBudget = (budget: RateLimitBudget) =>
 
 // Refuses a request with 429 once its client is over the budget, until the end
 // of its window. All the routes behind `rateLimit` share one budget.
-export const rateLimit = rateLimitBudget("requests");
-export const importRateLimit = rateLimitBudget("imports");
+export const rateLimit = createRateLimit("requests");
+export const importRateLimit = createRateLimit("imports");

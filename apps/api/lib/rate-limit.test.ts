@@ -113,3 +113,13 @@ test("rateLimit logs a failed counter and lets the request through", async (t) =
   const logged: unknown[] = log.mock.calls[0]?.arguments ?? [];
   assert.ok(logged.includes(failure));
 });
+
+test("rateLimit lets a client with a malformed address through", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const response = await request({
+    address: "1:2:3:4:5:6:7:8:9:10",
+    hit: async () => ({ allowed: true }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(log.mock.callCount(), 1);
+});

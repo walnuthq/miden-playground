@@ -654,8 +654,9 @@ that are skipped without Bread.
 - The e2e specs above, with web on :3000 and the api on :3001. Port 3000 must
   be the dev server: a `wrangler dev` of a production build there calls the
   production API, which refuses `localhost`, and "Launch example" never
-  navigates. The local API allows 30 compiles a minute: a spec that imports a
-  folder next to others can hit a 429 that looks like a click doing nothing.
+  navigates. The local API allows 5 imports a minute, all workers together:
+  specs that import a folder can hit a 429 that looks like a click doing
+  nothing.
 - `grep -rn "Import account" apps/web/components/tutorials`: read the steps
   that describe the dialog.
 
