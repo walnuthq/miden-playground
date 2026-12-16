@@ -12,7 +12,7 @@ A running log of every workaround the playground carries because of one of the M
 | `@miden-sdk/vite-plugin`              | 0.19.1    | `0xMiden/web-sdk`                                          |
 | `@openzeppelin/miden-multisig-client` | 0.21.0    | `OpenZeppelin/guardian` (`packages/miden-multisig-client`) |
 
-Next to them: Para 3.32.0 (`@getpara/*`), Bread Wallet 1.19.5 (on SDK 0.19.1), Vite 8.4.3. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0 or 0.19.1.
+Next to them: Para 3.32.0 (`@getpara/*`), Bread Wallet 1.19.5 (on SDK 0.19.1), Vite 8.4.4. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0 or 0.19.1.
 
 ## How to read this
 

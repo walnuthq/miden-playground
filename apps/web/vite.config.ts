@@ -9,6 +9,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
+import { staticChunkGraph } from "./lib/static-chunk-graph.ts";
 
 const brotliCompress = promisify(brotliCompressCallback);
 
@@ -162,21 +163,6 @@ const preloadLazyLayouts = {
       const chunks = Object.values(bundle ?? {}).filter(
         (output) => output.type === "chunk",
       );
-      const byFileName = new Map(
-        chunks.map((chunk) => [chunk.fileName, chunk]),
-      );
-      // A chunk and everything it imports statically.
-      const closure = (fileNames: string[]) => {
-        const seen = new Set<string>();
-        const queue = [...fileNames];
-        for (let fileName = queue.shift(); fileName; fileName = queue.shift()) {
-          if (!seen.has(fileName)) {
-            seen.add(fileName);
-            queue.push(...(byFileName.get(fileName)?.imports ?? []));
-          }
-        }
-        return seen;
-      };
       const entry = chunks.find(
         (chunk) =>
           chunk.isEntry &&
@@ -192,8 +178,13 @@ const preloadLazyLayouts = {
           `preload-lazy-layouts: expected the entry chunk and the two layout chunks, found ${entry ? 1 : 0} and ${layouts.length}`,
         );
       }
-      const alreadyPreloaded = closure([entry.fileName]);
-      return [...closure(layouts.map((chunk) => chunk.fileName))]
+      const alreadyPreloaded = staticChunkGraph(chunks, [entry.fileName]);
+      return [
+        ...staticChunkGraph(
+          chunks,
+          layouts.map((chunk) => chunk.fileName),
+        ),
+      ]
         .filter((fileName) => !alreadyPreloaded.has(fileName))
         .map((fileName) => ({
           tag: "link",
