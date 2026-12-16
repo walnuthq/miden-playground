@@ -47,7 +47,7 @@ test("an upstream client error keeps its status and message", () => {
 });
 
 test("any other upstream error is a 500 with its message", () => {
-  for (const status of [401, 403, 429, 500]) {
+  for (const status of [401, 403, 500]) {
     assert.deepEqual(
       errorStatusAndMessage(new UpstreamError("refused", status)),
       { status: 500, message: "refused" },

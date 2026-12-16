@@ -3,7 +3,7 @@ import { getDependenciesDeep, getPackage } from "@/db/packages";
 import { createApp } from "@/lib/app";
 import { badRequest, errorResponse, notFound } from "@/lib/errors";
 import { buildFiles, ownFiles } from "@/lib/package-files";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, clientAddressHeaders } from "@/lib/rate-limit";
 import { MANIFEST_FILE, sourceFilePath } from "@/lib/source-file";
 import { parseMidenProjectToml } from "@/lib/toml";
 import type { MidenProjectToml, PackageSource } from "@/lib/types";
@@ -115,12 +115,17 @@ const checkPackageSource = (packageSource: unknown) => {
 const verifyWithRegistry = async (
   path: string,
   body: Record<string, unknown>,
-  signal: AbortSignal,
+  // The client's request: its address goes to the registry, and its signal
+  // cancels the verification.
+  { headers, signal }: Request,
 ) => {
   try {
     const { verified } = await fetchApiRegistry<VerifyResponse>(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...clientAddressHeaders(headers),
+      },
       body: JSON.stringify(body),
       signal,
     });
@@ -171,7 +176,7 @@ const verified = createApp()
             entrypoint: name,
             source: "miden-playground",
           },
-          c.req.raw.signal,
+          c.req.raw,
         );
         return c.json<VerifyResponse>({ verified });
       } else if (packageIds) {
@@ -193,7 +198,7 @@ const verified = createApp()
                 files: await packageFilesWithDependencies(dbPackage),
                 entrypoint: dbPackage.name,
               },
-              c.req.raw.signal,
+              c.req.raw,
             ),
           );
         }
@@ -241,7 +246,7 @@ const verified = createApp()
         const verified = await verifyWithRegistry(
           `/v1/${network}/verified-notes`,
           { noteId, files, entrypoint: name, source: "miden-playground" },
-          c.req.raw.signal,
+          c.req.raw,
         );
         return c.json<VerifyResponse>({ verified });
       } else if (packageId) {
@@ -256,7 +261,7 @@ const verified = createApp()
             files: await packageFilesWithDependencies(dbPackage),
             entrypoint: dbPackage.name,
           },
-          c.req.raw.signal,
+          c.req.raw,
         );
         return c.json<VerifyResponse>({ verified });
       }
