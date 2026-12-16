@@ -57,14 +57,16 @@ export const fetchApiCompile = <T>(path: string, init?: RequestInit) =>
 export const fetchApiRegistry = <T>(path: string, init?: RequestInit) =>
   fetchUpstream<T>("api-registry", `${API_REGISTRY_URL}${path}`, init);
 
-// When an upstream service was unreachable (502), busy (503) or too slow (504),
-// answer with the same status and its `Retry-After`, so a client can tell a
-// temporary outage from a failed compilation or verification.
+// The upstream refusals a retry may pass: the client is over its rate limit
+// (429), or the service was unreachable (502), busy (503) or too slow (504).
+const TEMPORARY_STATUSES = new Set([429, 502, 503, 504]);
+
+// Answers a temporary refusal with the same status and its `Retry-After`, so a
+// client can tell it from a failed compilation or verification.
 export const upstreamErrorResponse = (error: unknown) => {
   if (
     !(error instanceof UpstreamError) ||
-    error.status < 502 ||
-    error.status > 504
+    !TEMPORARY_STATUSES.has(error.status)
   ) {
     return undefined;
   }
