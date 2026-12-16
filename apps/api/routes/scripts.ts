@@ -34,7 +34,7 @@ import {
 } from "@/lib/owner";
 import { exportFiles } from "@/lib/package-files";
 import { toPackageType } from "@/lib/package-type";
-import { rateLimit } from "@/lib/rate-limit";
+import { importRateLimit, rateLimit } from "@/lib/rate-limit";
 import { sourceFilePath } from "@/lib/source-file";
 import { templateMetadata, templates } from "@/lib/templates";
 import type {
@@ -269,7 +269,7 @@ const scripts = createApp()
       return errorResponse(c, error);
     }
   })
-  .post("/import", rateLimit, async (c) => {
+  .post("/import", importRateLimit, async (c) => {
     try {
       const { packageSources } = await c.req
         .json<ImportScriptsRequestBody>()

@@ -78,8 +78,8 @@ to call. The link format and its bounds are documented in
   `GET` answered `writable: true` with the token and `false` without;
   `DELETE` with it worked.
 - Limits a terminal user hits: 16 packages (`MAX_PACKAGES`, also the fork's
-  bound), 512 KB per source, 2 MB per request, and the API's rate limit of 30
-  requests a minute per address (one import is one request).
+  bound), 512 KB per source, 2 MB per request, and the API's rate limit of 5
+  imports a minute per address (`apps/api/lib/rate-limit.ts`).
 
 ## Left out
 

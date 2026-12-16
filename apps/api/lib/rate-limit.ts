@@ -1,14 +1,33 @@
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "@/lib/app";
+import type { RateLimitResult } from "@/lib/rate-limit-counter";
 
-// The client's address, as Cloudflare reports it. Absent under local
-// `wrangler dev` and in the e2e runs.
+// The client's address, as Cloudflare reports it. `wrangler dev` sets it too,
+// to the loopback address, unless the request already has one.
 const clientAddress = (headers: Headers) =>
   headers.get("cf-connecting-ip") ?? undefined;
 
-// Who a request is counted against: the client's address. Without one, nothing
-// is limited.
-export const rateLimitKey = clientAddress;
+// The /64 an IPv6 address belongs to: its first four groups, with the zeros
+// `::` stands for and without leading ones.
+const ipv6Network = (address: string) => {
+  const [head = "", tail] = address.split("::");
+  const groups = (part: string) => (part === "" ? [] : part.split(":"));
+  const start = groups(head);
+  const end = groups(tail ?? "");
+  const zeros = Array<string>(8 - start.length - end.length).fill("0");
+  const network = [...start, ...zeros, ...end]
+    .slice(0, 4)
+    .map((group) => Number.parseInt(group, 16).toString(16));
+  return `${network.join(":")}::/64`;
+};
+
+// Who a request is counted against: an IPv4 client's address, an IPv6 one's
+// /64, since a single IPv6 client usually has a whole /64 to pick addresses
+// from. Without an address, nothing is limited.
+export const rateLimitKey = (headers: Headers) => {
+  const address = clientAddress(headers);
+  return address?.includes(":") ? ipv6Network(address) : address;
+};
 
 // The header that passes the client's address on to a Worker of the same zone
 // (api-registry). Cloudflare turns it into that Worker's `cf-connecting-ip`;
@@ -21,19 +40,48 @@ export const clientAddressHeaders = (
   return address === undefined ? {} : { "x-real-ip": address };
 };
 
-// Refuses a request with 429 once its client is over the limit declared by the
-// COMPILE_RATE_LIMITER binding in wrangler.jsonc.
-export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
-  const key = rateLimitKey(c.req.raw.headers);
-  const limiter = c.env.COMPILE_RATE_LIMITER;
-  if (key === undefined || !limiter) {
+// Requests per client and window (RATE_LIMIT_WINDOW_MS), by budget. A whole
+// tutorial sends 1 to 4 and a busy user about 12 a minute, so `requests` leaves
+// room for several users behind one address; api-compile builds one package at
+// a time, in about 0.75 s, so it also keeps one client from filling its queue.
+// An import is one request but compiles up to MAX_PACKAGES packages: it has a
+// budget of its own.
+const RATE_LIMITS = { requests: 60, imports: 5 };
+
+type RateLimitBudget = keyof typeof RATE_LIMITS;
+
+// Asks the client's counter for the budget (lib/rate-limiter.ts) about one more
+// request. A counter that fails must not take the API down with it: the request
+// goes through.
+const countClientRequest = async (
+  limiter: AppEnv["Bindings"]["RATE_LIMITER"],
+  key: string,
+  budget: RateLimitBudget,
+): Promise<RateLimitResult> => {
+  try {
+    return await limiter.getByName(`${budget} ${key}`).hit(RATE_LIMITS[budget]);
+  } catch (error) {
+    console.error("The rate limit counter failed:", error);
+    return { allowed: true };
+  }
+};
+
+const rateLimitBudget = (budget: RateLimitBudget) =>
+  createMiddleware<AppEnv>(async (c, next) => {
+    const key = rateLimitKey(c.req.raw.headers);
+    if (key === undefined) {
+      return next();
+    }
+    const result = await countClientRequest(c.env.RATE_LIMITER, key, budget);
+    if (!result.allowed) {
+      return c.text("Error: Too many requests. Try again in a minute.", 429, {
+        "Retry-After": String(result.retryAfter),
+      });
+    }
     return next();
-  }
-  const { success } = await limiter.limit({ key });
-  if (!success) {
-    return c.text("Error: Too many requests. Try again in a minute.", 429, {
-      "Retry-After": "60",
-    });
-  }
-  return next();
-});
+  });
+
+// Refuses a request with 429 once its client is over the budget, until the end
+// of its window. All the routes behind `rateLimit` share one budget.
+export const rateLimit = rateLimitBudget("requests");
+export const importRateLimit = rateLimitBudget("imports");
