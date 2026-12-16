@@ -191,6 +191,7 @@ overrides:
   bn.js@4: ^4.12.3
   cross-spawn@7: ^7.1.0
   ws@8: ^8.23.0
+  semver@7: ^7.8.6
   minimatch: ^11.0.10
   glob: ^14.0.3
   '@miden-sdk/miden-wallet-adapter-miden>typescript:peer': ^5.0.0 || ^7.0.0
@@ -5271,11 +5272,6 @@ packages:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
 
-  semver@7.7.2:
-    resolution: {integrity: sha512-RF0Fw+rO5AMf9MAyaRXI4AV0Ulj5lMHqVxxdSgiVbixSCXoEmmX/jk0CuJw4+3SqroYO9VoUh+HcuJivvtJemA==}
-    engines: {node: '>=10'}
-    hasBin: true
-
   semver@7.8.6:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
@@ -8160,7 +8156,7 @@ snapshots:
       '@reown/appkit-wallet': 1.8.11(typescript@7.0.2)
       '@walletconnect/universal-provider': 2.22.4(typescript@7.0.2)(zod@3.22.4)
       bs58: 6.0.0
-      semver: 7.7.2
+      semver: 7.8.6
       valtio: 2.1.7(@types/react@19.3.4)(react@19.3.1)
       viem: 2.58.13(typescript@7.0.2)(zod@3.22.4)
     optionalDependencies:
@@ -11135,8 +11131,6 @@ snapshots:
   scheduler@0.28.0: {}
 
   semver@6.3.2: {}
-
-  semver@7.7.2: {}
 
   semver@7.8.6: {}
 

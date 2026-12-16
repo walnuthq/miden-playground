@@ -33,6 +33,8 @@ overrides:
   # shadcn's CLI (execa) and Para/viem/wrangler (ws 8).
   "cross-spawn@7": "^7.1.0"
   "ws@8": "^8.23.0"
+  # Para's wallet connectors (@reown/appkit).
+  "semver@7": "^7.8.6"
   # GHSA-g3hv-75wg-m249. Keep these two together: glob 11 silently matches nothing
   # on minimatch 11. Remove both once the SDK and shadcn's ts-morph move on.
   "minimatch": "^11.0.10"
