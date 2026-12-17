@@ -13,7 +13,7 @@ const variants = {
 
 // The icon's text for screen readers when the node can't be reached: on a
 // phone the badge has no height, and the icon is the whole signal.
-export const NODE_UNREACHABLE_LABEL = "Can't reach the node";
+const NODE_UNREACHABLE_LABEL = "Can't reach the node";
 
 // The network and its sync height, with a spinner while syncing. The app shell
 // shows it without a height before the SDK loads and while the Miden client

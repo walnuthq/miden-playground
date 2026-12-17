@@ -21,6 +21,18 @@ const openSyncedPage = async (page: Page) => {
   return badge;
 };
 
+const setTabHidden = (page: Page, hidden: boolean) =>
+  page.evaluate(
+    (state) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => state,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    },
+    hidden ? "hidden" : "visible",
+  );
+
 // The badge says when the node can't be reached, and returns to normal on
 // its own. Routed on the context, not the page: the syncs leave from the
 // client's web worker.
@@ -38,6 +50,13 @@ export const expectNodeHealthBadge = async (page: Page) => {
   );
   // The name and the last height stay where they were.
   await expect(badge).toContainText(/Testnet\s*\|\s*#\d+/);
+
+  // Hiding the tab pauses the syncs, which says nothing of the node: the
+  // warning stays. The wait is for a change that must not come.
+  await setTabHidden(page, true);
+  await page.waitForTimeout(1_000);
+  await expect(unreachableIcon).toBeAttached();
+  await setTabHidden(page, false);
 
   await page.context().unroute(TESTNET_RPC);
   await expect(unreachableIcon).toHaveCount(0);

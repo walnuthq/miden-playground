@@ -4,7 +4,7 @@ import { setImmediate as settled } from "node:timers/promises";
 import {
   createNodeWatch,
   type NodeStatus,
-  nodeStatusWatched,
+  shouldWatchNode,
 } from "./node-status.ts";
 
 // A watch on a node whose status calls the test answers by hand, and what the
@@ -99,28 +99,20 @@ describe("createNodeWatch", () => {
   });
 });
 
-describe("nodeStatusWatched", () => {
-  const watched = {
-    networkId: "mtst" as const,
-    visible: true,
-    switching: false,
-  };
+describe("shouldWatchNode", () => {
+  const watched = { networkId: "mtst" as const, switching: false };
 
-  test("watches a visible tab on a network with a node", () => {
+  test("watches a network with a node", () => {
     for (const networkId of ["mm", "mtst", "mdev", "mlcl"] as const) {
-      assert.equal(nodeStatusWatched({ ...watched, networkId }), true);
+      assert.equal(shouldWatchNode({ ...watched, networkId }), true);
     }
   });
 
   test("never watches the MockChain sandbox", () => {
-    assert.equal(nodeStatusWatched({ ...watched, networkId: "mmck" }), false);
-  });
-
-  test("doesn't watch a hidden tab", () => {
-    assert.equal(nodeStatusWatched({ ...watched, visible: false }), false);
+    assert.equal(shouldWatchNode({ ...watched, networkId: "mmck" }), false);
   });
 
   test("doesn't watch during a workspace switch", () => {
-    assert.equal(nodeStatusWatched({ ...watched, switching: true }), false);
+    assert.equal(shouldWatchNode({ ...watched, switching: true }), false);
   });
 });

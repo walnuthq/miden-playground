@@ -94,7 +94,7 @@ Goal: when the network's node can't be reached, the header badge says so instead
 Built on `feat/node-health-badge` (2026-12-17), once SDK 0.19.1 made `RpcClient.getStatus()` answer in a browser (finding S17 in `upstream-sdk-issues.md`: 0.19.0 sent an `Accept` header the nodes reject; fixed by `rust-sdk#2863`).
 
 - When one of the client's syncs fails, the app asks the node for its status (`clientPingNode`, `lib/web-client.ts`). If that fails too, the badge shows a warning icon in place of the dot, with "Can't reach Testnet's node. Last synced block: #N." as its title and an accessible name. The first successful sync or status call brings it back. No request is made while the syncs succeed.
-- The rules are in `lib/utils/node-status.ts` (SDK-free, unit tested), fed by `hooks/use-node-status.ts`. Nothing is watched on `mmck` (no node), in a hidden tab or during a workspace switch.
+- The rules are in `lib/utils/node-status.ts` (SDK-free, unit tested), fed by `hooks/use-node-status.ts`. Nothing is watched on `mmck` (no node) or during a workspace switch. A hidden tab, whose syncs are paused, keeps the status it had. There is no toast.
 - The network's name and `#N` stay where they are: half the e2e suite waits on the badge's text.
 
 Decisions (user):
@@ -106,7 +106,7 @@ Decisions (user):
 Learnings:
 
 - `useSyncState().error` is cleared when a sync starts (`beginSync`), so a sync's outcome is `error` when `isSyncing` falls back to false. `lastSyncTime` also moves on local state changes: not a success signal.
-- An aborted request fails at once; a hung one after the SDK's 10 s deadline, for a sync and for `getStatus()`. Syncs are 5 s apart, so a later failed sync must not replace a status call in flight.
+- An aborted request fails at once; a hung one after the SDK's deadline (~11 s for a sync, 10 s for `getStatus()`). Syncs are 5 s apart, so a later failed sync must not replace a status call in flight. A node that hangs is flagged after ~25 s (measured 2026-12-17: the wait for a sync, then both deadlines), one that refuses within seconds: race `getStatus()` against a shorter timer only if 25 s is too long.
 - `context.route` catches the client's web worker in Chromium and WebKit; the e2e specs (`e2e/node-health.ts`) abort the node's requests with it.
 - `checkHealth` and `monitorHealth` are `MidenClient`'s, so out of reach (R4).
 

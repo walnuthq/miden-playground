@@ -61,15 +61,12 @@ export const createNodeWatch = ({
 };
 
 // Whether the node is watched at all. Not on "mmck": the sandbox has no node,
-// and its syncs run against the chain in the client. Not while the tab is
-// hidden: nobody reads the badge. Not during a workspace switch: the client is
-// being replaced, and its errors are expected.
-export const nodeStatusWatched = ({
+// and its syncs run against the chain in the client. Not during a workspace
+// switch: the client is being replaced, and its errors are expected.
+export const shouldWatchNode = ({
   networkId,
-  visible,
   switching,
 }: {
   networkId: NetworkId;
-  visible: boolean;
   switching: boolean;
-}) => networkId !== "mmck" && visible && !switching;
+}) => networkId !== "mmck" && !switching;
