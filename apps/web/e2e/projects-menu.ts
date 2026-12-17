@@ -35,7 +35,11 @@ export const openSubmenu = async (page: Page, name: string) => {
     timeout: TRANSACTION_TIMEOUT,
   });
   const menu = submenu(page, name);
+  // A menu stays visible while it animates out: after a click on one of its
+  // items it would pass for open, then vanish.
+  const closing = page.locator('[role="menu"][data-closed]');
   await expect(async () => {
+    await expect(closing).toHaveCount(0, { timeout: 2_000 });
     if (await menu.isVisible()) return;
     if ((await page.getByRole("menu").count()) === 0) {
       await switcher(page).click({ timeout: 5_000 });
