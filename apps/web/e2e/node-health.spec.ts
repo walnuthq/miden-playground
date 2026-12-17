@@ -1,5 +1,8 @@
 import { test } from "@playwright/test";
-import { expectNodeHealthBadge } from "./node-health";
+import {
+  expectNoBadgeForFailedSync,
+  expectNodeHealthBadge,
+} from "./node-health";
 import { logBrowserErrors } from "./tutorial";
 
 test("the network badge says when the node is unreachable", async ({
@@ -7,4 +10,11 @@ test("the network badge says when the node is unreachable", async ({
 }) => {
   logBrowserErrors(page);
   await expectNodeHealthBadge(page);
+});
+
+test("the network badge says nothing of a failed sync while the node answers", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  await expectNoBadgeForFailedSync(page);
 });

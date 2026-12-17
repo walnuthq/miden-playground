@@ -124,6 +124,16 @@ const wasmRpcClient = (networkId: NetworkId) => {
   return new WasmRpcClient(endpoints[networkId]());
 };
 
+// Resolves when the network's node answers its status, rejects when it doesn't
+// (after 10 s on a hung request, the SDK's deadline). Never on "mmck", which
+// has no node.
+export const clientPingNode = async (networkId: NetworkId) => {
+  if (networkId === "mmck") {
+    throw new Error("The MockChain has no node");
+  }
+  await wasmRpcClient(networkId).getStatus();
+};
+
 export const clientGetConsumableNotes = ({
   client,
   accountId,

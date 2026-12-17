@@ -4,28 +4,66 @@ import type { NetworkId } from "@/lib/types/network";
 // unit tests: `useNodeStatus` (hooks/use-node-status.ts) feeds it the outcome
 // of each of the client's syncs.
 //
-// The signal is the sync's own failure: `RpcClient.getStatus()` would tell a
-// node outage from a local one, but on SDK 0.19.0 the Testnet node refuses it
-// ("accept header validation failed", no genesis commitment). So a sync that
-// fails for another reason (the store) reads as unreachable too, and the
-// badge's wording doesn't claim more than "can't sync".
+// A failed sync alone doesn't tell: it can fail on a local error (the store).
+// So it's confirmed by a status call to the node, made only then: nothing is
+// polled while the syncs succeed. A sync that fails while the node answers
+// shows nothing, as the badge only speaks about the node.
 
 export type NodeStatus = "ok" | "unreachable";
 
 export type SyncOutcome = "synced" | "failed";
 
-// One failed sync is a blip (a Testnet deploy, a dropped request): the badge
-// changes after two in a row, ~5 to 10 s at the provider's auto-sync interval.
-export const FAILED_SYNCS_TO_UNREACHABLE = 2;
+// Follows one network's node, from "ok". `pingNode` rejects when the node
+// doesn't answer; `onChange` is called when the status changes.
+export const createNodeWatch = ({
+  pingNode,
+  onChange,
+}: {
+  pingNode: () => Promise<void>;
+  onChange: (status: NodeStatus) => void;
+}) => {
+  let status: NodeStatus = "ok";
+  // The status call in flight, if its answer still counts. One at a time, and
+  // a later failed sync doesn't replace it: a call can hang for 10 s (the
+  // SDK's deadline) and syncs are 5 s apart, so none would ever be heard.
+  let pending: symbol | null = null;
+  const update = (next: NodeStatus) => {
+    if (next !== status) {
+      status = next;
+      onChange(next);
+    }
+  };
+  const confirm = async () => {
+    const call = Symbol("status call");
+    pending = call;
+    const next = await pingNode().then(
+      () => "ok" as const,
+      () => "unreachable" as const,
+    );
+    if (pending === call) {
+      pending = null;
+      update(next);
+    }
+  };
+  return {
+    syncEnded: (outcome: SyncOutcome) => {
+      if (outcome === "synced") {
+        pending = null;
+        update("ok");
+      } else if (pending === null) {
+        confirm();
+      }
+    },
+    stop: () => {
+      pending = null;
+    },
+  };
+};
 
-// Failed syncs in a row, after one more outcome: the first success resets it.
-export const failedSyncsAfter = (failedSyncs: number, outcome: SyncOutcome) =>
-  outcome === "failed" ? failedSyncs + 1 : 0;
-
-// Whether failed syncs count at all. Not on "mmck": the sandbox has no node,
+// Whether the node is watched at all. Not on "mmck": the sandbox has no node,
 // and its syncs run against the chain in the client. Not while the tab is
-// hidden: the auto-sync is paused. Not during a workspace switch: the client
-// is being replaced, and its errors are expected.
+// hidden: nobody reads the badge. Not during a workspace switch: the client is
+// being replaced, and its errors are expected.
 export const nodeStatusWatched = ({
   networkId,
   visible,
@@ -35,6 +73,3 @@ export const nodeStatusWatched = ({
   visible: boolean;
   switching: boolean;
 }) => networkId !== "mmck" && visible && !switching;
-
-export const nodeStatus = (failedSyncs: number): NodeStatus =>
-  failedSyncs >= FAILED_SYNCS_TO_UNREACHABLE ? "unreachable" : "ok";

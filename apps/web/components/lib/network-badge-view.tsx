@@ -13,14 +13,14 @@ const variants = {
 
 // The icon's text for screen readers when the node can't be reached: on a
 // phone the badge has no height, and the icon is the whole signal.
-export const NODE_UNREACHABLE_LABEL = "Can't sync with the node";
+export const NODE_UNREACHABLE_LABEL = "Can't reach the node";
 
 // The network and its sync height, with a spinner while syncing. The app shell
 // shows it without a height before the SDK loads and while the Miden client
 // initializes: this module stays SDK-free (NetworkBadge, the container, uses
 // the client's hooks).
 //
-// `unreachable`: the last syncs failed (useNodeStatus). The name and height
+// `unreachable`: the node doesn't answer (useNodeStatus). The name and height
 // stay where they are (the e2e specs wait on `#N`), the icon and the title
 // change, and the spinner gives way to the icon: a sync that hangs would hide
 // it for 10 s at a time.
@@ -36,12 +36,12 @@ export const NetworkBadgeView = ({
   unreachable?: boolean;
 }) => {
   const network = networks[networkId];
-  const title =
-    syncHeight === undefined
+  const title = unreachable
+    ? // No height (0) before the first sync, when the node was already down.
+      `Can't reach ${network}'s node.${syncHeight ? ` Last synced block: #${syncHeight}.` : ""}`
+    : syncHeight === undefined
       ? `Syncing ${network}`
-      : unreachable
-        ? `Can't sync with ${network}'s node. Last synced block: #${syncHeight}.`
-        : `${network} | #${syncHeight}`;
+      : `${network} | #${syncHeight}`;
   return (
     <Badge variant={variants[networkId]} className="h-8" title={title}>
       {/* The block height doesn't fit a phone's header. */}

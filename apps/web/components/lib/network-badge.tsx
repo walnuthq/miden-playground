@@ -23,7 +23,7 @@ let callingPopState = false;
 let deployingWorkspaceRun: number | null = null;
 
 // The live network badge: `NetworkBadgeView` (SDK-free, the app shell's too)
-// with the client's sync state and whether its syncs reach the node, and the
+// with the client's sync state and whether the node answers, and the
 // app's own sync loop.
 const NetworkBadge = () => {
   const { syncHeight, isSyncing } = useSyncState();

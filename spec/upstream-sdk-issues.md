@@ -59,7 +59,7 @@ Audit of 2026-12-03 at `069219d2` (SDK 0.19.0): every `[FEATURE]`, `[CHANGE]` an
 
 One constraint shapes many answers: a large share of the new APIs live on `MidenClient`'s resources only (`client.chain.*`, `checkHealth`, `contracts.deploy`, `compile.*({ package })`, `notes.screen`, `notes.listPage`, `fundAccount`, `accounts.importWatched`), and the React provider hands out a `WasmWebClient` (R4). Most have a low-level twin on `WasmWebClient`; where one doesn't, R4 is what blocks it.
 
-Six items were worth acting on, N1 to N6. What shipped, what each found and N6's blocker are in [`sdk-features.md`](sdk-features.md): N1 (the Simulate tab's own store, #912), N2 (structured execution errors, #913), N4 (standard note decoders, #916) and N5 (cycle counts, #915) shipped; N6 (node health) was blocked on [S17](#s17-rpcclientgetstatus-fails-in-the-browser-the-nodes-reject-its-accept-header), fixed in 0.19.1, and can resume; N3 (a store per workspace) isn't planned, and its plan is in [`workspace-stores.md`](workspace-stores.md).
+Six items were worth acting on, N1 to N6. What shipped, what each found and N6's blocker are in [`sdk-features.md`](sdk-features.md): N1 (the Simulate tab's own store, #912), N2 (structured execution errors, #913), N4 (standard note decoders, #916) and N5 (cycle counts, #915) shipped; N6 (node health) was blocked on [S17](#s17-rpcclientgetstatus-fails-in-the-browser-the-nodes-reject-its-accept-header), fixed in 0.19.1, and was built after it; N3 (a store per workspace) isn't planned, and its plan is in [`workspace-stores.md`](workspace-stores.md).
 
 ### Considered, no gain here
 
