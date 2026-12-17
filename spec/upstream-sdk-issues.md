@@ -1,15 +1,15 @@
 # Upstream issues and improvements found while integrating the Miden packages
 
-A running log of every workaround the playground carries because of one of the Miden packages, and of the API gaps that made the integration harder than it should be, so they can be filed upstream. Started on 2026-11-11 (`e98a171`, SDK 0.17.8) and re-read at each bump up to 0.19.1; the last full pass was on 2026-12-03 at `069219d2`. Findings fixed upstream are cut down to what was fixed, where, and what we still keep; open ones are in full.
+A running log of every workaround the playground carries because of one of the Miden packages, and of the API gaps that made the integration harder than it should be, so they can be filed upstream. Started on 2026-11-11 (`e98a171`, SDK 0.17.8) and re-read at each bump up to 0.19.2; the last full pass was on 2026-12-03 at `069219d2`. Findings fixed upstream are cut down to what was fixed, where, and what we still keep; open ones are in full.
 
 | Package                               | Installed | Repository                                                 |
 | ------------------------------------- | --------- | ---------------------------------------------------------- |
-| `@miden-sdk/miden-sdk`                | 0.19.1    | `0xMiden/web-sdk` (`crates/web-client`)                    |
-| `@miden-sdk/react`                    | 0.19.1    | `0xMiden/web-sdk`                                          |
-| `@miden-sdk/miden-wallet-adapter`     | 0.19.1    | `0xMiden/web-sdk` (`packages/adapter/*`)                   |
-| `@miden-sdk/para`                     | 0.19.1    | `0xMiden/web-sdk` (`packages/para/core`)                   |
-| `@miden-sdk/para-react`               | 0.19.1    | `0xMiden/web-sdk` (`packages/para/react`)                  |
-| `@miden-sdk/vite-plugin`              | 0.19.1    | `0xMiden/web-sdk`                                          |
+| `@miden-sdk/miden-sdk`                | 0.19.2    | `0xMiden/web-sdk` (`crates/web-client`)                    |
+| `@miden-sdk/react`                    | 0.19.2    | `0xMiden/web-sdk`                                          |
+| `@miden-sdk/miden-wallet-adapter`     | 0.19.2    | `0xMiden/web-sdk` (`packages/adapter/*`)                   |
+| `@miden-sdk/para`                     | 0.19.2    | `0xMiden/web-sdk` (`packages/para/core`)                   |
+| `@miden-sdk/para-react`               | 0.19.2    | `0xMiden/web-sdk` (`packages/para/react`)                  |
+| `@miden-sdk/vite-plugin`              | 0.19.2    | `0xMiden/web-sdk`                                          |
 | `@openzeppelin/miden-multisig-client` | 0.21.0    | `OpenZeppelin/guardian` (`packages/miden-multisig-client`) |
 
 Next to them: Para 3.32.0 (`@getpara/*`), Bread Wallet 1.19.5 (on SDK 0.19.1), Vite 8.4.4. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0 or 0.19.1.
@@ -108,6 +108,9 @@ What each release and pass changed for this list. The detail of each fix is unde
   - _Not touching us:_ `notes.waitFor` (a `MidenClient` resource, R4; the React SDK's `useWaitForNotes` predates 0.19.1, and `waitForConsumableFeeNote` in `lib/miden-faucet.ts` keeps its own loop: it waits for a note carrying the fee asset, on the auto-sync, where the helper syncs on each check and counts any payment; not evaluated further); `transactions.insertPending` and `discardPending` (`insertPendingTransaction` and `discardPendingTransaction` on `WasmWebClient`): our Guardian proposals are executed by the playground's own client (`multisig.executeProposal`), not by Guardian; `compile.component` copying its slots (we call `AccountComponent.compile` and `fromPackage` with slots built per call); `hasProcedure` and `toPreparedSignature` borrowing their `Word` (we build one per call); the latest-call state of `useResendPrivateNotes`, `useImportNote`, `useExportNote`, `usePreview` and `useChainAnchor` (we use `resend`'s promise only, and none of the others); `useTransactionHistory`, `keystore.getAccountId`, the account-file imports and `fundAccount`'s amount check (not called); the adapter's `connect()` reading its current `network` (`MidenFiSignerProvider` already did, and A5's reconnect on a network switch stays).
   - _Unchanged (read):_ the SDK's own `createMockClient` calls in `dist/st/index.js` (four arguments; `replaceMockChain` passes three, leaving out the store name, as before), the adapter's TypeScript `^5.0.0` peer (the override stays), the shipped skills' list. Still open upstream: `web-sdk#713` (R4), `#714` (PR1), `#715` (P1).
   - _Bread:_ 1.19.4 (SDK 0.19.0) at the bump, 1.19.5 (SDK 0.19.1) the same day: every Bread spec passed on it, tutorial 4 on a rerun after Para's login failed.
+- **0.19.2 (2026-12-16)**, bumped on 2026-12-17 on `chore/miden-sdk-0.19.2`: `miden-client` 0.19.2, the protocol crates unchanged (0.19.0), so no MASM sync. No API change (the packages' typings differ in `insertPending`'s doc comment only, and the sibling packages in their versions only), no app change, and no finding fixed.
+  - _Its one fix doesn't reach us:_ a transaction recorded with `insertPending` is no longer discarded as stale when Guardian is slow to submit it (`web-sdk#741`, `rust-sdk#2866`). We don't call it: `multisig.executeProposal` executes and submits from the playground's own client.
+  - _Local e2e (2026-12-17, Mainnet excluded):_ 110 passed, 6 flaky, 11 failed on a connection that dropped during the run; each of those 17 then passed on a rerun. The Miden Bank example took the longest: one rerun failed on a Testnet submit timeout, another on Bread 1.19.5 not consuming a delivered private note while its Guardian was "still settling the previous delta".
 
 ## `@miden-sdk/miden-sdk`
 
@@ -502,7 +505,7 @@ Fixed in the multisig client before our audit (`guardian#542`, merged 2026-10-21
 - **What happens.** An app on another SDK version installs two copies, hence two WASM instances, and objects from one fail in the other (`WASM_CLASS_MISMATCH`).
 - **Workaround.** `overrides` in `pnpm-workspace.yaml` force the app's version (0.18.2) for the whole workspace, a minor ahead of what the package was built against.
 - **Ask.** Make it a `peerDependency` with a range (`^0.17.3`).
-- **Status (0.18.2).** Stands (read). The range to ask for is now one that admits 0.18. 0.20.0 (2026-11-30) keeps the pin at 0.17.8, and its release notes say so ("Miden pins are unchanged"). 0.21.0, installed since 2026-12-13, pins `0.19.0` exactly (read 2026-12-15): the override now forces 0.19.1 over it, a patch ahead.
+- **Status (0.18.2).** Stands (read). The range to ask for is now one that admits 0.18. 0.20.0 (2026-11-30) keeps the pin at 0.17.8, and its release notes say so ("Miden pins are unchanged"). 0.21.0, installed since 2026-12-13, pins `0.19.0` exactly (read 2026-12-15): the override forces our version over it (0.19.2 since 2026-12-17), two patches ahead.
 
 ### M3. The client needs a `MidenClient` and gives no way to release it
 
