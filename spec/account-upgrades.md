@@ -263,8 +263,8 @@ Point by point:
    the counter added in three different orders give the same code commitment, so
    the order of `account.components` doesn't matter to the rebuild.
 
-9. `RpcClient.getStatus()` from the Node binding (the browser's is refused,
-   `spec/sdk-features.md` N6): Mainnet's node is `0.18.3`, Testnet's `0.18.4`.
+9. `RpcClient.getStatus()` from the Node binding (the browser's was
+   refused until SDK 0.19.1, S17 in `spec/upstream-sdk-issues.md`): Mainnet's node is `0.18.3`, Testnet's `0.18.4`.
    `miden-client` 0.19.0, which SDK 0.19.0 wraps, builds its protos from
    `miden-node-proto-build` 0.18.4 and depends on `miden-protocol` 0.19, so a
    0.18 node runs protocol 0.19. That Mainnet's 0.18.3 runs the same protocol

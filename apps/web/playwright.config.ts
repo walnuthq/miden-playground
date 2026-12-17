@@ -60,12 +60,13 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
     // The narrowest phones (320 px): every page of a sandbox, a tutorial's
-    // read-only script page, the header of a wallet tutorial (its widest)
+    // read-only script page, the header of a wallet tutorial (its widest),
+    // the badge of an unreachable node
     // and the two upgrade tutorials must fit there too.
     {
       name: "mobile-small",
       testMatch:
-        /mobile\/mobile-(sandbox|header|tutorial-script|upgrade-tutorial|post-quantum-tutorial)\.spec\.ts/,
+        /mobile\/mobile-(sandbox|header|node-health|tutorial-script|upgrade-tutorial|post-quantum-tutorial)\.spec\.ts/,
       use: { ...devices["Galaxy S9+"] },
     },
   ],
