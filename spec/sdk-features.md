@@ -9,7 +9,7 @@ Six items from the 2026-12-03 audit of what SDK 0.17 to 0.19 added that the play
 | N3   | A store per workspace on `MidenConfig.storeName`             | Not planned, by decision (2026-12-03): plan kept in `workspace-stores.md` |
 | N4   | P2ID and P2IDE notes decoded once, by the SDK                | Merged and deployed 2026-12-04, #916 (`b29bf65a`)                         |
 | N5   | VM cycles in the transaction preview and the Simulate result | Merged and deployed 2026-12-04, #915 (`40b1aa6d`)                         |
-| N6   | The network badge says when the node is unreachable          | Built 2026-12-17 on SDK 0.19.1: see N6                                    |
+| N6   | The network badge says when the node is unreachable          | Built 2026-12-17 on SDK 0.19.1, #955                                      |
 
 None of N1, N2, N4, N5 had a prod e2e run after deploy. Where this file and `docs/claude/` disagree on how something works today, `docs/claude/` is right.
 
@@ -91,7 +91,7 @@ Measured on 0.19.0, on the mock client and on Testnet:
 
 Goal: when the network's node can't be reached, the header badge says so instead of showing a height that quietly stops moving, and recovers on its own.
 
-Built on `feat/node-health-badge` (2026-12-17), once SDK 0.19.1 made `RpcClient.getStatus()` answer in a browser (finding S17 in `upstream-sdk-issues.md`: 0.19.0 sent an `Accept` header the nodes reject; fixed by `rust-sdk#2863`).
+Built 2026-12-17 (#955), once SDK 0.19.1 made `RpcClient.getStatus()` answer in a browser (finding S17 in `upstream-sdk-issues.md`: 0.19.0 sent an `Accept` header the nodes reject; fixed by `rust-sdk#2863`).
 
 - When one of the client's syncs fails, the app asks the node for its status (`clientPingNode`, `lib/web-client.ts`). If that fails too, the badge shows a warning icon in place of the dot, with "Can't reach Testnet's node. Last synced block: #N." as its title and an accessible name. The first successful sync or status call brings it back. No request is made while the syncs succeed.
 - The rules are in `lib/utils/node-status.ts` (SDK-free, unit tested), fed by `hooks/use-node-status.ts`. Nothing is watched on `mmck` (no node) or during a workspace switch. A hidden tab, whose syncs are paused, keeps the status it had. There is no toast.
