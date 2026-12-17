@@ -36,7 +36,7 @@ export const openSubmenu = async (page: Page, name: string) => {
   });
   const menu = submenu(page, name);
   // A menu stays visible while it animates out: after a click on one of its
-  // items it would pass for open, then vanish.
+  // items it would pass for open, then vanish. Hence `data-open` below too.
   const closing = page.locator('[role="menu"][data-closed]');
   await expect(async () => {
     await expect(closing).toHaveCount(0, { timeout: 2_000 });
@@ -47,7 +47,7 @@ export const openSubmenu = async (page: Page, name: string) => {
     await page
       .getByRole("menuitem", { name, exact: true })
       .click({ timeout: 5_000 });
-    await expect(menu).toBeVisible({ timeout: 2_000 });
+    await expect(menu).toHaveAttribute("data-open", "", { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   return menu;
 };
