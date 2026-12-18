@@ -202,8 +202,9 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
   });
 
   await test.step("the end: back to the home page, on Testnet", async () => {
-    // As far as the request to its node, refused here: `resume-tutorial.spec.ts` covers a
-    // Testnet sandbox reached from a MockChain tutorial.
+    // As far as the request to its node, refused here:
+    // `resume-tutorial.spec.ts` covers a Testnet sandbox reached from a
+    // MockChain tutorial.
     await realNetworks.leaveForTestnet(page, () => back.click());
     await expect(page).toHaveURL(/\/$/);
     await expect(panel.root).toBeHidden();

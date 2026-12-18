@@ -38,8 +38,7 @@ test("mobile: tutorial panel", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Create and fund a wallet");
-  // The tutorial runs on the MockChain: the switch is over once the badge
-  // names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/accounts$/);
 

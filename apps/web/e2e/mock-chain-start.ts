@@ -28,8 +28,8 @@ type RealNetworks = {
   requests: string[];
   // Runs `leave`, which moves the test to Testnet on purpose, and waits for the
   // app to ask its node. From there the requests no longer fail the test, but
-  // they're still refused: the app can't start, so this ends what the test can
-  // check of it.
+  // they're still refused: the app can't start there, so nothing of it can be
+  // checked but the switch.
   leaveForTestnet: (page: Page, leave: () => Promise<unknown>) => Promise<void>;
 };
 

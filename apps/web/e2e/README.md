@@ -41,16 +41,16 @@ A first visit opens a Testnet sandbox, and the app isn't usable until the testne
 - `./mock-chain-start`: the app starts on the MockChain, on an empty sandbox. For every test that needs no real network once the page is loaded: the editor, menus and dialogs, saved projects, and the tutorials that run on the MockChain. It passes with testnet down.
 - `@playwright/test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, Bread Wallet, Para, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left (`node-health`, `mobile-shell`, `legacy-components`, `retired-built-ins`, `rust-state-reset`).
 
-A file with both imports the second one under another name (`mockChainTest`, or `testnetTest`).
+In a file with both, the one that isn't plain `test` is named after its start: `mockChainTest`, or `testnetTest`.
 
 In a test that starts on the MockChain:
 
-- Every request to `*.miden.io` is refused, and fails the test at its end: it belongs on the other start, or has found a bug. If the test leaves for a real network on purpose, as the end of tutorial 14 does, do it with `realNetworks.leaveForTestnet`, which waits for the app to ask Testnet's node. The requests are still refused and the app then fails to start, so that's the test's last step.
+- Every request to `*.miden.io` is refused, and fails the test at its end: it belongs on the other start, or has found a bug. If the test leaves for a real network on purpose, as the end of tutorial 14 does, do it with `realNetworks.leaveForTestnet`, which waits for the app to ask Testnet's node. The requests are still refused and the app then fails to start, so do it last.
 - The start has no counter packages and no USDCx Faucet row. `newMockChainSandbox` (`mock-chain.ts`) makes a sandbox with the packages.
 - The network is set once per browser context, so a switch the test makes survives its next page load. A context the test opens itself (`browser.newContext()`) starts on the MockChain too, but refuses nothing until it's given to `blockRealNetworks`.
-- The MockChain runs in one tab at a time: a test with two tabs of one browser on the app needs Testnet.
+- The MockChain runs in one tab at a time: a test that needs two working tabs of one browser needs Testnet.
 
-The first visit must stay covered: `node-health.spec.ts` and `mobile/mobile-node-health.spec.ts` open the app with empty storage and wait for Testnet's badge, in each of the four projects. Switching from Testnet to the MockChain is covered by `multi-tab-workspace.spec.ts` (a sandbox), `resume-tutorial.spec.ts` (a tutorial left for an example) and `mockchain-sandbox.spec.ts` ("a tab that simulated starts one").
+The first visit must stay covered: `node-health.spec.ts` and `mobile/mobile-node-health.spec.ts` open the app with empty storage and wait for Testnet's badge, in each of the four projects. Switching from Testnet to the MockChain is covered by `multi-tab-workspace.spec.ts` (a sandbox), `resume-tutorial.spec.ts` (a tutorial left for an example) and `mockchain-sandbox.spec.ts` ("a tab that simulated starts one"), on desktop only: every phone test of the MockChain starts there.
 
 ## Failures and retries
 

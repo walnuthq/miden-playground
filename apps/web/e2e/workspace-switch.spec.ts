@@ -345,10 +345,11 @@ mockChainTest(
     const dialog = page.getByRole("dialog", { name: "Save Project As" });
     const name = dialog.getByLabel("Name");
     const save = dialog.getByRole("button", { name: "Save", exact: true });
+    // "Share project…" ends with the network too: "Not on MockChain".
     const projectRows = async () => {
       const menu = await openProjectsMenu(page);
       const count = await menu
-        .getByRole("menuitem", { name: /^Mine.* MockChain$/ })
+        .getByRole("menuitem", { name: /^(?!Share project).*MockChain$/ })
         .count();
       await closeMenu(page);
       return count;

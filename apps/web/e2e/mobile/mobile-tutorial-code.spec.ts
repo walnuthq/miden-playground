@@ -54,8 +54,7 @@ mockChainTest(
     logBrowserErrors(page);
     const panel = tutorialPanel(page);
     await startTutorial(page, "Deploy a counter contract");
-    // Tutorial 7 runs on the MockChain: the switch is over once the badge
-    // names it.
+    // On a MockChain of its own.
     await expectMockChainBadge(page);
     await createScript(page, {
       name: "my-counter",
