@@ -45,6 +45,20 @@ const startMockChainSandbox = async (page: Page) => {
   await expectHeaderFits(page);
 };
 
+const expectEveryPageFits = async (page: Page) => {
+  for (const [title, url] of [
+    ["Accounts", /\/accounts$/],
+    ["Transactions", /\/transactions$/],
+    ["Notes", /\/notes$/],
+    ["Scripts", /\/scripts$/],
+    ["Home", /\/$/],
+  ] as const) {
+    await navigateWithSidebar(page, title, url);
+    await expectNoHorizontalOverflow(page);
+    await expectHeaderFits(page);
+  }
+};
+
 // What a Testnet sandbox shows and a MockChain one doesn't: the header's
 // wallet button, and the prompt to verify an account's components. On an
 // imported account: nothing is deployed.
@@ -71,6 +85,8 @@ test("mobile: a Testnet account fits the screen", async ({ page }) => {
   await verify.scrollIntoViewIfNeeded();
   await expectWithinWidth(verify);
   await expectNoHorizontalOverflow(page);
+  // The header holds the wallet button on every page.
+  await expectEveryPageFits(page);
 });
 
 // A sandbox on a phone, holding a deployed counter: every page fits the
@@ -175,17 +191,7 @@ mockChainTest("mobile: a sandbox fits the screen", async ({ page }) => {
   });
 
   await test.step("every page fits, opened from the sidebar", async () => {
-    for (const [title, url] of [
-      ["Accounts", /\/accounts$/],
-      ["Transactions", /\/transactions$/],
-      ["Notes", /\/notes$/],
-      ["Scripts", /\/scripts$/],
-      ["Home", /\/$/],
-    ] as const) {
-      await navigateWithSidebar(page, title, url);
-      await expectNoHorizontalOverflow(page);
-      await expectHeaderFits(page);
-    }
+    await expectEveryPageFits(page);
   });
 
   await test.step("the accounts table keeps its row menu on screen", async () => {

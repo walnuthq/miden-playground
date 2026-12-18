@@ -15,6 +15,8 @@ export const MOCK_TIMEOUT = 30_000;
 // How `submitDialog` (./settled.ts) and `submitPreview` (./example.ts) submit
 // there: nothing is remote, so a failure isn't transient and fails at once.
 export const MOCK_SUBMIT = { timeout: MOCK_TIMEOUT, retries: 0 };
+// The store of the app's client there: the SDK's default name.
+export const MOCK_CHAIN_STORE = "mock_client_db";
 // Its addresses carry its own prefix, on the pages and in their URLs.
 export const MOCK_ACCOUNT_URL = /\/accounts\/mmck1[0-9a-z]+$/;
 // The header badge once the switch to the MockChain is over.

@@ -10,7 +10,12 @@ import {
   importAccount,
   TESTNET_COUNTER_ADDRESS,
 } from "./example";
-import { createWallet, MOCK_SUBMIT, newMockChainSandbox } from "./mock-chain";
+import {
+  createWallet,
+  MOCK_CHAIN_STORE,
+  MOCK_SUBMIT,
+  newMockChainSandbox,
+} from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { CLIENT_READY_TIMEOUT, openWhenReady } from "./settled";
 import { logBrowserErrors, selectOption } from "./tutorial";
@@ -222,10 +227,7 @@ const simulationStores = (page: Page) =>
       .filter((name) => name.startsWith("mock_simulation_db")),
   );
 
-// The store of the app's client on the MockChain.
-const MOCK_CHAIN_STORE = "mock_client_db";
-
-// How many records its account tables hold.
+// How many records the account tables of the MockChain's store hold.
 const sandboxStoreAccounts = (page: Page) =>
   page.evaluate(
     (store) =>
@@ -752,6 +754,10 @@ testnetTest("script: simulate a foreign call", async ({ page }) => {
     // The workspace's counter, which adds 1. The imported Other Counter runs
     // the same code (a MASM procedure's root doesn't depend on its package's
     // name), so it's a target too and nothing is preselected.
+    expect(await targetOptions(page)).toEqual([
+      "Other Counter",
+      "Simulated account",
+    ]);
     await selectTarget(page, "Simulated account");
     const dialog = await simulateOnThrowaway(page, "counter-script");
     await expect(afterValue(dialog)).toHaveText(shownFelt(1));

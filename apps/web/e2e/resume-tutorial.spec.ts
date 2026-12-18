@@ -115,7 +115,8 @@ test("resume a tutorial left for an example or a sandbox", async ({ page }) => {
   const wallet = await startTutorial1WithWallet(page);
 
   await test.step("leave it for an example", async () => {
-    // Its account is still being deployed: nothing here needs it.
+    // Not `launchExample`: its account is still being deployed when the
+    // tutorial is resumed, which abandons the deploy.
     await startExample(page);
     await expectTestnetBadge(page);
     await expect(wallet()).toBeHidden();

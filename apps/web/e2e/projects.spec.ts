@@ -107,16 +107,31 @@ const stampProjectWithNewerClient = (page: Page, name: string) =>
     name,
   );
 
-// An example is saved under its own name. Its account is still being deployed,
-// which nothing here waits for. Its packages come from apps/api: run it along
-// with the dev server.
-test("saving an example proposes its title", async ({ page }) => {
+// An example is saved under its own title, and opens again with its scripts.
+// Its account is still being deployed, which nothing here waits for. Its
+// packages come from apps/api: run it along with the dev server.
+test("save an example and open it again", async ({ page }) => {
   logBrowserErrors(page);
+  const note = page.getByRole("link", { name: "increment-note" });
   await startExample(page);
   await expect(switcher(page)).toContainText("Counter Contract");
-  await clickProjectsItem(page, "Save");
-  const dialog = page.getByRole("dialog", { name: /^Save Project/ });
-  await expect(dialog.getByLabel("Name")).toHaveValue("Counter Contract");
+  await saveProjectAs(page, {
+    item: "Save",
+    proposed: "Counter Contract",
+    name: "My example",
+  });
+  await switcher(page).click();
+  await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
+  await expect(switcher(page)).toContainText("Testnet sandbox", {
+    timeout: TRANSACTION_TIMEOUT,
+  });
+  await expect(note).toHaveCount(0);
+
+  await openProject(page, "My example Testnet");
+  await expect(switcher(page)).toContainText("My example", {
+    timeout: TRANSACTION_TIMEOUT,
+  });
+  await expect(note.first()).toBeVisible();
 });
 
 // Saving a sandbox makes it a project, listed in the sidebar's Projects

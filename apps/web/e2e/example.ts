@@ -17,7 +17,7 @@ import { selectOption } from "./tutorial";
 // stays the network's sandbox (no `exampleId`) and has no increment-note.
 export const counterWorkspace = async (
   page: Page,
-  options?: DeployCounterOptions,
+  deployOptions?: DeployCounterOptions,
 ) => {
   await createCounterScript(page);
   await compileAndWait(page);
@@ -26,7 +26,7 @@ export const counterWorkspace = async (
   await openWhenReady(page, "/accounts", (options) =>
     expect(create).toBeEnabled(options),
   );
-  await deployCounter(page, options);
+  await deployCounter(page, deployOptions);
 };
 
 type DeployCounterOptions = {

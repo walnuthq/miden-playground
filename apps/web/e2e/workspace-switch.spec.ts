@@ -6,6 +6,7 @@ import {
   createWallet,
   expectMockChainBadge,
   MOCK_CHAIN_BADGE,
+  MOCK_CHAIN_STORE,
   MOCK_SUBMIT,
   newMockChainSandbox,
 } from "./mock-chain";
@@ -20,9 +21,10 @@ import {
 } from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
-// What can happen while a workspace is being replaced: the store is cleared,
-// then the next one is imported. That takes milliseconds, too little to hit by
-// timing, so these tests hold the switch open at that point.
+// What can happen while a workspace is being replaced: a real network's store
+// is deleted, then the next one is imported; the MockChain's is replaced by the
+// import. That takes milliseconds, too little to hit by timing, so these tests
+// hold the switch open right before the import.
 
 declare global {
   interface Window {
@@ -57,7 +59,8 @@ const openProject = (
   network: "Testnet" | "MockChain" = "Testnet",
 ) => clickProjectsItem(page, `${name} ${network}`);
 
-// Holds the next switch right after it cleared the store, until
+// Holds the next switch right before its import, a real network's store
+// already deleted, until
 // `window.releaseStoreClear()`. clearMidenStorage starts by listing the
 // databases: this deletes them there, waits, and has nothing left for it.
 const holdNextStoreClear = (page: Page) =>
@@ -159,8 +162,8 @@ mockChainTest(
     await expect(
       page.getByRole("row", { name: /Counter Contract/ }),
     ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    // Syncing again, on the store the second project saved.
     await expectMockChainBadge(page);
+    // On the store the second project saved.
     await saveAs(page, "Saved after");
     const after = await savedStore(page, "Saved after");
     const expected = await savedStore(page, "With account");
@@ -218,16 +221,16 @@ mockChainTest("a failed import starts a new sandbox", async ({ page }) => {
   await expectMockChainBadge(page);
   // The next import fails: it starts by clearing the store's tables, which
   // nothing else does.
-  await page.evaluate(() => {
+  await page.evaluate((store) => {
     const { clear } = IDBObjectStore.prototype;
     IDBObjectStore.prototype.clear = function () {
-      if (this.transaction.db.name === "mock_client_db") {
+      if (this.transaction.db.name === store) {
         IDBObjectStore.prototype.clear = clear;
         throw new Error("Store import failed (test).");
       }
       return clear.call(this);
     };
-  });
+  }, MOCK_CHAIN_STORE);
   // Not `newMockChainSandbox`: it loads the page, which would undo the above.
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
