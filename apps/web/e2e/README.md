@@ -50,7 +50,7 @@ In a test that starts on the MockChain:
 - The network is set once per browser context, so a switch the test makes survives its next page load. A context the test opens itself (`browser.newContext()`) starts on the MockChain too, but refuses nothing until it's given to `blockRealNetworks`.
 - The MockChain runs in one tab at a time: a test that needs two working tabs of one browser needs Testnet.
 
-The first visit must stay covered: `node-health.spec.ts` and `mobile/mobile-node-health.spec.ts` open the app with empty storage and wait for Testnet's badge, in each of the four projects. Switching from Testnet to the MockChain is covered by `multi-tab-workspace.spec.ts` (a sandbox), `resume-tutorial.spec.ts` (a tutorial left for an example) and `mockchain-sandbox.spec.ts` ("a tab that simulated starts one"), on desktop only: every phone test of the MockChain starts there.
+The first visit must stay covered: `node-health.spec.ts` and `mobile/mobile-node-health.spec.ts` open the app with empty storage and wait for Testnet's badge, in each of the four projects. Switching from Testnet to the MockChain is covered by `multi-tab-workspace.spec.ts` (a sandbox), `resume-tutorial.spec.ts` (a tutorial left for an example) and `mockchain-sandbox.spec.ts` ("a tab that simulated starts one") on desktop, and by `mobile/mobile-tutorial.spec.ts` ("a first visit on Testnet starts a MockChain tutorial") on phones, WebKit included.
 
 ## Failures and retries
 

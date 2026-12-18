@@ -1,6 +1,7 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, test as testnetTest } from "@playwright/test";
 import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "../mock-chain";
 import { test } from "../mock-chain-start";
+import { openSynced, TESTNET_BADGE } from "../projects-menu";
 import { submitDialog } from "../settled";
 import {
   expectStep,
@@ -110,3 +111,24 @@ test("mobile: tutorial panel", async ({ page }) => {
     await nextStep(page);
   });
 });
+
+// A first visit lands on Testnet, and this tutorial runs on the MockChain: the
+// switch closes one client and opens the other, on WebKit too.
+testnetTest(
+  "mobile: a first visit on Testnet starts a MockChain tutorial",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    await openSynced(page, "/", TESTNET_BADGE);
+    await startTutorial(page, "Create and fund a wallet");
+    await expectMockChainBadge(page);
+    await expect(page).toHaveURL(/\/accounts$/);
+
+    // The new client works: it creates an account.
+    await closePanel(page, 1);
+    await page.getByRole("button", { name: "Create new account" }).click();
+    await page.getByRole("menuitem", { name: "Create new wallet" }).click();
+    const dialog = page.getByRole("dialog", { name: "Create Wallet" });
+    await submitDialog(dialog, "Create", MOCK_SUBMIT);
+    await expectReopenedForNext(page);
+  },
+);
