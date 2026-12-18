@@ -120,6 +120,33 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   // Step 5: Wallet A consumed the payback of that fill.
   const paybackCollected =
     !!fill?.paybackNoteId && consumed(fill.paybackNoteId);
+  // What that consume takes: "Consume all notes" consumes every note
+  // Wallet A is owed, so a payback of another fill, or any other payment,
+  // goes with it. Once collected, what the transaction consumed.
+  const collecting = transactions.find(
+    ({ accountId, inputNotes }) =>
+      accountId === aId &&
+      inputNotes.some(({ id }) => id === fill?.paybackNoteId),
+  );
+  const owed =
+    collecting?.inputNotes ??
+    transactions
+      .flatMap(({ outputNotes }) => outputNotes)
+      .filter((note) => noteTargetId(note) === aId && !consumed(note.id));
+  const sums = new Map<string, bigint>();
+  for (const { faucetId, amount } of owed.flatMap(
+    ({ fungibleAssets }) => fungibleAssets,
+  )) {
+    sums.set(faucetId, (sums.get(faucetId) ?? 0n) + BigInt(amount));
+  }
+  const owedAmounts = [...sums].map(([faucetId, amount]) => ({
+    faucetId,
+    amount,
+  }));
+  const collection =
+    fill && owed.length > 0
+      ? { count: owed.length, assets: owedAmounts }
+      : undefined;
   // Step 6: after the fill, Wallet A consumed an order of its own: the
   // remainder, or, when someone filled the rest, another order it placed.
   const remainderCancelled =
@@ -179,6 +206,7 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
     fill,
     orderGone,
     paybackCollected,
+    collection,
     remainderCancelled,
     remainderGone,
     pair: pair?.fills && {

@@ -221,6 +221,59 @@ describe("swapAssets", () => {
     assert.equal(run([place, fill, other]).paybackCollected, false);
   });
 
+  test("step 5: what the consume takes: every payback Wallet A is owed", () => {
+    assert.equal(run([place]).collection, undefined);
+    assert.deepEqual(run([place, fill]).collection, {
+      count: 1,
+      assets: [{ faucetId: GLD, amount: tokens(10) }],
+    });
+    // Another order of Wallet A was filled in full first: its payback is
+    // consumed along with step 4's.
+    const first = order("0x10", {
+      creator: A,
+      offered: 200,
+      requested: 40,
+      orderId: "6",
+    });
+    const earlier = [
+      transaction("tx0", A, { outputNotes: [first] }),
+      transaction("tx0b", B, {
+        inputNotes: [first],
+        outputNotes: [payback("0x11", A, GLD, 40)],
+      }),
+    ];
+    const both = { count: 2, assets: [{ faucetId: GLD, amount: tokens(50) }] };
+    assert.deepEqual(run([...earlier, place, fill]).collection, both);
+    // Once collected, what that transaction consumed: the step keeps its
+    // numbers.
+    const collectBoth = transaction("tx3b", A, {
+      inputNotes: [payback("0x11", A, GLD, 40), paid],
+    });
+    assert.deepEqual(
+      run([...earlier, place, fill, collectBoth]).collection,
+      both,
+    );
+    // Collected one at a time: step 4's payback alone.
+    const collectFirst = transaction("tx3c", A, {
+      inputNotes: [payback("0x11", A, GLD, 40)],
+    });
+    assert.deepEqual(
+      run([...earlier, place, fill, collectFirst, collect]).collection,
+      { count: 1, assets: [{ faucetId: GLD, amount: tokens(10) }] },
+    );
+    // A payment of another token to Wallet A is consumed too.
+    const gift = transaction("tx5", B, {
+      outputNotes: [payback("0x12", A, MDN, 3)],
+    });
+    assert.deepEqual(run([place, fill, gift]).collection, {
+      count: 2,
+      assets: [
+        { faucetId: GLD, amount: tokens(10) },
+        { faucetId: MDN, amount: tokens(3) },
+      ],
+    });
+  });
+
   test("step 6: done once Wallet A consumes the remainder: its cancel", () => {
     assert.equal(run([place, fill, collect]).remainderCancelled, false);
     assert.equal(run([place, fill, collect, cancel]).remainderCancelled, true);

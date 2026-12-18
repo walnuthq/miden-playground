@@ -11,7 +11,7 @@ const Step5: TutorialStep = {
   title: "Collect the payback.",
   Content: () => {
     const completed = useCompleted();
-    const { walletA, fill, format } = useSwapAssets();
+    const { walletA, fill, collection, format } = useSwapAssets();
     const paid =
       fill &&
       format({
@@ -19,6 +19,13 @@ const Step5: TutorialStep = {
         amount: fill.amount,
       });
     const payback = paid ?? "10 GLD";
+    // "Consume all notes" takes every note Wallet A is owed: more than the
+    // payback when another of its orders was filled before.
+    const others = (collection?.count ?? 1) - 1;
+    const gained =
+      collection && others > 0
+        ? collection.assets.map(format).join(" and ")
+        : payback;
     return (
       <>
         <p>
@@ -29,15 +36,18 @@ const Step5: TutorialStep = {
         <p>
           On <WalletLink account={walletA}>Wallet A's page</WalletLink>, click
           the <em>"Consume all notes"</em> button. It shows once the payback is
-          listed, a few seconds after the fill. The preview consumes one note,
-          the payback, and Wallet A gains {payback}. The remainder isn't among
-          the notes: an order is never consumed this way, since anyone else's
-          consume would fill it in full. Click the <em>"Submit"</em> button.
+          listed, a few seconds after the fill.{" "}
+          {others > 0
+            ? `The preview consumes ${others + 1} notes, this payback and ${others === 1 ? "another payment" : `${others} other payments`} Wallet A was owed, and Wallet A gains ${gained}.`
+            : `The preview consumes one note, the payback, and Wallet A gains ${payback}.`}{" "}
+          The remainder isn't among the notes: an order is never consumed this
+          way, since anyone else's consume would fill it in full. Click the{" "}
+          <em>"Submit"</em> button.
         </p>
         <TutorialStepAlert
           completed={completed}
           title="Action required: Consume the payback with Wallet A."
-          titleWhenCompleted={`Wallet A collected ${payback}.`}
+          titleWhenCompleted={`Wallet A collected ${gained}.`}
           description={
             <p>
               On Wallet A's page, click the <em>"Consume all notes"</em> button,
