@@ -296,6 +296,14 @@ Old workarounds whose cause I could not confirm from the installed code:
 - **`importNoteFile` resolves before the note is readable.** `clientImportNoteFile` polls `getInputNote` with `waitUntil` after the import. Dates from 2026-06.
 - **Asset words built by hand.** `encodeProcedureArguments` (`lib/utils/procedure-inputs.ts`) encodes an `Asset` argument's eight felts from the faucet ID and the amount. `FungibleAsset.vaultKey()` and `intoWord()` give the same words in 0.18.2 (our comment says so), so this is no longer a gap: the hand encoding stays because that module runs without the WASM. Nothing to file.
 
+### S18. `withSyncLock` is exported without typings, and `importStore` takes no lock
+
+- **Kind:** Gap. **Evidence:** read, and reproduced (2026-12-18). **Status:** Stands (read, 0.19.2). Not filed.
+- `dist/st/index.js` exports `withSyncLock` and the shipped `frontend-pitfalls` skill documents it, but no `.d.ts` declares it.
+- `importStore` takes no lock and must not run on a store in use, yet `useImportStore` offers it under a live provider whose auto-sync goes on. On a mock client, a sync during the import pairs the new store with the old chain and panics the worker (`ForestOutOfBounds`, `mock.rs:643`).
+- **Ours:** `importMockStore` (`lib/mock-chain.ts`) swaps both under `withSyncLock`, imported with a `@ts-expect-error` (`hooks/use-app-state.ts`).
+- **Ask:** declare `withSyncLock` in the typings, and either let `importStore` take the store lock or give `MockWasmWebClient` a way to import a store with its chain.
+
 ## `@miden-sdk/react`
 
 ### R1. `loadingComponent` unmounts the whole tree while the client re-initializes

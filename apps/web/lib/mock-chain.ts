@@ -117,22 +117,38 @@ export const proveMockBlock = async (
   await saveMockChain(client, storage);
 };
 
-// Replaces the live client's chain in place: a new one when `dump` is null.
-// For a store import, which replaces the store under the client: a store and
-// a chain that disagree fail every sync. A new chain writes its genesis to the
-// store. `createMockClient` on the wasm client is an internal of the SDK,
-// which its worker calls the same way on every sync.
-export const replaceMockChain = async (
-  client: MockWasmWebClient,
-  dump: MockChainDump | null,
-  storage: MockChainStorage = mockChainStorage,
-) => {
+// Imports a store under the live client and replaces its chain in place, with
+// the one the store was synced with, or a new one when `dump` is null, which
+// writes its genesis to the store. `createMockClient` on the wasm client is an
+// internal of the SDK, which its worker calls the same way on every sync.
+//
+// `withStoreLock` holds the lock the SDK's syncs take, so each runs before the
+// swap or after it: one in between reads a store ahead of its chain, which
+// panics the client (`ForestOutOfBounds`). Nothing under the lock may go
+// through the client's call queue, which a sync waiting for the lock holds:
+// the chain is saved, through that queue, once it's released.
+export const importMockStore = async ({
+  client,
+  importStore,
+  dump,
+  withStoreLock,
+  storage = mockChainStorage,
+}: {
+  client: MockWasmWebClient;
+  importStore: () => Promise<unknown>;
+  dump: MockChainDump | null;
+  withStoreLock: (swap: () => Promise<void>) => Promise<void>;
+  storage?: MockChainStorage;
+}) => {
   const wasmWebClient = await (client as MockClient).getWasmWebClient();
-  await wasmWebClient.createMockClient(
-    null,
-    dump?.chain ?? null,
-    dump?.transport ?? null,
-  );
+  await withStoreLock(async () => {
+    await importStore();
+    await wasmWebClient.createMockClient(
+      null,
+      dump?.chain ?? null,
+      dump?.transport ?? null,
+    );
+  });
   await saveMockChain(client, storage);
 };
 

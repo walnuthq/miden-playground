@@ -9,11 +9,11 @@ import {
   type MockChainDump,
   type MockChainLock,
   type MockChainStorage,
+  importMockStore,
   mockAwareCreateClient,
   mockChainTabLock,
   onMockClientCrash,
   proveMockBlock,
-  replaceMockChain,
   STARTUP_CRASH_MS,
   tabRunsMockChain,
 } from "./mock-chain.ts";
@@ -266,11 +266,27 @@ describe("proveMockBlock", () => {
   });
 });
 
-describe("replaceMockChain", () => {
+// A lock as the SDK's store lock: one holder at a time, in order.
+const fakeLock = () => {
+  let tail: Promise<unknown> = Promise.resolve();
+  return <T>(run: () => Promise<T>) => {
+    const result = tail.then(run);
+    tail = result.catch(() => {});
+    return result;
+  };
+};
+
+describe("importMockStore", () => {
   test("null starts a new chain", async () => {
     const { storage, saved } = memoryStorage();
     const { client, created } = fakeMockClient(bytes(5));
-    await replaceMockChain(client, null, storage);
+    await importMockStore({
+      client,
+      importStore: async () => {},
+      dump: null,
+      withStoreLock: fakeLock(),
+      storage,
+    });
     assert.deepEqual(created, [[null, null, null]]);
     assert.deepEqual(saved, [{ chain: bytes(0), transport: bytes() }]);
   });
@@ -278,13 +294,98 @@ describe("replaceMockChain", () => {
   test("a dump is loaded and saved", async () => {
     const { storage, saved } = memoryStorage();
     const { client, created } = fakeMockClient();
-    await replaceMockChain(
+    await importMockStore({
       client,
-      { chain: bytes(7), transport: bytes(1) },
+      importStore: async () => {},
+      dump: { chain: bytes(7), transport: bytes(1) },
+      withStoreLock: fakeLock(),
       storage,
-    );
+    });
     assert.deepEqual(created, [[null, bytes(7), bytes(1)]]);
     assert.deepEqual(saved[0]?.chain, bytes(7));
+  });
+
+  // The SDK's syncs take the store lock, then read the page's chain and the
+  // store: a store ahead of its chain panics the client.
+  test("a sync made during the import sees the new store with its chain", async () => {
+    const { storage } = memoryStorage();
+    const { client } = fakeMockClient(bytes(0));
+    const withStoreLock = fakeLock();
+    let storeHeight = 0;
+    const synced: { store: number; chain: number | undefined }[] = [];
+    const sync = () =>
+      withStoreLock(async () => {
+        const [chain] = await client.serializeMockChain();
+        synced.push({ store: storeHeight, chain });
+      });
+    let duringImport: Promise<void> | undefined;
+    const before = sync();
+    await importMockStore({
+      client,
+      importStore: async () => {
+        duringImport = sync();
+        storeHeight = 1;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      },
+      dump: { chain: bytes(1), transport: bytes() },
+      withStoreLock,
+      storage,
+    });
+    await Promise.all([before, duringImport]);
+    assert.deepEqual(synced, [
+      { store: 0, chain: 0 },
+      { store: 1, chain: 1 },
+    ]);
+  });
+
+  // A sync waiting for the lock holds the client's call queue, which the dump
+  // goes through: saved under the lock, the two would wait for each other.
+  test("the chain is saved once the lock is released", async () => {
+    const { storage } = memoryStorage();
+    const { client } = fakeMockClient();
+    let locked = false;
+    let savedUnderLock: boolean | undefined;
+    const serializeMockChain = client.serializeMockChain;
+    client.serializeMockChain = async () => {
+      savedUnderLock = locked;
+      return serializeMockChain();
+    };
+    await importMockStore({
+      client,
+      importStore: async () => {},
+      dump: null,
+      withStoreLock: async (run) => {
+        locked = true;
+        try {
+          return await run();
+        } finally {
+          locked = false;
+        }
+      },
+      storage,
+    });
+    assert.equal(savedUnderLock, false);
+  });
+
+  test("a refused store releases the lock and leaves the chain alone", async () => {
+    const { storage, saved } = memoryStorage();
+    const { client, created } = fakeMockClient(bytes(5));
+    const withStoreLock = fakeLock();
+    await assert.rejects(
+      importMockStore({
+        client,
+        importStore: async () => {
+          throw new Error("refused");
+        },
+        dump: null,
+        withStoreLock,
+        storage,
+      }),
+      /refused/,
+    );
+    assert.deepEqual(created, []);
+    assert.deepEqual(saved, []);
+    assert.equal(await withStoreLock(async () => "free"), "free");
   });
 });
 
