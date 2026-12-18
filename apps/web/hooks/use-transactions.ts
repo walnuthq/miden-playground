@@ -2,12 +2,17 @@ import {
   type MidenClient,
   AccountId as WasmAccountId,
   type ConsumableNoteRecord as WasmConsumableNoteRecordType,
+  Felt as WasmFelt,
+  NoteAndArgs as WasmNoteAndArgs,
+  NoteAndArgsArray as WasmNoteAndArgsArray,
   NoteType as WasmNoteType,
   TransactionFilter as WasmTransactionFilter,
   TransactionId as WasmTransactionId,
   type TransactionId as WasmTransactionIdType,
+  TransactionRequestBuilder as WasmTransactionRequestBuilder,
   type TransactionRequest as WasmTransactionRequestType,
   type TransactionResult as WasmTransactionResultType,
+  type WasmWebClient,
   Word as WasmWord,
 } from "@miden-sdk/miden-sdk";
 import {
@@ -30,7 +35,10 @@ import type {
   TransactionType,
 } from "@/lib/types/transaction";
 import { privateNoteTarget } from "@/lib/utils/private-note-target";
-import { SWAP_ORDER_CONSUME_ERROR } from "@/lib/utils/swap-order";
+import {
+  SWAP_ORDER_CONSUME_ERROR,
+  SWAP_ORDER_GONE_ERROR,
+} from "@/lib/utils/swap-order";
 import {
   isSwapOrderRecord,
   outputNoteSummaries,
@@ -193,6 +201,20 @@ const useTransactions = () => {
     );
     return { transactionRequest, transactionResult };
   };
+  // An order's note, read fresh from the store: a wasm `Note` is consumed by
+  // the request it's passed to.
+  const orderNote = async (midenClient: WasmWebClient, noteId: string) => {
+    const record = await midenClient.getInputNote(noteId);
+    if (!record) {
+      throw new Error("This order isn't in the client's store.");
+    }
+    // Consumed meanwhile, by a transaction the notes list doesn't show yet
+    // (it follows a sync): the SDK's own error for it names no order.
+    if (record.isConsumed() || record.isProcessing()) {
+      throw new Error(SWAP_ORDER_GONE_ERROR);
+    }
+    return record.toNote();
+  };
   // A swap order (the standard PSWAP note, spec/dex-tutorial.md): `offered`
   // of the account's asset for `requested` of another, both in base units.
   // Public note and public payback, on the MockChain only.
@@ -241,16 +263,50 @@ const useTransactions = () => {
     if (!client) {
       throw new Error("MidenClient not ready");
     }
-    const record = await client.getInputNote(noteId);
-    if (!record) {
-      throw new Error("This order isn't in the client's store.");
-    }
     const transactionRequest = await client.newPswapConsumeTransactionRequest(
-      record.toNote(),
+      await orderNote(client, noteId),
       WasmAccountId.fromHex(accountId),
       amount,
       0n,
     );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // A match: the account consumes two orders in one transaction, each filled
+  // from the other's note (note args `[account_fill, note_fill, 0, 0]`, the
+  // account paying nothing), with the fills `matchFills` gives
+  // (spec/dex-tutorial.md, "Spike findings, 3"). The account is neither
+  // creator and needs none of the traded assets.
+  const newMatchOrdersTransactionRequest = async ({
+    accountId,
+    legs,
+  }: {
+    accountId: string;
+    legs: { noteId: string; fill: bigint }[];
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const notesAndArgs = [];
+    for (const { noteId, fill } of legs) {
+      notesAndArgs.push(
+        new WasmNoteAndArgs(
+          await orderNote(client, noteId),
+          WasmWord.newFromFelts([
+            new WasmFelt(0n),
+            new WasmFelt(fill),
+            new WasmFelt(0n),
+            new WasmFelt(0n),
+          ]),
+        ),
+      );
+    }
+    const transactionRequest = new WasmTransactionRequestBuilder()
+      .withInputNotes(new WasmNoteAndArgsArray(notesAndArgs))
+      .build();
     const transactionResult = await client.executeTransaction(
       WasmAccountId.fromHex(accountId),
       transactionRequest,
@@ -268,12 +324,8 @@ const useTransactions = () => {
     if (!client) {
       throw new Error("MidenClient not ready");
     }
-    const record = await client.getInputNote(noteId);
-    if (!record) {
-      throw new Error("This order isn't in the client's store.");
-    }
     const transactionRequest = await client.newPswapCancelTransactionRequest(
-      record.toNote(),
+      await orderNote(client, noteId),
       WasmAccountId.fromHex(accountId),
     );
     const transactionResult = await client.executeTransaction(
@@ -575,6 +627,7 @@ const useTransactions = () => {
     newSwapOrderTransactionRequest,
     newFillOrderTransactionRequest,
     newCancelOrderTransactionRequest,
+    newMatchOrdersTransactionRequest,
     newCustomTransactionRequest,
     readWord,
     submitNewTransaction,

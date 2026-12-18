@@ -3,11 +3,14 @@ import { describe, test } from "node:test";
 import type { SwapOrderNote } from "../types/note.ts";
 import {
   fillPayout,
+  firstMatch,
+  matchCounterparts,
   matchFills,
   mayCancelOrder,
   mayExecuteMatch,
   mayFillOrder,
   remainderOf,
+  spentNoteIds,
   swapOrderStatus,
   type SwapOrder,
   swapOrder,
@@ -181,6 +184,81 @@ describe("matchFills", () => {
   });
 });
 
+describe("matchCounterparts", () => {
+  // Open notes of the app state, as the SDK decoded them.
+  const note = (
+    id: string,
+    creatorId: string,
+    offered: [string, string],
+    requested: [string, string],
+  ) => ({
+    id,
+    standard: {
+      ...aliceOrder,
+      creatorId,
+      requestedFaucetId: requested[0],
+      requestedAmount: requested[1],
+    },
+    fungibleAssets: [{ faucetId: offered[0], amount: offered[1] }],
+  });
+  const alice = note("0xa", ALICE, [TKA, "100"], [TKB, "25"]);
+
+  test("lists the orders on the other side, each with its fills or none", () => {
+    const equal = note("0xb", BOB, [TKB, "25"], [TKA, "100"]);
+    const smaller = note("0xc", BOB, [TKB, "10"], [TKA, "40"]);
+    const otherPrice = note("0xd", BOB, [TKB, "30"], [TKA, "100"]);
+    const counterparts = matchCounterparts(alice.id, [
+      alice,
+      equal,
+      smaller,
+      otherPrice,
+    ]);
+    assert.deepEqual(
+      counterparts.map(({ noteId, fills }) => ({ noteId, fills })),
+      [
+        { noteId: "0xb", fills: { fillA: 25n, fillB: 100n } },
+        { noteId: "0xc", fills: { fillA: 10n, fillB: 40n } },
+        { noteId: "0xd", fills: undefined },
+      ],
+    );
+    assert.equal(counterparts[0]?.order.creatorId, BOB);
+  });
+
+  test("leaves out the order itself, orders on the same side, other assets and other notes", () => {
+    assert.deepEqual(
+      matchCounterparts(alice.id, [
+        alice,
+        note("0xb", BOB, [TKA, "100"], [TKB, "25"]),
+        note("0xc", BOB, [TKC, "25"], [TKA, "100"]),
+        { id: "0xd", fungibleAssets: [{ faucetId: TKB, amount: "25" }] },
+      ]),
+      [],
+    );
+  });
+
+  test("firstMatch: the first order that settles and a wallet that may execute it", () => {
+    const CAROL = "0x3a2b3c4d5e6f70813a2b3c4d5e6f70";
+    const otherPrice = note("0xd", BOB, [TKB, "30"], [TKA, "100"]);
+    const equal = note("0xb", BOB, [TKB, "25"], [TKA, "100"]);
+    assert.deepEqual(
+      firstMatch(alice.id, [alice, otherPrice, equal], [ALICE, BOB, CAROL]),
+      { counterpartNoteId: "0xb", executorId: CAROL },
+    );
+    // Only the two creators: nobody may execute it.
+    assert.equal(firstMatch(alice.id, [alice, equal], [ALICE, BOB]), undefined);
+    // Only an order at another price: nothing to match.
+    assert.equal(
+      firstMatch(alice.id, [alice, otherPrice], [ALICE, BOB, CAROL]),
+      undefined,
+    );
+  });
+
+  test("lists nothing for a note that isn't an order, or isn't listed", () => {
+    const equal = note("0xb", BOB, [TKB, "25"], [TKA, "100"]);
+    assert.deepEqual(matchCounterparts("0xe", [alice, equal]), []);
+  });
+});
+
 // spec/dex-tutorial.md, "Spike findings, 2 and 3": for its creator the script
 // takes the reclaim branch, whatever the note args.
 describe("who may act on an order", () => {
@@ -245,5 +323,19 @@ describe("swapOrderStatus", () => {
       swapOrderStatus(order, { ...ended, state: "cancelled" }, format),
       "Cancelled",
     );
+  });
+});
+
+describe("spentNoteIds", () => {
+  test("the notes the app state's transactions consumed", () => {
+    // The notes list marks a note consumed a sync after the transaction that
+    // consumed it: an order's actions go by the transaction.
+    const spent = spentNoteIds([
+      { inputNotes: [{ id: "0x01" }, { id: "0x02" }] },
+      { inputNotes: [] },
+      { inputNotes: [{ id: "0x03" }] },
+    ]);
+    assert.deepEqual([...spent], ["0x01", "0x02", "0x03"]);
+    assert.equal(spentNoteIds([]).has("0x01"), false);
   });
 });

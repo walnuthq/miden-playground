@@ -3,7 +3,9 @@ import { expectMockChainBadge } from "../mock-chain";
 import {
   fieldButton,
   openFillForm,
+  openMatchForm,
   openOrderNote,
+  openOrderNoteOf,
   openSwapOrderForm,
   orderStatus,
   placeOrder,
@@ -16,9 +18,9 @@ import {
   expectWithinWidth,
 } from "./layout";
 
-// spec/dex-tutorial.md, PR B: the swap form, an order's note page and the fill
-// dialog fit a phone, down to 320 px. The order id (up to 20 digits) and the
-// creator's address are the long values.
+// spec/dex-tutorial.md, PRs B and C: the swap form, an order's note page, the
+// fill dialog and the match dialog fit a phone, down to 320 px. The order id
+// (up to 20 digits) and the creator's address are the long values.
 test("mobile: swap orders fit the screen", async ({ page }) => {
   test.setTimeout(10 * 60_000);
   logBrowserErrors(page);
@@ -83,6 +85,49 @@ test("mobile: swap orders fit the screen", async ({ page }) => {
     await dialog.getByRole("button", { name: "Preview" }).click();
     const preview = page.getByRole("dialog", {
       name: "Preview fill transaction",
+    });
+    const submit = preview.getByRole("button", { name: "Submit" });
+    await expect(submit).toBeVisible({ timeout: 60_000 });
+    await expectWithinDialog(submit, preview);
+    await expectNoHorizontalOverflow(page);
+    await page.keyboard.press("Escape");
+    await expect(preview).toBeHidden();
+  });
+
+  await test.step("the match dialog and its preview fit", async () => {
+    await placeOrder(page, {
+      account: "Wallet B",
+      offered: "GLD",
+      offeredAmount: "25",
+      requested: "MDN",
+      requestedAmount: "100",
+    });
+    await openOrderNoteOf(page, {
+      creator: "Wallet A",
+      offers: "100 MDN",
+      count: 2,
+    });
+    await expectWithinWidth(page.getByRole("button", { name: "Match orders" }));
+    await expectNoHorizontalOverflow(page);
+    const dialog = await openMatchForm(page);
+    await expect(fieldButton(dialog, "Other order")).toHaveText(
+      "25 GLD for 100 MDN · Wallet B",
+    );
+    for (const label of ["Other order", "Executing account"]) {
+      await expectWithinDialog(fieldButton(dialog, label), dialog);
+    }
+    await expectWithinDialog(
+      dialog.getByTestId("match-orders-summary"),
+      dialog,
+    );
+    await expectNoHorizontalOverflow(page);
+    await fieldButton(dialog, "Other order").click();
+    await expectWithinWidth(page.getByRole("menuitemradio").first());
+    await expectNoHorizontalOverflow(page);
+    await page.keyboard.press("Escape");
+    await dialog.getByRole("button", { name: "Preview" }).click();
+    const preview = page.getByRole("dialog", {
+      name: "Preview match transaction",
     });
     const submit = preview.getByRole("button", { name: "Submit" });
     await expect(submit).toBeVisible({ timeout: 60_000 });
