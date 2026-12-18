@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { compileAndWait, createCounterScript, replaceInEditor } from "./editor";
 import { launchExample } from "./example";
+import { test as mockChainTest } from "./mock-chain-start";
 import { CLIENT_READY_TIMEOUT, openWhenReady, submitDialog } from "./settled";
 import { logBrowserErrors, selectOption } from "./tutorial";
 
@@ -216,12 +217,16 @@ const simulationStores = (page: Page) =>
       .filter((name) => name.startsWith("mock_simulation_db")),
   );
 
+// The stores of the app's clients, by network.
+const TESTNET_STORE = "MidenClientDB_mtst";
+const MOCK_CHAIN_STORE = "mock_client_db";
+
 // How many records the network store's account tables hold.
-const networkStoreAccounts = (page: Page) =>
+const networkStoreAccounts = (page: Page, store = TESTNET_STORE) =>
   page.evaluate(
-    () =>
+    (store) =>
       new Promise<number>((resolve, reject) => {
-        const open = indexedDB.open("MidenClientDB_mtst");
+        const open = indexedDB.open(store);
         open.onerror = () => reject(open.error);
         open.onsuccess = async () => {
           const db = open.result;
@@ -246,9 +251,10 @@ const networkStoreAccounts = (page: Page) =>
           resolve(counts.reduce((sum, count) => sum + count, 0));
         };
       }),
+    store,
   );
 
-test("script: simulate an account component", async ({ page }) => {
+mockChainTest("script: simulate an account component", async ({ page }) => {
   logBrowserErrors(page);
 
   await test.step("a draft can't be simulated", async () => {
@@ -361,11 +367,11 @@ test("script: simulate an account component", async ({ page }) => {
 
   await test.step("simulated accounts stay out of the network's store", async () => {
     expect(await clientStores(page)).toEqual([
-      "MidenClientDB_mtst",
+      MOCK_CHAIN_STORE,
       "mock_simulation_db_*",
     ]);
     // No account was added to the sandbox's store: it never had one.
-    expect(await networkStoreAccounts(page)).toBe(0);
+    expect(await networkStoreAccounts(page, MOCK_CHAIN_STORE)).toBe(0);
   });
 
   await test.step("an edit blocks the runs until the next compile", async () => {
@@ -505,6 +511,7 @@ test("script: simulate an account component", async ({ page }) => {
 // Each page simulates on a store of its own (lib/simulation/simulation-stores.ts):
 // a shared one would be deleted under the first tab's client when the second
 // tab creates its own, and the first tab's runs would fail until a reload.
+// On Testnet: the MockChain sandbox runs in one tab at a time.
 test("script: two tabs simulate at once", async ({ page, context }) => {
   logBrowserErrors(page);
   const increment = async (tab: Page) => {
@@ -812,37 +819,38 @@ const pickSimFaucet = async (page: Page, procedure: string) => {
   await pickMenuItem(page, "SIM faucet");
 };
 
-test("script: a Count Reader alone simulates its foreign call", async ({
-  page,
-}) => {
-  logBrowserErrors(page);
+mockChainTest(
+  "script: a Count Reader alone simulates its foreign call",
+  async ({ page }) => {
+    logBrowserErrors(page);
 
-  await test.step("the workspace holds no counter", async () => {
-    // The template depends on the API's built-in `counter-account`, which no
-    // script of the workspace holds: the tab asks the API for its package.
-    await createExampleScript(
-      page,
-      "count-reader",
-      "Account Component",
-      "Count Reader",
-    );
-    await compileScript(page);
-  });
+    await test.step("the workspace holds no counter", async () => {
+      // The template depends on the API's built-in `counter-account`, which no
+      // script of the workspace holds: the tab asks the API for its package.
+      await createExampleScript(
+        page,
+        "count-reader",
+        "Account Component",
+        "Count Reader",
+      );
+      await compileScript(page);
+    });
 
-  await test.step("the counter is staged from the built-in package", async () => {
-    const foreign = foreignAccount(page, "counter-account");
-    // With the template's storage schema.
-    await expect(foreign.getByText(SLOT)).toBeVisible();
-    await expect(invoke(page, "copy_count")).toBeVisible();
-    await foreign.getByRole("button", { name: "Add entry" }).click();
-    await foreign.getByLabel(`${SLOT} key 1`).fill("1");
-    await foreign.getByLabel(`${SLOT} value 1`).fill("7");
-    await selectCopyCountAccount(page, "counter-account");
-    await copyCount(page, "7");
-  });
-});
+    await test.step("the counter is staged from the built-in package", async () => {
+      const foreign = foreignAccount(page, "counter-account");
+      // With the template's storage schema.
+      await expect(foreign.getByText(SLOT)).toBeVisible();
+      await expect(invoke(page, "copy_count")).toBeVisible();
+      await foreign.getByRole("button", { name: "Add entry" }).click();
+      await foreign.getByLabel(`${SLOT} key 1`).fill("1");
+      await foreign.getByLabel(`${SLOT} value 1`).fill("7");
+      await selectCopyCountAccount(page, "counter-account");
+      await copyCount(page, "7");
+    });
+  },
+);
 
-test("script: the arguments of every type", async ({ page }) => {
+mockChainTest("script: the arguments of every type", async ({ page }) => {
   logBrowserErrors(page);
 
   await test.step("a counter with a struct, an account id, integers, an enum and a u64", async () => {
@@ -1281,7 +1289,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("a sandbox target never starts the mock client", async () => {
-    expect(await clientStores(page)).toEqual(["MidenClientDB_mtst"]);
+    expect(await clientStores(page)).toEqual([TESTNET_STORE]);
   });
 
   await test.step("an invalid argument blocks the run", async () => {
@@ -1326,7 +1334,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     ).toBeVisible();
     // The simulated account isn't in the network's store.
     expect(await clientStores(page)).toEqual([
-      "MidenClientDB_mtst",
+      TESTNET_STORE,
       "mock_simulation_db_*",
     ]);
     expect(await networkStoreAccounts(page)).toBe(storeBefore);

@@ -11,6 +11,7 @@ import {
   expectWithinDialog,
   expectWithinWidth,
 } from "./mobile/layout";
+import { test as mockChainTest } from "./mock-chain-start";
 import { clickProjectsItem } from "./projects-menu";
 import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
@@ -178,7 +179,7 @@ test("a project link opens the scripts as copies and imports the accounts", asyn
   await readerContext.close();
 });
 
-test("a link that can't be opened says why", async ({ page }) => {
+mockChainTest("a link that can't be opened says why", async ({ page }) => {
   await openWhenReady(page, `/open#v=2&n=mtst&s=${DELETED_ID}`, (options) =>
     expect(page.getByText("This project link can't be opened")).toBeVisible(
       options,

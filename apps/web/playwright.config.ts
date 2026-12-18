@@ -1,9 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end tests. They run against a live Playground, most of them on
-// testnet, where transactions are proven and submitted for real: expect
-// minutes per test. Those on the MockChain (tutorials 1, 2, 7 and 13, the
-// MockChain sandbox) take seconds.
+// End-to-end tests. They run against a live Playground. Those that need a real
+// network run on testnet, where transactions are proven and submitted for real:
+// expect minutes per test. The others start on the MockChain
+// (e2e/mock-chain-start.ts) and take seconds.
 //
 // PLAYWRIGHT_BASE_URL selects the deployment (default: local dev server, which
 // must already be running, along with apps/api for tutorials that compile

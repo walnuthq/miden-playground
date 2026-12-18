@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   compileAndWait,
   createCounterScript,
   replaceInEditor,
   scriptHeader,
 } from "./editor";
+import { test } from "./mock-chain-start";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 test("script: name, dirty state and status in the header", async ({ page }) => {

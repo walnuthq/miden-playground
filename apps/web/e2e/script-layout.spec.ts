@@ -1,10 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   compileAndWait,
   createCounterScript,
   replaceInEditor,
   waitForEditorText,
 } from "./editor";
+import { test } from "./mock-chain-start";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // The source editor's height on screen, a few px while the console is maximized

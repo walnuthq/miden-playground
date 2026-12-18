@@ -1,5 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test as testnetTest } from "@playwright/test";
 import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "../mock-chain";
+import { test } from "../mock-chain-start";
+import { openSynced, TESTNET_BADGE } from "../projects-menu";
 import { submitDialog } from "../settled";
 import {
   expectStep,
@@ -30,6 +32,16 @@ const expectReopenedForNext = async (page: Page) => {
   ).toBeHidden();
 };
 
+// Step 1's action, with the panel closed.
+const createWallet = async (page: Page) => {
+  await closePanel(page, 1);
+  await page.getByRole("button", { name: "Create new account" }).click();
+  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
+  await expectReopenedForNext(page);
+};
+
 // On a phone the tutorial is a panel at the bottom of the screen, under the
 // header: closed, it's a bar naming the step, and it opens again by itself
 // when the step's action is done in the page.
@@ -37,8 +49,7 @@ test("mobile: tutorial panel", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Create and fund a wallet");
-  // The tutorial runs on the MockChain: the switch is over once the badge
-  // names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/accounts$/);
 
@@ -52,12 +63,7 @@ test("mobile: tutorial panel", async ({ page }) => {
   });
 
   await test.step("1. create a wallet with the panel closed", async () => {
-    await closePanel(page, 1);
-    await page.getByRole("button", { name: "Create new account" }).click();
-    await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-    const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-    await submitDialog(dialog, "Create", MOCK_SUBMIT);
-    await expectReopenedForNext(page);
+    await createWallet(page);
     await nextStep(page);
   });
 
@@ -110,3 +116,33 @@ test("mobile: tutorial panel", async ({ page }) => {
     await nextStep(page);
   });
 });
+
+// A first visit lands on Testnet, and this tutorial runs on the MockChain: the
+// switch replaces a live Testnet client with the mock one, on WebKit too.
+testnetTest(
+  "mobile: a first visit on Testnet starts a MockChain tutorial",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    // `startTutorial` loads the page again: this one shows where it starts.
+    await openSynced(page, "/", TESTNET_BADGE);
+    // The app restarts a mock client that crashes once, and only a toast says
+    // so, for a few seconds: watched for until the end.
+    let crashed = false;
+    page
+      .getByText("The MockChain client crashed.")
+      .waitFor({ timeout: 0 })
+      .then(
+        () => {
+          crashed = true;
+        },
+        () => {},
+      );
+    await startTutorial(page, "Create and fund a wallet");
+    await expectMockChainBadge(page);
+    await expect(page).toHaveURL(/\/accounts$/);
+
+    // The new client works: it creates an account.
+    await createWallet(page);
+    expect(crashed, "the MockChain client crashed").toBe(false);
+  },
+);

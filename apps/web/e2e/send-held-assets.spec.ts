@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { MOCK_SUBMIT, MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { submitDialog } from "./settled";
 import { logBrowserErrors } from "./tutorial";
 

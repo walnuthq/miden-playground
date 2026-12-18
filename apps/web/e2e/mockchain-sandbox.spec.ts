@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test as testnetTest } from "@playwright/test";
 import { compileAndWait, createCounterScript, replaceInEditor } from "./editor";
 import {
   componentRow,
@@ -9,7 +9,7 @@ import {
 } from "./example";
 import {
   clientPanics,
-  expectMockChainBadge,
+  expectNewMockChainSandbox,
   MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
@@ -19,6 +19,7 @@ import {
   syncsDuringImports,
   watchImports,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
 import { openWhenReady, submitDialog } from "./settled";
 import {
@@ -815,8 +816,7 @@ test("MockChain sandbox: the home card starts a sandbox", async ({ page }) => {
     expect(create).toBeEnabled(options),
   );
   await create.click();
-  await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-  await expectMockChainBadge(page);
+  await expectNewMockChainSandbox(page);
   await createWallet(page, "Wallet A");
   await openAccount(page, "Wallet A");
 });
@@ -1124,37 +1124,42 @@ test("MockChain sandbox: the Simulate tab runs on simulated and sandbox accounts
   });
 });
 
-// The Simulate tab's client outlives a switch to the sandbox, on its own
-// store. (Two tabs can't be on two networks: a switch stops the other tabs,
-// `multi-tab-workspace.spec.ts`. Two tabs simulating on one workspace are
-// `script-simulate.spec.ts`'s.)
-test("MockChain sandbox: a tab that simulated starts one", async ({ page }) => {
-  logBrowserErrors(page);
-  await createCounterScript(page);
-  await compileAndWait(page);
-  await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
-  await simulateInvoke(page, "get_count").click();
-  await expect(simulatedCount(page)).toHaveText("0", {
-    timeout: MOCK_TIMEOUT,
-  });
-
-  await test.step("the sandbox leaves its simulations running", async () => {
-    // Without a reload: the simulation's client is still alive.
-    await switcher(page).click();
-    await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
-    await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-    // A new chain.
-    await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#0$/, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
-    await expectSandboxTransacts(page, "Wallet C");
-    // The sandbox's own counter package, still without a reload.
-    await page.getByRole("link", { name: "Scripts" }).first().click();
-    await page.getByRole("link", { name: "counter-account" }).first().click();
-    await expect(page).toHaveURL(/\/scripts\//);
+// The Simulate tab's client outlives a switch from another network to the
+// sandbox, on its own store: it starts on Testnet. (Two tabs can't be on two
+// networks: a switch stops the other tabs, `multi-tab-workspace.spec.ts`. Two
+// tabs simulating on one workspace are `script-simulate.spec.ts`'s.)
+testnetTest(
+  "MockChain sandbox: a tab that simulated starts one",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    await createCounterScript(page);
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
-    await simulateIncrement(page);
-    await page.goto("/accounts");
-    await expectSandboxTransacts(page, "Wallet D");
-  });
-});
+    await simulateInvoke(page, "get_count").click();
+    await expect(simulatedCount(page)).toHaveText("0", {
+      timeout: MOCK_TIMEOUT,
+    });
+
+    await test.step("the sandbox leaves its simulations running", async () => {
+      // Without a reload: the simulation's client is still alive.
+      await switcher(page).click();
+      await page
+        .getByRole("menuitem", { name: "New MockChain sandbox" })
+        .click();
+      await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
+      // A new chain.
+      await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#0$/, {
+        timeout: TRANSACTION_TIMEOUT,
+      });
+      await expectSandboxTransacts(page, "Wallet C");
+      // The sandbox's own counter package, still without a reload.
+      await page.getByRole("link", { name: "Scripts" }).first().click();
+      await page.getByRole("link", { name: "counter-account" }).first().click();
+      await expect(page).toHaveURL(/\/scripts\//);
+      await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+      await simulateIncrement(page);
+      await page.goto("/accounts");
+      await expectSandboxTransacts(page, "Wallet D");
+    });
+  },
+);

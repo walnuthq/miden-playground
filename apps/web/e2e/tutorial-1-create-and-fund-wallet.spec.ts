@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { submitDialog } from "./settled";
 import {
   expectStep,
@@ -24,7 +25,7 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
   const panel = tutorialPanel(page);
   await startTutorial(page, "Create and fund a wallet");
   await expect(page).toHaveURL(/\/accounts$/);
-  // The switch to the MockChain is over: the page is the tutorial's.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   // The Playground creates the tutorial's faucet when it opens.
   await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible({

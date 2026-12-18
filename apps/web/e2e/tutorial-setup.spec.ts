@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   clientPanics,
   expectMockChainBadge,
@@ -9,6 +9,7 @@ import {
   syncsDuringImports,
   watchImports,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { openSubmenu } from "./projects-menu";
 import { submitDialog } from "./settled";
 import {
