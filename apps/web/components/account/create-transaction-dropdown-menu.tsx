@@ -8,12 +8,14 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { Plus } from "lucide-react";
 import useAccounts from "@/hooks/use-accounts";
+import useNetwork from "@/hooks/use-network";
 import useTransactions from "@/hooks/use-transactions";
 import type { Account } from "@/lib/types/account";
 import { clientGetConsumableNotes } from "@/lib/web-client";
 
 const CreateTransactionDropdownMenu = ({ account }: { account: Account }) => {
   const { client } = useMiden();
+  const { networkId } = useNetwork();
   const { openCreateTransactionDialog } = useTransactions();
   const { isParaWallet } = useAccounts();
   return (
@@ -69,6 +71,22 @@ const CreateTransactionDropdownMenu = ({ account }: { account: Account }) => {
                 New send transaction
               </DropdownMenuItem>
             )}
+            {/* Swap orders (spec/dex-tutorial.md) on the MockChain only,
+                where the Playground signs for its wallets. */}
+            {networkId === "mmck" &&
+              account.components.includes("basic-wallet") && (
+                <DropdownMenuItem
+                  onClick={() =>
+                    openCreateTransactionDialog({
+                      accountId: account.id,
+                      transactionType: "swap",
+                      step: "configure",
+                    })
+                  }
+                >
+                  New swap order
+                </DropdownMenuItem>
+              )}
             {/* Custom transactions aren't supported for Para Wallet yet. */}
             {!isParaWallet(account) && (
               <DropdownMenuItem
