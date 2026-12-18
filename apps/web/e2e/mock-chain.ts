@@ -76,3 +76,83 @@ export const leaveAndResume = async (
   // Back from the other tutorial's chain.
   await expectMockChainBadge(page);
 };
+
+declare global {
+  interface Window {
+    importSyncs?: {
+      on: boolean;
+      writes: number;
+      asked: number;
+      during: number;
+    };
+  }
+}
+
+// The client's panics, as they're logged.
+export const clientPanics = (page: Page) => {
+  const panics: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("panicked at")) {
+      panics.push(message.text());
+    }
+  });
+  return panics;
+};
+
+// Before the first page load, for `syncDuringImports`: gets hold of the SDK's
+// auto-sync (every 5 s, `autoSyncInterval`), and of the writes to the
+// MockChain's store and the syncs' lock requests.
+export const watchImports = (page: Page) =>
+  page.addInitScript(() => {
+    const syncs = { on: false, writes: 0, asked: 0, during: 0 };
+    window.importSyncs = syncs;
+    const setInterval = window.setInterval.bind(window);
+    let autoSync = () => {};
+    window.setInterval = ((handler: () => void, ms?: number) => {
+      if (ms === 5_000) {
+        autoSync = handler;
+      }
+      return setInterval(handler, ms);
+    }) as typeof window.setInterval;
+    const request = navigator.locks.request.bind(navigator.locks) as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    navigator.locks.request = ((...args: unknown[]) => {
+      if (args[0] === "miden-sync-mock_client_db" && syncs.writes > 0) {
+        syncs.asked += 1;
+      }
+      return request(...args);
+    }) as typeof navigator.locks.request;
+    for (const method of ["add", "put"] as const) {
+      const write = IDBObjectStore.prototype[method];
+      IDBObjectStore.prototype[method] = function (...args) {
+        if (syncs.on && this.transaction.db.name === "mock_client_db") {
+          syncs.writes += 1;
+          // Those asked for between two writes.
+          syncs.during = syncs.asked;
+          // From a task of its own, as its timer does: started in here, its
+          // reads would join the import's transaction (Dexie's zones).
+          setTimeout(autoSync);
+        }
+        return write.apply(this, args);
+      };
+    }
+  });
+
+// From here, the auto-sync runs while a store is imported, where timing rarely
+// puts it. Until `syncsDuringImports`, which tells how many did.
+export const syncDuringImports = (page: Page) =>
+  page.evaluate(() => {
+    if (window.importSyncs) {
+      window.importSyncs.on = true;
+    }
+  });
+
+export const syncsDuringImports = (page: Page) =>
+  page.evaluate(() => {
+    if (!window.importSyncs) {
+      return 0;
+    }
+    window.importSyncs.on = false;
+    return window.importSyncs.during;
+  });

@@ -8,12 +8,16 @@ import {
   submitPreview,
 } from "./example";
 import {
+  clientPanics,
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
   newMockChainSandbox,
+  syncDuringImports,
+  syncsDuringImports,
+  watchImports,
 } from "./mock-chain";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
 import { openWhenReady, submitDialog } from "./settled";
@@ -906,6 +910,8 @@ test("MockChain sandbox: a project whose chain can't be loaded falls back to a n
   page,
 }) => {
   logBrowserErrors(page);
+  const panics = clientPanics(page);
+  await watchImports(page);
   await newMockChainSandbox(page);
   await createWallet(page, "Wallet A");
   await clickProjectsItem(page, "Save");
@@ -916,10 +922,13 @@ test("MockChain sandbox: a project whose chain can't be loaded falls back to a n
   await corruptProjectChain(page, "Mock broken");
   await newMockChainSandbox(page);
 
+  // A sync waiting while the import fails finds a store and a chain that agree.
+  await syncDuringImports(page);
   await clickProjectsItem(page, "Mock broken MockChain");
   await expect(page.getByText("The project couldn't be restored.")).toBeVisible(
     { timeout: MOCK_TIMEOUT },
   );
+  expect(await syncsDuringImports(page)).toBeGreaterThan(0);
   await expect(switcher(page)).toContainText("MockChain sandbox");
   await expect(page.getByRole("row", { name: /Wallet/ })).toHaveCount(0);
   // The new sandbox's store and chain agree.
@@ -928,6 +937,7 @@ test("MockChain sandbox: a project whose chain can't be loaded falls back to a n
   await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/, {
     timeout: MOCK_TIMEOUT,
   });
+  expect(panics).toEqual([]);
 });
 
 // Two tabs would each run a chain of their own over the one store.

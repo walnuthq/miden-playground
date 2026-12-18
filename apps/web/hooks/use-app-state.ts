@@ -423,15 +423,15 @@ const useAppState = () => {
     }
     // The import replaces the store under the mock client, whose chain is in
     // its memory: both are swapped at once as far as a sync can tell.
-    // `runExclusive` is what `useImportStore` runs in. It's taken before the
-    // store lock, never under it: its holder may be waiting for a sync that
-    // waits for the lock.
+    // `runExclusive` is what `useImportStore` runs in, taken before the lock:
+    // its holder may be waiting for a sync that waits for the lock.
     await runExclusive(() =>
       importMockStore({
         client: mockClient,
         importStore: () => wasmImportStore(name, storeDump(store)),
+        resetStore: () => wasmImportStore(name, storeDump(null)),
         dump: mockChain,
-        withStoreLock: (swap) => withSyncLock(name, "importMockStore", swap),
+        underSyncLock: (swap) => withSyncLock(name, "importMockStore", swap),
       }),
     );
   };

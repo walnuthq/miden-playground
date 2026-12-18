@@ -1,9 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+  clientPanics,
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
+  syncDuringImports,
+  syncsDuringImports,
+  watchImports,
 } from "./mock-chain";
 import { openSubmenu } from "./projects-menu";
 import { submitDialog } from "./settled";
@@ -42,8 +46,6 @@ declare global {
     setupHeld?: boolean;
     setupBlocked?: boolean;
     releaseSetup?: () => void;
-    syncDuringImport?: boolean;
-    syncsDuringImport?: number;
   }
 }
 
@@ -295,50 +297,15 @@ test("a switch during a tutorial's setup waits for it", async ({ page }) => {
   });
 });
 
-// Once `window.syncDuringImport` is set, runs the SDK's auto-sync (every 5 s,
-// `autoSyncInterval`) at each write of the next store import, where timing
-// rarely puts one.
-const syncDuringImport = (page: Page) =>
-  page.addInitScript(() => {
-    const setInterval = window.setInterval.bind(window);
-    let autoSync = () => {};
-    window.setInterval = ((handler: () => void, ms?: number) => {
-      if (ms === 5_000) {
-        autoSync = handler;
-      }
-      return setInterval(handler, ms);
-    }) as typeof window.setInterval;
-    for (const method of ["add", "put"] as const) {
-      const write = IDBObjectStore.prototype[method];
-      IDBObjectStore.prototype[method] = function (...args) {
-        if (
-          window.syncDuringImport &&
-          this.transaction.db.name === "mock_client_db"
-        ) {
-          window.syncsDuringImport = (window.syncsDuringImport ?? 0) + 1;
-          // From a task of its own, as its timer does: started in here, its
-          // reads would join the import's transaction (Dexie's zones).
-          setTimeout(autoSync);
-        }
-        return write.apply(this, args);
-      };
-    }
-  });
-
 // The store is imported first, then its chain replaces the client's: a sync
 // between the two read a store ahead of the chain, which panics the client.
 test("a sync while a tutorial is resumed doesn't crash the MockChain", async ({
   page,
 }) => {
   logBrowserErrors(page);
-  const panics: string[] = [];
-  page.on("console", (message) => {
-    if (message.text().includes("panicked at")) {
-      panics.push(message.text());
-    }
-  });
+  const panics = clientPanics(page);
   const panel = tutorialPanel(page);
-  await syncDuringImport(page);
+  await watchImports(page);
   await startTutorial(page, TUTORIAL);
   await expectMockChainBadge(page);
   await expect(faucetRows(page)).toHaveCount(1, { timeout: MOCK_TIMEOUT });
@@ -347,20 +314,13 @@ test("a sync while a tutorial is resumed doesn't crash the MockChain", async ({
     timeout: MOCK_TIMEOUT,
   });
   await expectMockChainBadge(page);
-  await page.evaluate(() => {
-    window.syncDuringImport = true;
-  });
+  await syncDuringImports(page);
   await switchToTutorial(page, TUTORIAL);
   await expect(panel.root.getByText(TUTORIAL)).toBeVisible({
     timeout: MOCK_TIMEOUT,
   });
   await expectMockChainBadge(page);
-  expect(await page.evaluate(() => window.syncsDuringImport)).toBeGreaterThan(
-    0,
-  );
-  await page.evaluate(() => {
-    window.syncDuringImport = false;
-  });
+  expect(await syncsDuringImports(page)).toBeGreaterThan(0);
   await expectTutorialWorks(page);
   expect(panics).toEqual([]);
 });
