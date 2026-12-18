@@ -39,10 +39,8 @@ const swapOrderEvents = {
 } as const;
 
 const swapOrderEvent = (transactionType: TransactionType) =>
-  transactionType === "swap" ||
-  transactionType === "fill" ||
-  transactionType === "cancel"
-    ? swapOrderEvents[transactionType]
+  transactionType in swapOrderEvents
+    ? swapOrderEvents[transactionType as keyof typeof swapOrderEvents]
     : undefined;
 
 const CreateTransactionDialog = () => {
@@ -172,26 +170,35 @@ const CreateTransactionDialog = () => {
             setStep={setStep}
           />
         )}
-        {step === "configure" && transactionType === "swap" && (
-          <SwapOrderForm
-            executingAccountId={executingAccountId}
-            setTransactionRequest={setTransactionRequest}
-            setTransactionResult={setTransactionResult}
-            setLoading={setLoading}
-            setStep={setStep}
-          />
-        )}
-        {step === "configure" && transactionType === "fill" && (
-          <FillOrderForm
-            noteId={noteIds[0] ?? ""}
-            executingAccountId={executingAccountId}
-            setExecutingAccountId={setExecutingAccountId}
-            setTransactionRequest={setTransactionRequest}
-            setTransactionResult={setTransactionResult}
-            setLoading={setLoading}
-            setStep={setStep}
-          />
-        )}
+        {/* The swap order forms keep their fields in their own state: they
+            stay mounted, hidden, under the preview, so Back finds them
+            filled in. */}
+        {(step === "configure" || step === "preview") &&
+          transactionType === "swap" && (
+            <div hidden={step !== "configure"}>
+              <SwapOrderForm
+                executingAccountId={executingAccountId}
+                setTransactionRequest={setTransactionRequest}
+                setTransactionResult={setTransactionResult}
+                setLoading={setLoading}
+                setStep={setStep}
+              />
+            </div>
+          )}
+        {(step === "configure" || step === "preview") &&
+          transactionType === "fill" && (
+            <div hidden={step !== "configure"}>
+              <FillOrderForm
+                noteId={noteIds[0] ?? ""}
+                executingAccountId={executingAccountId}
+                setExecutingAccountId={setExecutingAccountId}
+                setTransactionRequest={setTransactionRequest}
+                setTransactionResult={setTransactionResult}
+                setLoading={setLoading}
+                setStep={setStep}
+              />
+            </div>
+          )}
         {step === "configure" &&
           transactionType !== "swap" &&
           transactionType !== "fill" && (

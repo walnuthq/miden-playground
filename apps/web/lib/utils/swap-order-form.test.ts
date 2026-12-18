@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import {
   FILL_BALANCE_ERROR,
   swapOrderFailure,
+  swapToken,
   validateFill,
   validateSwapOrder,
 } from "./swap-order-form.ts";
@@ -222,5 +223,23 @@ describe("swapOrderFailure", () => {
       swapOrderFailure(new Error("Fill amount must be greater than 0")),
       "Fill amount must be greater than 0",
     );
+  });
+});
+
+describe("swapToken", () => {
+  test("a faucet's token once it's read", () => {
+    assert.deepEqual(
+      swapToken(GLD, { status: "ready", symbol: "GLD", decimals: 6 }),
+      gld,
+    );
+  });
+
+  test("nothing before a faucet is picked or while its token loads", () => {
+    assert.equal(
+      swapToken("", { status: "ready", symbol: "GLD", decimals: 6 }),
+      undefined,
+    );
+    assert.equal(swapToken(GLD, { status: "loading" }), undefined);
+    assert.equal(swapToken(GLD, undefined), undefined);
   });
 });

@@ -52,7 +52,12 @@ const AccountAddress = ({
     to: `/accounts/${getIdentifierPart(displayedAccount.address)}`,
     className: buttonVariants({
       variant: "link",
-      className: "-ml-4 min-w-0 shrink",
+      // The button styles don't wrap: `wrap` lets the label break. Important,
+      // since the classes are joined, not merged, and the styles' own
+      // `whitespace-nowrap` and `shrink-0` come later in the stylesheet.
+      className: wrap
+        ? "-ml-4 h-auto! min-w-0 shrink! whitespace-normal!"
+        : "-ml-4 min-w-0 shrink",
     }),
   };
   // In a narrow container (the tutorial panel on a phone) the name is cut
@@ -70,7 +75,14 @@ const AccountAddress = ({
           withLink ? (
             <Link {...accountLinkProps} />
           ) : (
-            <Button variant="ghost" className="min-w-0 shrink" />
+            <Button
+              variant="ghost"
+              className={
+                wrap
+                  ? "h-auto! min-w-0 shrink! whitespace-normal!"
+                  : "min-w-0 shrink"
+              }
+            />
           )
         }
       >

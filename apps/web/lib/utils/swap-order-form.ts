@@ -9,8 +9,24 @@ import { fillPayout, remainderOf, type SwapOrder } from "./swap-order.ts";
 // A side of an order: its faucet and token.
 export type SwapToken = { faucetId: string; symbol: string; decimals: number };
 
+// A faucet's token as the checks take it, once the app knows it (the shape of
+// `FaucetToken`, hooks/use-faucet-tokens.ts).
+export const swapToken = (
+  faucetId: string,
+  token: { status: string; symbol?: string; decimals?: number } | undefined,
+): SwapToken | undefined =>
+  faucetId &&
+  token?.status === "ready" &&
+  token.symbol !== undefined &&
+  token.decimals !== undefined
+    ? { faucetId, symbol: token.symbol, decimals: token.decimals }
+    : undefined;
+
 // The assertion a vault raises when it doesn't hold the asset to remove:
-// a fill whose account runs short of the requested asset.
+// a fill whose account runs short of the requested asset. The code is the
+// first felt of the Blake3 hash of the kernel's assertion message (see
+// lib/utils/execution-error.ts), read from the spike's failed fill on SDK
+// 0.19.2 (spec/dex-tutorial.md, "Errors"): recheck it on a protocol bump.
 const VAULT_SHORT_ERROR_CODE = "644413868907058392";
 
 export const FILL_BALANCE_ERROR =

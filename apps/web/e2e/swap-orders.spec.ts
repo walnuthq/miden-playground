@@ -139,6 +139,21 @@ test("swap orders: place, fill part, collect the payback, cancel the rest", asyn
   });
 
   await test.step("Wallet B fills 10 GLD: 40 MDN for it, 60 for 15 left", async () => {
+    // Back from the preview finds the form as it was left.
+    const dialog = await openFillForm(page);
+    await dialog.getByLabel(/^Amount/).fill("10");
+    await dialog.getByRole("button", { name: "Preview" }).click();
+    const preview = page.getByRole("dialog", {
+      name: "Preview fill transaction",
+    });
+    await expect(preview.getByRole("button", { name: "Submit" })).toBeVisible({
+      timeout: MOCK_TIMEOUT,
+    });
+    await preview.getByRole("button", { name: "Back" }).click();
+    await expect(dialog.getByLabel(/^Amount/)).toHaveValue("10");
+    await expect(fieldButton(dialog, "Filling account")).toHaveText("Wallet B");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     await fillOrder(page, {
       account: "Wallet B",
       amount: "10",

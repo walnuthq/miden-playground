@@ -24,13 +24,16 @@ export const goToPage = async (
     .locator('[data-sidebar="sidebar"]')
     .getByRole("link", { name: title, exact: true })
     .filter({ visible: true });
-  if ((await link.count()) === 0) {
-    await page
-      .locator("header")
-      .getByRole("button", { name: "Toggle Sidebar" })
-      .click();
-  }
-  await link.first().click();
+  // A toggle can land while the sheet animates or a toast covers it: retried.
+  await expect(async () => {
+    if ((await link.count()) === 0) {
+      await page
+        .locator("header")
+        .getByRole("button", { name: "Toggle Sidebar" })
+        .click({ timeout: 5_000 });
+    }
+    await link.first().click({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
   await expect(page).toHaveURL(url);
   await expect(
     page.locator('[data-sidebar="sidebar"][data-mobile="true"]'),

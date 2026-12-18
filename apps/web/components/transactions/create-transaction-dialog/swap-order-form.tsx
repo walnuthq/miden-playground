@@ -9,22 +9,13 @@ import { toast } from "sonner";
 import SelectAccountDropdownMenu from "@/components/transactions/select-account-dropdown-menu";
 import SelectAssetDropdownMenu from "@/components/transactions/select-asset-dropdown-menu";
 import useAccounts from "@/hooks/use-accounts";
-import useFaucetTokens, { type FaucetToken } from "@/hooks/use-faucet-tokens";
+import useFaucetTokens from "@/hooks/use-faucet-tokens";
 import useNetwork from "@/hooks/use-network";
 import useTransactions from "@/hooks/use-transactions";
 import { trackEvent } from "@/lib/analytics";
 import type { CreateTransactionDialogStep } from "@/lib/types/transaction";
 import { executionError } from "@/lib/utils/execution-error";
-import { type SwapToken, validateSwapOrder } from "@/lib/utils/swap-order-form";
-
-// A faucet's token as the form's checks take it, once it's known.
-export const swapToken = (
-  faucetId: string,
-  token: FaucetToken | undefined,
-): SwapToken | undefined =>
-  faucetId && token?.status === "ready"
-    ? { faucetId, symbol: token.symbol, decimals: token.decimals }
-    : undefined;
+import { swapToken, validateSwapOrder } from "@/lib/utils/swap-order-form";
 
 // "New swap order": the configure step of the Create Transaction dialog for a
 // swap order (spec/dex-tutorial.md, "Placing an order"). The offered asset is
@@ -102,6 +93,8 @@ const SwapOrderForm = ({
             network_id: networkId,
             outcome: "error",
           });
+          // Not `swapOrderFailure`: its vault-short sentence is a fill's (the
+          // requested asset), and the checks above refuse a short balance.
           toast.error("Transaction failed.", {
             description: executionError(error).message,
           });
