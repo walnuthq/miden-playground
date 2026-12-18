@@ -1,5 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import { launchExample, startExample } from "./example";
+import {
+  importAccount,
+  startExample,
+  TESTNET_COUNTER_ADDRESS,
+} from "./example";
 import { expectMockChainBadge } from "./mock-chain";
 import {
   clickProjectsItem,
@@ -103,22 +107,33 @@ const stampProjectWithNewerClient = (page: Page, name: string) =>
     name,
   );
 
-// Saving an example or a sandbox makes it a project, listed in the sidebar's
-// Projects submenu, which opens it again (switching networks when needed).
-// The example's packages come from apps/api: run it along with the dev
-// server. Creating the Mainnet sandbox needs no wallet.
+// An example is saved under its own name. Its account is still being deployed,
+// which nothing here waits for. Its packages come from apps/api: run it along
+// with the dev server.
+test("saving an example proposes its title", async ({ page }) => {
+  logBrowserErrors(page);
+  await startExample(page);
+  await expect(switcher(page)).toContainText("Counter Contract");
+  await clickProjectsItem(page, "Save");
+  const dialog = page.getByRole("dialog", { name: /^Save Project/ });
+  await expect(dialog.getByLabel("Name")).toHaveValue("Counter Contract");
+});
+
+// Saving a sandbox makes it a project, listed in the sidebar's Projects
+// submenu, which opens it again (switching networks when needed). The Testnet
+// one holds an imported account, which tells it apart without a deploy.
+// Creating the Mainnet sandbox needs no wallet.
 test("save, open and delete projects", async ({ page }) => {
   logBrowserErrors(page);
 
-  await test.step("save the counter example as a project", async () => {
-    await launchExample(page, {
-      title: "Counter Contract",
-      accountName: "Counter Contract",
-    });
-    await expect(switcher(page)).toContainText("Counter Contract");
+  await test.step("save a sandbox holding a counter as a project", async () => {
+    await importAccount(page, "Counter Contract", TESTNET_COUNTER_ADDRESS);
+    await expect(
+      page.getByRole("row", { name: /Counter Contract/ }),
+    ).toBeVisible();
     await saveProjectAs(page, {
       item: "Save",
-      proposed: "Counter Contract",
+      proposed: "Testnet sandbox",
       name: "My counter",
     });
   });

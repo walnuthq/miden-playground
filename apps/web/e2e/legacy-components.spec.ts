@@ -1,5 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { componentRow, counterWorkspace } from "./example";
+import { MOCK_SUBMIT } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { logBrowserErrors, selectOption } from "./tutorial";
 
 // Components were an entity of their own until they were removed
@@ -8,9 +10,9 @@ import { logBrowserErrors, selectOption } from "./tutorial";
 // before the API returned storage schemas. Loading it migrates it once
 // (`migrateLegacyComponents`): the account lists the component's script with
 // the slots the component had, and Deploy offers the script with them.
-// Deploys a counter from the MASM template (one testnet deploy, through
-// apps/api), then rewrites its persisted state into that shape and
-// reloads. A MASM script: the state isn't reset as a Rust one would be.
+// Deploys a counter from the MASM template (compiled by apps/api), then
+// rewrites its persisted state into that shape and reloads: the chain, saved
+// apart from the state, stays as it was. A MASM script: the state isn't reset as a Rust one would be.
 const SLOT = "counter_account::count_map";
 const LEGACY_ID = "my-counter_00000000-0000-4000-8000-000000000000";
 
@@ -18,7 +20,7 @@ test("a state persisted with components migrates to scripts", async ({
   page,
 }) => {
   logBrowserErrors(page);
-  await counterWorkspace(page);
+  await counterWorkspace(page, { submit: MOCK_SUBMIT });
   const accountUrl = page.url();
 
   await test.step("seed the pre-migration state", async () => {

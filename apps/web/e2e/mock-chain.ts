@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { networkBadge, openSynced, switcher } from "./projects-menu";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   startTutorial,
@@ -67,6 +68,18 @@ export const newMockChainSandbox = async (page: Page) => {
   ).toBeVisible();
   await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
   await expectNewMockChainSandbox(page);
+};
+
+// Creates a wallet from the accounts page, which is open.
+export const createWallet = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: "Create new account" }).click();
+  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
+  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText(
+    "Public",
+  );
 };
 
 // Leaves the MockChain tutorial titled `tutorial` for the one titled `via`,

@@ -2,10 +2,12 @@ import { expect, type Page, test } from "@playwright/test";
 import { compileAndWait, waitForEditorText } from "../editor";
 import {
   componentRow,
+  deployCounter,
+  importAccount,
   invoke,
-  launchExample,
   previewDialog,
   previewed,
+  TESTNET_COUNTER_ADDRESS,
 } from "../example";
 import { expectNewMockChainSandbox, MOCK_SUBMIT } from "../mock-chain";
 import { test as mockChainTest } from "../mock-chain-start";
@@ -26,18 +28,62 @@ const consoleHeight = async (page: Page) =>
   (await page.getByRole("region", { name: "Editor Console" }).boundingBox())
     ?.height ?? 0;
 
-// A sandbox on a phone, from the counter example: every page fits the
+// Starts a MockChain sandbox from the home page's third card: a phone's
+// switcher is in the sidebar's sheet.
+const startMockChainSandbox = async (page: Page) => {
+  const create = page.getByRole("button", {
+    name: "Create new MockChain sandbox",
+  });
+  await openWhenReady(page, "/", (options) =>
+    expect(create).toBeEnabled(options),
+  );
+  await expectNoHorizontalOverflow(page);
+  await expectWithinWidth(create);
+  await create.click();
+  await expectNewMockChainSandbox(page);
+  await expectNoHorizontalOverflow(page);
+  await expectHeaderFits(page);
+};
+
+// What a Testnet sandbox shows and a MockChain one doesn't: the header's
+// wallet button, and the prompt to verify an account's components. On an
+// imported account: nothing is deployed.
+test("mobile: a Testnet account fits the screen", async ({ page }) => {
+  logBrowserErrors(page);
+  await importAccount(page, "Counter Contract", TESTNET_COUNTER_ADDRESS);
+  await expectWithinWidth(
+    page.getByRole("button", { name: "Open menu" }).first(),
+  );
+  await expectWithinWidth(
+    page.locator("header").getByRole("button", { name: "Select Wallet" }),
+  );
+  await expectNoHorizontalOverflow(page);
+
+  await page
+    .getByRole("cell", { name: "Counter Contract", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/accounts\/mtst1[0-9a-z_]+$/);
+  await expectNoHorizontalOverflow(page);
+  await page.getByRole("tab", { name: "Components" }).click();
+  const verify = page
+    .getByRole("button", { name: "Verify account component" })
+    .first();
+  await verify.scrollIntoViewIfNeeded();
+  await expectWithinWidth(verify);
+  await expectNoHorizontalOverflow(page);
+});
+
+// A sandbox on a phone, holding a deployed counter: every page fits the
 // screen, and the controls desktop layouts used to push off it stay on it.
 // Pages are opened from the sidebar rather than reloaded: a reload starts the
-// Miden client again, which takes about 30 s in WebKit.
-test("mobile: a sandbox fits the screen", async ({ page }) => {
+// Miden client again, which takes about 30 s in WebKit against production.
+mockChainTest("mobile: a sandbox fits the screen", async ({ page }) => {
   logBrowserErrors(page);
 
-  await test.step("launch the counter example", async () => {
-    await launchExample(page, {
-      title: "Counter Contract",
-      accountName: "Counter Contract",
-    });
+  await test.step("deploy a counter in a sandbox", async () => {
+    await startMockChainSandbox(page);
+    // Upgradable, for the Upgrade button below.
+    await deployCounter(page, { upgradable: true, submit: MOCK_SUBMIT });
     await expectNoHorizontalOverflow(page);
     await expectHeaderFits(page);
   });
@@ -64,7 +110,7 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
   await test.step("a state-changing Invoke's preview fits, Submit on screen", async () => {
     await invoke(page, "increment_count");
     const dialog = previewDialog(page, "increment_count");
-    await previewed(dialog, dialog.getByText("Storage changes:"));
+    await previewed(dialog, dialog.getByText("Storage changes:"), MOCK_SUBMIT);
     const cycles = dialog.getByText(/VM cycles in total/);
     await cycles.scrollIntoViewIfNeeded();
     await expectWithinWidth(cycles);
@@ -72,7 +118,7 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     await submit.scrollIntoViewIfNeeded();
     await expectWithinWidth(submit);
     await expectNoHorizontalOverflow(page);
-    await submitDialog(dialog, "Submit");
+    await submitDialog(dialog, "Submit", MOCK_SUBMIT);
     const result = componentRow(page, "get_count").getByRole("cell").last();
     await expect(async () => {
       await invoke(page, "get_count");
@@ -95,7 +141,7 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     await expectNoHorizontalOverflow(page);
   });
 
-  // The example's account carries the Upgrade Manager
+  // The account carries the Upgrade Manager
   // (spec/account-upgrades.md): its code commitment wraps rather than push
   // the Upgrade button off the screen, and the dialog fits.
   await test.step("the Upgrade button and dialog fit", async () => {
@@ -248,7 +294,7 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     // The sheet closes for the dialog, which fits the screen.
     await expect(sidebar).toBeHidden();
     const dialog = page.getByRole("dialog", { name: "Save Project" });
-    await expect(dialog.getByLabel("Name")).toHaveValue("Counter Contract");
+    await expect(dialog.getByLabel("Name")).toHaveValue("MockChain sandbox");
     await expectNoHorizontalOverflow(page);
     await expectWithinWidth(dialog.getByRole("button", { name: "Save" }));
     await dialog.getByLabel("Name").fill("Phone counter");
@@ -264,24 +310,13 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
   });
 });
 
-// The MockChain sandbox, started from the home page's third card: nothing to
-// wait for but the app (no node, no prover), so its pages are quick to check.
+// What only the MockChain has: wallets the Playground creates itself, whose
+// authentication component and signing key it can change.
 mockChainTest(
   "mobile: a MockChain sandbox fits the screen",
   async ({ page }) => {
     logBrowserErrors(page);
-    const create = page.getByRole("button", {
-      name: "Create new MockChain sandbox",
-    });
-    await openWhenReady(page, "/", (options) =>
-      expect(create).toBeEnabled(options),
-    );
-    await expectNoHorizontalOverflow(page);
-    await expectWithinWidth(create);
-    await create.click();
-    await expectNewMockChainSandbox(page);
-    await expectNoHorizontalOverflow(page);
-    await expectHeaderFits(page);
+    await startMockChainSandbox(page);
 
     await test.step("a wallet's dialog and row fit", async () => {
       await page.getByRole("button", { name: "Create new account" }).click();

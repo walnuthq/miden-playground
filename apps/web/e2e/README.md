@@ -39,7 +39,9 @@ pnpm test:e2e --project=mobile-safari          # phone specs on WebKit (iPhone 1
 A first visit opens a Testnet sandbox, and the app isn't usable until the testnet node has answered. So a spec picks its start by where it takes `test` from:
 
 - `./mock-chain-start`: the app starts on the MockChain, on an empty sandbox. For every test that needs no real network once the page is loaded: the editor, menus and dialogs, saved projects, and the tutorials that run on the MockChain. It passes with testnet down.
-- `@playwright/test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, Bread Wallet, Para, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left (`node-health`, `mobile-shell`, `legacy-components`, `retired-built-ins`, `rust-state-reset`).
+- `@playwright/test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, Bread Wallet, Para, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left (`node-health`, `mobile-shell`, `retired-built-ins`, `rust-state-reset`).
+
+A test that only needs an account to work with deploys it on the MockChain: `counterWorkspace(page, { submit: MOCK_SUBMIT })`, or `deployCounter` in a sandbox from `newMockChainSandbox` when it needs the increment note too. A testnet deploy is a faucet note, a remote proof and a commit, each of which can time out. When the test must stay on Testnet, `importAccount` (`example.ts`) gets it a public account for one read from the node, and `startExample` an example without waiting for its account.
 
 In a file with both, the one that isn't plain `test` is named after its start: `mockChainTest`, or `testnetTest`.
 
@@ -82,7 +84,7 @@ The specs in `mobile/` run in two phone projects: `mobile-safari` (iPhone 14, We
 - the app shell shown while the Miden client starts;
 - the read-only code editor, and the tutorial buttons that add the code a step asks for (tutorials 7, 8 and 12, in `mobile-tutorial-code.spec.ts`).
 
-`mobile-sandbox.spec.ts` launches the counter example, so it needs `apps/api`, and compiles a script, so it needs the compile service too, as do the three tutorials of `mobile-tutorial-code.spec.ts`. Headless WebKit starts the client in a couple of seconds against a local server, but takes about 30 s against production, where it downloads the WASM.
+`mobile-sandbox.spec.ts` deploys a counter from a MockChain sandbox's packages, so it needs `apps/api`, and compiles a script, so it needs the compile service too, as do the three tutorials of `mobile-tutorial-code.spec.ts`. Headless WebKit starts the client in a couple of seconds against a local server, but takes about 30 s against production, where it downloads the WASM.
 
 ## MockChain
 

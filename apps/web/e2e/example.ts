@@ -17,7 +17,7 @@ import { selectOption } from "./tutorial";
 // stays the network's sandbox (no `exampleId`) and has no increment-note.
 export const counterWorkspace = async (
   page: Page,
-  { accountName = "Counter Contract" }: { accountName?: string } = {},
+  options?: DeployCounterOptions,
 ) => {
   await createCounterScript(page);
   await compileAndWait(page);
@@ -26,14 +26,62 @@ export const counterWorkspace = async (
   await openWhenReady(page, "/accounts", (options) =>
     expect(create).toBeEnabled(options),
   );
-  await create.click();
+  await deployCounter(page, options);
+};
+
+type DeployCounterOptions = {
+  accountName?: string;
+  // With the Upgrade Manager, as the Counter Contract example's.
+  upgradable?: boolean;
+  // On the MockChain, `MOCK_SUBMIT` (./mock-chain.ts).
+  submit?: ActOptions;
+};
+
+// Deploys the workspace's `counter-account` script from the accounts page,
+// which is open, then opens the account's page.
+export const deployCounter = async (
+  page: Page,
+  {
+    accountName = "Counter Contract",
+    upgradable = false,
+    submit = { repeatable: true },
+  }: DeployCounterOptions = {},
+) => {
+  await page.getByRole("button", { name: "Create new account" }).click();
   await page.getByRole("menuitem", { name: "Deploy account" }).click();
   const dialog = page.getByRole("dialog").filter({ hasText: "Deploy Account" });
   await dialog.getByLabel("Name").fill(accountName);
   await selectOption(page, "Account Component", "counter-account");
-  await submitDialog(dialog, "Deploy", { repeatable: true });
+  if (upgradable) {
+    await dialog.getByRole("checkbox", { name: "Upgradable" }).check();
+  }
+  await submitDialog(dialog, "Deploy", submit);
   await page.getByRole("cell", { name: accountName, exact: true }).click();
   await expect(page).toHaveURL(/\/accounts\/m[a-z]+1[0-9a-z]+$/);
+};
+
+// The tutorials' counter contract (`TESTNET_COUNTER_CONTRACT_ADDRESS` in
+// lib/constants.ts, which reads Vite's env and so can't be imported here).
+export const TESTNET_COUNTER_ADDRESS =
+  "mtst1azefsm04uzhwuytxgt8syk3xgyv59pyr_qr7qqq9wr6w";
+
+// Imports a public account by its address, on a real network: an account to
+// work with for the price of a read from the node, no transaction.
+export const importAccount = async (
+  page: Page,
+  name: string,
+  address: string,
+) => {
+  const create = page.getByRole("button", { name: "Create new account" });
+  await openWhenReady(page, "/accounts", (options) =>
+    expect(create).toBeEnabled(options),
+  );
+  await create.click();
+  await page.getByRole("menuitem", { name: "Import account" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import Account" });
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByLabel("Address").fill(address);
+  await submitDialog(dialog, "Import");
 };
 
 // Launching an example creates its precompiled packages through apps/api (run
