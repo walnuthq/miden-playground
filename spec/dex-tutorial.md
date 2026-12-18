@@ -1,6 +1,6 @@
 # Tutorial 15: trade assets with swap orders (the standard PSWAP note)
 
-Status: planned 2026-12-18, spike run the same day on `main` at `0dd19d57` (SDK `@miden-sdk/miden-sdk` 0.19.2, protocol 0.19.0). PR A (orders are read as orders) built on `feat/pswap-notes`, PR #959 opened 2026-12-18, not merged. PR B (place, fill and cancel) built on `feat/pswap-orders`, stacked on #959, opened 2026-12-18, not merged. The spike's code is on the local branch `spike/dex-tutorial` (two commits, never to be merged), in the worktree `.claude/worktrees/dex-spike`. Four stacked PRs, in order, one agent each, merged together at the end. The decisions at the end were all settled as recommended by the user on 2026-12-18, matching included.
+Status: planned 2026-12-18, spike run the same day on `main` at `0dd19d57` (SDK `@miden-sdk/miden-sdk` 0.19.2, protocol 0.19.0). PR A (orders are read as orders) built on `feat/pswap-notes`, PR #959 opened 2026-12-18, not merged. PR B (place, fill and cancel) built on `feat/pswap-orders`, PR #960 stacked on #959, opened 2026-12-18, not merged. The spike's code is on the local branch `spike/dex-tutorial` (two commits, never to be merged), in the worktree `.claude/worktrees/dex-spike`. Four stacked PRs, in order, one agent each, merged together at the end. The decisions at the end were all settled as recommended by the user on 2026-12-18, matching included.
 
 What PR A found:
 
