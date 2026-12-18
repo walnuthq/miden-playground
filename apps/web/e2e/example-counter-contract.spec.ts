@@ -8,6 +8,7 @@ import {
   previewDialog,
   previewed,
 } from "./example";
+import { clickProjectsItem, saveProjectAs, switcher } from "./projects-menu";
 import { settled, submitDialog } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -158,5 +159,39 @@ test("example: counter contract", async ({ page }) => {
     await expectCount(page, 1);
     await invokeAndSubmit(page, "increment_count");
     await expectCount(page, 6);
+  });
+
+  // Here rather than in projects.spec.ts, whose examples are left before their
+  // account is deployed: this one is deployed and has transactions.
+  await test.step("saved and left, the example opens again with its account", async () => {
+    const nonceBefore = await nonce(page);
+    const account = page.getByRole("row", { name: /Counter Contract/ });
+    await saveProjectAs(page, {
+      item: "Save",
+      proposed: "Counter Contract",
+      name: "My deployed counter",
+    });
+    await switcher(page).click();
+    await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
+    await expect(switcher(page)).toContainText("Testnet sandbox", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expect(page.getByRole("row", { name: /USDCx Faucet/ })).toBeVisible();
+    await expect(account).toHaveCount(0);
+
+    await clickProjectsItem(page, "My deployed counter Testnet");
+    await expect(switcher(page)).toContainText("My deployed counter", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await account.getByRole("cell", { name: "Counter Contract" }).click();
+    // The same account, not one deployed again: its address is the URL's path.
+    await expect(page).toHaveURL(
+      (url) => url.pathname === new URL(accountUrl).pathname,
+    );
+    expect(await nonce(page)).toBe(nonceBefore);
+    await expectCount(page, 6);
+    // Its store came back too, not only the list: the account still transacts.
+    await invokeAndSubmit(page, "increment_count");
+    await expectCount(page, 11);
   });
 });

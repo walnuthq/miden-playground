@@ -1,5 +1,10 @@
 import { expect, type Page } from "@playwright/test";
-import { MOCK_SUBMIT, MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
+import {
+  createWallet,
+  MOCK_SUBMIT,
+  MOCK_TIMEOUT,
+  newMockChainSandbox,
+} from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { submitDialog } from "./settled";
 import { logBrowserErrors } from "./tutorial";
@@ -9,14 +14,6 @@ import { logBrowserErrors } from "./tutorial";
 // dialog offers what the account holds, with the token read from the node;
 // the MockChain has no node to ask, and it's the only place left where the
 // Playground creates wallets and faucets, so only that side is covered here.
-
-const createWallet = async (page: Page, name: string) => {
-  await page.getByRole("button", { name: "Create new account" }).click();
-  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
-  await submitDialog(dialog, "Create", MOCK_SUBMIT);
-};
 
 // A public faucet of TOK with 2 decimals, not the 6 the app assumes by default.
 const createFaucet = async (page: Page) => {

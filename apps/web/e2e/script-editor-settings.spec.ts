@@ -75,9 +75,24 @@ test("script: editor settings (minimap, font size)", async ({ page }) => {
   // before the press, which Playwright's click doesn't do: run the action from
   // the command palette.
   await test.step("toggle the minimap from the command palette", async () => {
-    await page.locator(".monaco-editor .view-lines").first().click();
-    await page.keyboard.press("F1");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    const palette = page.locator(".quick-input-widget");
+    // Monaco's stylesheet comes from a CDN, after the editor shows: until then
+    // a click can land beside its text input, and the keys go nowhere.
+    await expect(async () => {
+      await page
+        .locator(".monaco-editor .view-lines")
+        .first()
+        .click({ timeout: 2_000 });
+      await page.keyboard.press("F1");
+      await expect(palette.locator("input.input")).toBeFocused({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.type("Toggle Minimap");
+    await expect(palette.locator(".monaco-list-row.focused")).toContainText(
+      "Toggle Minimap",
+    );
     await page.keyboard.press("Enter");
     await expect
       .poll(async () => (await editorOptions(page)).minimap)

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { launchExample } from "./example";
+import { startExample } from "./example";
 import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "./mock-chain";
 import { test as mockChainTest } from "./mock-chain-start";
 import { expectTestnetBadge } from "./projects-menu";
@@ -115,10 +115,11 @@ test("resume a tutorial left for an example or a sandbox", async ({ page }) => {
   const wallet = await startTutorial1WithWallet(page);
 
   await test.step("leave it for an example", async () => {
-    await launchExample(page, {
-      title: "Counter Contract",
-      accountName: "Counter Contract",
-    });
+    // Not `launchExample`: its account is still being deployed when the
+    // tutorial is resumed, which abandons the deploy.
+    await startExample(page);
+    await expectTestnetBadge(page);
+    await expect(wallet()).toBeHidden();
     await expectTutorial1Resumed(page, wallet);
   });
 

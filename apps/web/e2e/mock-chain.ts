@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { networkBadge, openSynced, switcher } from "./projects-menu";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   startTutorial,
@@ -14,6 +15,8 @@ export const MOCK_TIMEOUT = 30_000;
 // How `submitDialog` (./settled.ts) and `submitPreview` (./example.ts) submit
 // there: nothing is remote, so a failure isn't transient and fails at once.
 export const MOCK_SUBMIT = { timeout: MOCK_TIMEOUT, retries: 0 };
+// The store of the app's client there: the SDK's default name.
+export const MOCK_CHAIN_STORE = "mock_client_db";
 // Its addresses carry its own prefix, on the pages and in their URLs.
 export const MOCK_ACCOUNT_URL = /\/accounts\/mmck1[0-9a-z]+$/;
 // The header badge once the switch to the MockChain is over.
@@ -67,6 +70,18 @@ export const newMockChainSandbox = async (page: Page) => {
   ).toBeVisible();
   await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
   await expectNewMockChainSandbox(page);
+};
+
+// Creates a wallet from the accounts page, which is open.
+export const createWallet = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: "Create new account" }).click();
+  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
+  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText(
+    "Public",
+  );
 };
 
 // Leaves the MockChain tutorial titled `tutorial` for the one titled `via`,

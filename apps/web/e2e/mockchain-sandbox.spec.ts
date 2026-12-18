@@ -9,6 +9,7 @@ import {
 } from "./example";
 import {
   clientPanics,
+  createWallet,
   expectNewMockChainSandbox,
   MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
@@ -55,17 +56,6 @@ const mdnAmount = (page: Page) =>
     .filter({ hasText: "(Faucet A)" })
     .getByRole("cell")
     .last();
-
-const createWallet = async (page: Page, name: string) => {
-  await page.getByRole("button", { name: "Create new account" }).click();
-  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
-  await submitDialog(dialog, "Create", MOCK_SUBMIT);
-  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText(
-    "Public",
-  );
-};
 
 // The titles of the components the account's Components tab lists.
 const expectComponents = async (page: Page, titles: string[]) => {
