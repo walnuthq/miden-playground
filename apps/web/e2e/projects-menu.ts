@@ -45,7 +45,16 @@ export const openSubmenu = async (page: Page, name: string) => {
   // A menu stays visible while it animates out: after a click on one of its
   // items it would pass for open, then vanish. Hence `data-open` below too.
   const closing = page.locator('[role="menu"][data-closed]');
+  let missed = false;
   await expect(async () => {
+    // Another submenu can have opened under the pointer. Its overlay then takes
+    // the clicks meant for the trigger until the pointer moves, and
+    // Playwright's doesn't between two tries: start over from closed menus.
+    if (missed) {
+      await page.mouse.move(0, 0);
+      await closeMenu(page);
+    }
+    missed = true;
     await expect(closing).toHaveCount(0, { timeout: 2_000 });
     if (await menu.isVisible()) return;
     if ((await page.getByRole("menu").count()) === 0) {
@@ -53,7 +62,7 @@ export const openSubmenu = async (page: Page, name: string) => {
     }
     await page
       .getByRole("menuitem", { name, exact: true })
-      .click({ timeout: 5_000 });
+      .click({ timeout: 2_000 });
     await expect(menu).toHaveAttribute("data-open", "", { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   return menu;
@@ -72,6 +81,27 @@ export const clickProjectsItem = async (page: Page, name: string) => {
       .click({ timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
 };
+
+// Saves the workspace under `name` through `item` ("Save" with no active
+// project, or "Save as…"), checking the name the dialog proposes first.
+export const saveProjectAs = async (
+  page: Page,
+  { item, proposed, name }: { item: string; proposed: string; name: string },
+) => {
+  await clickProjectsItem(page, item);
+  const dialog = page.getByRole("dialog", { name: /^Save Project/ });
+  const input = dialog.getByLabel("Name");
+  await expect(input).toHaveValue(proposed);
+  await input.fill(name);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Project saved.").last()).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(switcher(page)).toContainText(name);
+};
+
+// Opens a saved project from the submenu, whose items read "<name> <network>".
+export const openProject = (page: Page, item: string) =>
+  clickProjectsItem(page, item);
 
 export const closeMenu = async (page: Page) => {
   await page.keyboard.press("Escape");

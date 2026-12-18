@@ -9,7 +9,9 @@ import {
   clickProjectsItem,
   closeMenu,
   networkBadge,
+  openProject,
   openProjectsMenu,
+  saveProjectAs,
   switcher,
 } from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
@@ -37,26 +39,6 @@ const expectNetworkSwitch = async (
     timeout: TRANSACTION_TIMEOUT,
   });
 };
-
-// Saves the workspace under `name` through `item` ("Save" with no active
-// project, or "Save as…"), checking the name the dialog proposes first.
-const saveProjectAs = async (
-  page: Page,
-  { item, proposed, name }: { item: string; proposed: string; name: string },
-) => {
-  await clickProjectsItem(page, item);
-  const dialog = page.getByRole("dialog", { name: /^Save Project/ });
-  const input = dialog.getByLabel("Name");
-  await expect(input).toHaveValue(proposed);
-  await input.fill(name);
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Project saved.").last()).toBeVisible();
-  await expect(dialog).toBeHidden();
-  await expect(switcher(page)).toContainText(name);
-};
-
-// Opens a saved project from the submenu, whose items read "<name> <network>".
-const openProject = (page: Page, item: string) => clickProjectsItem(page, item);
 
 // Stamps a saved project's store with a newer client version, which the
 // running client then refuses to import (as after a rollback).
@@ -433,14 +415,14 @@ const savedTutorial = (page: Page, id: string) =>
 // A deploy that succeeds after the user left the example must not write into
 // the next workspace either: the Miden client is the same instance across a
 // switch, so a transaction submitted after the next store was imported could
-// land in that store. The switch takes about 10.4 s, as long as either
-// request's deadline, so neither can be held through it alone. Hold C: the
-// switch starts when the prover is called, the prover is held for its
-// deadline minus 3 s, then the submit is held until the next tutorial's
-// `Counter Contract` is listed (its store is imported), or for the
-// submit deadline minus 3 s, then let through. The test asserts the submit was answered after the
-// import, then that nothing of the deploy shows up in the tutorial or in its
-// saved store.
+// land in that store. The app imports the next store once the proof in progress
+// is in, and the deploy submits after that. So the prover is held only until
+// the switch asks for the old store to be deleted: released before, the deploy
+// could submit first; held longer, it would hold the switch too, and run into
+// the prover's deadline. The submit is held until the next tutorial's `Counter
+// Contract` is listed (its store is imported). The test asserts the submit was
+// answered after the import, then that nothing of the deploy shows up in the
+// tutorial or in its saved store.
 test("a deploy that succeeds after leaving its example doesn't reach the next workspace", async ({
   page,
 }) => {
@@ -462,6 +444,10 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   const proverStarted = new Promise<void>((resolve) => {
     proverFired = resolve;
   });
+  let releaseProver = () => {};
+  const switching = new Promise<void>((resolve) => {
+    releaseProver = resolve;
+  });
   let imported = false;
   let importedBeforeSubmit = false;
   let submitted = false;
@@ -469,9 +455,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   // a request replayed from Node is refused by their load balancer).
   await page.route(/prover/, async (route) => {
     proverFired();
-    await new Promise((resolve) =>
-      setTimeout(resolve, PROVER_DEADLINE_MS - 3_000),
-    );
+    await switching;
     await route.continue();
   });
   await page.route(SUBMIT_ROUTE, async (route) => {
@@ -496,7 +480,13 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
 
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "Tutorials" }).click();
+  // Dexie's message, when a store it holds open is to be deleted.
+  const storeDeleted = page.waitForEvent("console", (message) =>
+    message.text().includes("wants to delete database"),
+  );
   await page.getByRole("menuitem", { name: /^10\. / }).click();
+  await storeDeleted;
+  releaseProver();
   await expect(switcher(page)).toContainText(tutorial10, { timeout: 60_000 });
   // The tutorial's own Counter Contract, in its state from the start.
   await expect(counterLinks).toHaveCount(1, { timeout: 60_000 });
@@ -508,7 +498,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   ).toBe(true);
   expect(
     importedBeforeSubmit,
-    "the switch outlasted both holds: re-measure, see the comment above",
+    "the deploy submitted before the import: the order changed, see the comment above",
   ).toBe(true);
   // Observed: applying the answered transaction fails in the new store (its
   // account isn't there), and the deploy ends by logging "deploy abandoned".
