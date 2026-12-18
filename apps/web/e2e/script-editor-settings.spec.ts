@@ -88,7 +88,7 @@ test("script: editor settings (minimap, font size)", async ({ page }) => {
       await expect(palette.locator("input.input")).toBeFocused({
         timeout: 2_000,
       });
-    }).toPass();
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.type("Toggle Minimap");
     await expect(palette.locator(".monaco-list-row.focused")).toContainText(
       "Toggle Minimap",

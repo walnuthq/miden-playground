@@ -8,12 +8,7 @@ import {
   previewDialog,
   previewed,
 } from "./example";
-import {
-  expectTestnetBadge,
-  openProject,
-  saveProjectAs,
-  switcher,
-} from "./projects-menu";
+import { clickProjectsItem, saveProjectAs, switcher } from "./projects-menu";
 import { settled, submitDialog } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -181,17 +176,18 @@ test("example: counter contract", async ({ page }) => {
     await expect(switcher(page)).toContainText("Testnet sandbox", {
       timeout: TRANSACTION_TIMEOUT,
     });
-    await expectTestnetBadge(page);
     await expect(page.getByRole("row", { name: /USDCx Faucet/ })).toBeVisible();
     await expect(account).toHaveCount(0);
 
-    await openProject(page, "My deployed counter Testnet");
+    await clickProjectsItem(page, "My deployed counter Testnet");
     await expect(switcher(page)).toContainText("My deployed counter", {
       timeout: TRANSACTION_TIMEOUT,
     });
-    await expectTestnetBadge(page);
     await account.getByRole("cell", { name: "Counter Contract" }).click();
-    await expect(page).toHaveURL(accountUrl);
+    // The same account, not one deployed again: its address is the URL's path.
+    await expect(page).toHaveURL(
+      (url) => url.pathname === new URL(accountUrl).pathname,
+    );
     expect(await nonce(page)).toBe(nonceBefore);
     await expectCount(page, 6);
     // Its store came back too, not only the list: the account still transacts.

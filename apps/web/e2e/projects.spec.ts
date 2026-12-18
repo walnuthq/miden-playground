@@ -9,7 +9,6 @@ import {
   clickProjectsItem,
   closeMenu,
   networkBadge,
-  openProject,
   openProjectsMenu,
   saveProjectAs,
   switcher,
@@ -39,6 +38,9 @@ const expectNetworkSwitch = async (
     timeout: TRANSACTION_TIMEOUT,
   });
 };
+
+// Opens a saved project from the submenu, whose items read "<name> <network>".
+const openProject = (page: Page, item: string) => clickProjectsItem(page, item);
 
 // Stamps a saved project's store with a newer client version, which the
 // running client then refuses to import (as after a rollback).
@@ -482,7 +484,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   await page.getByRole("menuitem", { name: "Tutorials" }).click();
   // Dexie's message, when a store it holds open is to be deleted.
   const storeDeleted = page.waitForEvent("console", (message) =>
-    message.text().includes("wants to delete database"),
+    message.text().includes("wants to delete database 'MidenClientDB_mtst'"),
   );
   await page.getByRole("menuitem", { name: /^10\. / }).click();
   await storeDeleted;
@@ -498,7 +500,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   ).toBe(true);
   expect(
     importedBeforeSubmit,
-    "the deploy submitted before the import: the order changed, see the comment above",
+    "the next store wasn't imported while the submit was held: the order changed, see the comment above",
   ).toBe(true);
   // Observed: applying the answered transaction fails in the new store (its
   // account isn't there), and the deploy ends by logging "deploy abandoned".

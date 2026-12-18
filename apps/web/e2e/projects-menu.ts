@@ -45,16 +45,16 @@ export const openSubmenu = async (page: Page, name: string) => {
   // A menu stays visible while it animates out: after a click on one of its
   // items it would pass for open, then vanish. Hence `data-open` below too.
   const closing = page.locator('[role="menu"][data-closed]');
-  let missed = false;
+  let retrying = false;
   await expect(async () => {
     // Another submenu can have opened under the pointer. Its overlay then takes
     // the clicks meant for the trigger until the pointer moves, and
     // Playwright's doesn't between two tries: start over from closed menus.
-    if (missed) {
+    if (retrying) {
       await page.mouse.move(0, 0);
-      await closeMenu(page);
+      await closeMenu(page, { timeout: 2_000 });
     }
-    missed = true;
+    retrying = true;
     await expect(closing).toHaveCount(0, { timeout: 2_000 });
     if (await menu.isVisible()) return;
     if ((await page.getByRole("menu").count()) === 0) {
@@ -99,12 +99,8 @@ export const saveProjectAs = async (
   await expect(switcher(page)).toContainText(name);
 };
 
-// Opens a saved project from the submenu, whose items read "<name> <network>".
-export const openProject = (page: Page, item: string) =>
-  clickProjectsItem(page, item);
-
-export const closeMenu = async (page: Page) => {
+export const closeMenu = async (page: Page, options?: { timeout: number }) => {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("menu")).toHaveCount(0, options);
 };
