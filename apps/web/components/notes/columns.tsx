@@ -19,6 +19,7 @@ import { type InputNote, noteStates } from "@/lib/types/note";
 import { formatId } from "@/lib/utils";
 import { executionError } from "@/lib/utils/execution-error";
 import { noteConsumed } from "@/lib/utils/note";
+import { swapOrder } from "@/lib/utils/swap-order";
 import { accountAddress } from "@/lib/web-client";
 
 const InputNoteSenderCell = ({ inputNote }: { inputNote: InputNote }) => {
@@ -66,7 +67,9 @@ const InputNoteActionsCell = ({ inputNote }: { inputNote: InputNote }) => {
         <MoreVertical className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-auto" align="end">
+        {/* An order never goes through a plain consume. */}
         {!noteConsumed(inputNote) &&
+          !swapOrder(inputNote) &&
           targetAccount &&
           isAuthorized(targetAccount) && (
             <DropdownMenuItem

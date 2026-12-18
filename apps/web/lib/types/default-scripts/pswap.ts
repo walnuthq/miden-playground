@@ -1,0 +1,1019 @@
+import { PSWAP_NOTE_CODE } from "@/lib/constants";
+import basicWallet from "@/lib/types/default-scripts/basic-wallet";
+import { type Script, toDependency } from "@/lib/types/script";
+import { defaultProcedureExport, defaultScript } from "@/lib/utils/script";
+import { sourceFiles } from "@/lib/utils/script-files";
+
+// The standard PSWAP (partial-fill swap) note's script, verbatim from
+// miden-standards (0xMiden/protocol, tag v0.19.0,
+// crates/miden-standards/asm/standards/notes/pswap.masm): read-only, so a swap
+// order's note page links to the code tutorial 15 explains. Its root is
+// `NoteScript.pswap()`'s (note-roots.test.ts): refresh both on an SDK bump.
+export const masm = `use {Uint64} from miden::standards::types
+use {AccountId, Asset, AssetAmount, Bool, NoteArgs, NoteSerialNumber, NoteTag, NoteType} from miden::protocol::types
+use miden::core::crypto::hashes::poseidon2
+use miden::core::math::u64
+use miden::core::math::u128
+use miden::protocol::account_id
+use miden::protocol::active_account
+use miden::protocol::active_note
+use miden::protocol::asset
+use miden::protocol::note
+use miden::protocol::output_note
+use miden::standards::assets::fungible_asset
+use {MAX_AMOUNT as FUNGIBLE_ASSET_MAX_AMOUNT} from miden::standards::assets::fungible_asset
+use miden::standards::note::note_tag
+use miden::standards::notes::p2id
+use miden::standards::wallets::basic as wallet
+
+# CONSTANTS
+# =================================================================================================
+
+const NUM_STORAGE_ITEMS=7
+const NUM_ASSETS = 1
+const MAX_U32=0x0000000100000000
+
+# Attachment scheme used by both PSWAP output notes (payback P2ID + remainder PSWAP).
+# Carries the word [amount, order_id, depth, 0]. Mirrors
+# StandardNoteAttachment::PswapAttachment in the Rust standards crate.
+const PSWAP_ATTACHMENT_SCHEME = 3
+
+# The number of words in the PswapAttachment.
+const PSWAP_ATTACHMENT_NUM_WORDS = 1
+
+# Note storage layout (7 felts, loaded at STORAGE_PTR by get_bounded_storage):
+# - requested_faucet_suffix    [0]  : 1 felt
+# - requested_faucet_prefix    [1]  : 1 felt
+# - min_requested_amount       [2]  : 1 felt
+# - min_fill_step              [3]  : 1 felt
+# - payback_note_type          [4]  : 1 felt
+# - creator_id_suffix          [5]  : 1 felt
+# - creator_id_prefix          [6]  : 1 felt
+#
+# Where:
+# - requested_faucet_suffix: Suffix of the requested asset's faucet AccountId (Felt)
+# - requested_faucet_prefix: Prefix of the requested asset's faucet AccountId
+#   (AccountIdPrefix as Felt)
+# - min_requested_amount: Minimum amount of the requested fungible asset (Felt)
+# - min_fill_step: Minimum per-fill amount of the requested asset (Felt); 0 disables the floor
+# - payback_note_type: The NoteType used for the P2ID payback note
+# - creator_id_suffix: The suffix of the creator's AccountId (Felt)
+# - creator_id_prefix: The prefix of the creator's AccountId (AccountIdPrefix as Felt)
+#
+# The payback note tag is derived at runtime from the creator's account ID
+# (via note_tag::create_account_target) rather than stored.
+#
+# The remainder PSWAP note's own tag is not stored — it is lifted from the
+# active note's metadata at remainder-creation time (same asset pair => same
+# tag), saving one storage slot.
+const STORAGE_PTR = 0
+const REQUESTED_FAUCET_SUFFIX_ITEM = STORAGE_PTR
+const REQUESTED_FAUCET_PREFIX_ITEM = STORAGE_PTR + 1
+const MIN_REQUESTED_AMOUNT_ITEM = STORAGE_PTR + 2
+const MIN_FILL_STEP_ITEM = STORAGE_PTR + 3
+const PAYBACK_NOTE_TYPE_ITEM = STORAGE_PTR + 4
+const PSWAP_CREATOR_SUFFIX_ITEM = STORAGE_PTR + 5
+const PSWAP_CREATOR_PREFIX_ITEM = STORAGE_PTR + 6
+
+# Local memory offsets
+# =================================================================================================
+
+# calculate_output_amount locals
+const CALC_FILL_AMOUNT = 0
+const CALC_FILL_REFERENCE = 1
+
+# Procedure locals of load_offered_asset
+const OFFERED_REMAINING_ASSET_PTR = 0
+const OFFERED_INITIAL_ASSET_PTR = 8
+
+# create_p2id_note locals
+const P2ID_NOTE_IDX = 0
+const P2ID_REQUESTED_FAUCET_SUFFIX = 1
+const P2ID_REQUESTED_FAUCET_PREFIX = 2
+const P2ID_AMT_ACCOUNT_FILL = 3
+const P2ID_AMT_NOTE_FILL = 4
+
+# create_remainder_note locals
+const REMAINDER_NOTE_IDX = 0
+const REMAINDER_OFFERED_FAUCET_PREFIX = 1
+const REMAINDER_OFFERED_FAUCET_SUFFIX = 2
+const REMAINDER_AMT_PAYOUT = 3
+const REMAINDER_AMT_OFFERED = 4
+
+# execute_pswap locals
+const EXEC_AMT_OFFERED = 0
+const EXEC_AMT_MIN_REQUESTED = 1
+const EXEC_AMT_PAYOUT_TOTAL = 2
+const EXEC_AMT_PAYOUT_ACCOUNT_FILL = 3
+const EXEC_AMT_PAYOUT_NOTE_FILL = 4
+const EXEC_OFFERED_FAUCET_SUFFIX = 5
+const EXEC_OFFERED_FAUCET_PREFIX = 6
+const EXEC_AMT_REQUESTED_ACCOUNT_FILL = 7
+const EXEC_AMT_REQUESTED_NOTE_FILL = 8
+const EXEC_AMT_FILL_REFERENCE = 9
+
+# Local memory for the parent's PswapAttachment word [amount, order_id, depth, 0]:
+# write the word at PARENT_ATTACHMENT_PTR, read back only the depth at DEPTH_OFFSET.
+const PARENT_ATTACHMENT_PTR = 0
+const PARENT_ATTACHMENT_DEPTH_OFFSET = 2
+
+# ERRORS
+# =================================================================================================
+
+const ERR_PSWAP_WRONG_NUMBER_OF_STORAGE_ITEMS="PSWAP script expects exactly 7 note storage items"
+const ERR_PSWAP_WRONG_NUMBER_OF_ASSETS="PSWAP script requires exactly one note asset"
+const ERR_PSWAP_OFFERED_ASSET_ALTERED="PSWAP offered asset differs from the asset the note was created with"
+const ERR_PSWAP_OUTPUT_ALTERED="PSWAP output was altered before sealing"
+const ERR_PSWAP_FILL_SUM_OVERFLOW="PSWAP account_fill + note_fill overflows u64"
+const ERR_PSWAP_NOT_VALID_ASSET_AMOUNT="PSWAP computed amount exceeds max fungible asset amount"
+const ERR_PSWAP_PAYOUT_OVERFLOW="PSWAP payout quotient does not fit in u64"
+const ERR_PSWAP_FILL_BELOW_MINIMUM="PSWAP fill amount is below the minimum fill step"
+const ERR_PSWAP_ATTACHMENT_INCORRECT_NUMBER_OF_WORDS="PSWAP attachment must consist of exactly one word"
+const ERR_PSWAP_PARENT_DEPTH_NOT_U32="PSWAP parent depth carried in the consumed note attachment is not a u32"
+const ERR_PSWAP_DEPTH_OVERFLOW="PSWAP lineage depth exceeds u32"
+
+# U64 VALIDATION
+# =================================================================================================
+
+#! Asserts that the u64 value represented by [lo, hi] on the stack is a valid fungible asset
+#! amount, i.e. <= FUNGIBLE_ASSET_MAX_AMOUNT (2^63 - 2^31).
+#!
+#! Inputs:  [lo, hi]
+#! Outputs: [lo, hi]
+#!
+#! Panics if the value exceeds FUNGIBLE_ASSET_MAX_AMOUNT.
+proc assert_valid_asset_amount(value: Uint64) -> Uint64
+    dup.1 dup.1
+    # => [lo, hi, lo, hi]
+
+    push.FUNGIBLE_ASSET_MAX_AMOUNT u32split
+    # => [max_lo, max_hi, lo, hi, lo, hi]
+
+    exec.u64::lte
+    # => [is_lte, lo, hi]
+
+    assert.err=ERR_PSWAP_NOT_VALID_ASSET_AMOUNT
+    # => [lo, hi]
+end
+
+# PRICE CALCULATION
+# =================================================================================================
+
+#! Computes the proportional amount of offered tokens for a given fill amount.
+#!
+#! Formula: \`payout = floor((offered * fill_amount) / fill_reference)\`, where the caller passes
+#! \`fill_reference = max(total_fill, min_requested_amount)\` so an over-fill divides by the fill
+#! itself (whole offered side) rather than \`min_requested_amount\` (see \`execute_pswap\`).
+#!
+#! The intermediate product \`offered * fill_amount\` is computed as a full
+#! u128 via \`u64::widening_mul\`, then divided by \`fill_reference\` (extended to
+#! u128) via \`u128::div\`. This gives exact integer precision with one floor
+#! division at the end, each input is safe
+#! up to \`FungibleAsset::MAX ≈ 2^63\`, and the resulting quotient
+#! \`payout ≤ offered\` always fits back in u64 (asserted via the upper-half
+#! limb check below).
+#!
+#! Inputs: [offered, fill_reference, fill_amount] (offered on top)
+#! Outputs: [payout_amount]
+#!
+@locals(2)
+# CALC_FILL_AMOUNT:      this leg's fill amount
+# CALC_FILL_REFERENCE: max(total_fill, min_requested_amount) — the fill that maps to the whole offered side
+proc calculate_output_amount(
+    offered: AssetAmount,
+    fill_reference: AssetAmount,
+    fill_amount: AssetAmount
+) -> AssetAmount
+    movup.2 loc_store.CALC_FILL_AMOUNT
+    # => [offered, fill_reference]
+
+    swap loc_store.CALC_FILL_REFERENCE
+    # => [offered]
+
+    u32split
+    # => [off_lo, off_hi]
+
+    loc_load.CALC_FILL_AMOUNT u32split
+    # => [fill_lo, fill_hi, off_lo, off_hi]
+
+    exec.u64::widening_mul
+    # => [p0, p1, p2, p3]
+
+    loc_load.CALC_FILL_REFERENCE u32split
+    # => [fill_ref_lo, fill_ref_hi, p0, p1, p2, p3]
+
+    push.0 movdn.2 push.0 movdn.3
+    # => [fill_ref_lo, fill_ref_hi, 0, 0, p0, p1, p2, p3]
+
+    exec.u128::div
+    # => [q0, q1, q2, q3]  (quotient, little-endian limbs)
+
+    # assert whether the output fits in u64
+    movup.3 eq.0 assert.err=ERR_PSWAP_PAYOUT_OVERFLOW
+    # => [q0, q1, q2]
+
+    movup.2 eq.0 assert.err=ERR_PSWAP_PAYOUT_OVERFLOW
+    # => [q0, q1]
+
+    exec.assert_valid_asset_amount
+    # => [q0, q1]
+
+    # Reconstruct the u64 quotient as a single felt: \`q0 + q1 * 2^32\`.
+    swap mul.MAX_U32 add
+    # => [payout_amount]
+end
+
+#! Returns the larger of two field elements, compared as unsigned integers. Callers must pass
+#! values below the field modulus; asset amounts (<= FUNGIBLE_ASSET_MAX_AMOUNT) always satisfy this.
+#!
+#! Inputs:  [a, b]
+#! Outputs: [max(a, b)]
+proc max(a: felt, b: felt) -> felt
+    dup.1 dup.1 lt
+    # => [b_lt_a, a, b]
+    cdrop
+    # => [max(a, b)]
+end
+
+#! Returns the smaller of two field elements, compared as unsigned integers.
+#!
+#! Inputs:  [a, b]
+#! Outputs: [min(a, b)]
+proc min(a: felt, b: felt) -> felt
+    dup dup.2 lt
+    # => [a_lt_b, a, b]
+    cdrop
+    # => [min(a, b)]
+end
+
+# OUTPUT NOTE VALIDATION AND SEALING
+# =================================================================================================
+
+#! Checks the completed output's asset, then seals it. Call after all asset callbacks finish.
+#! Callbacks cannot replace the asset argument today, but a native issuer's
+#! callback can add to the output's balance without changing its asset count, so the full asset
+#! commitment must still be checked.
+#!
+#! The PSWAP attachment is added before callbacks and cannot be replaced or removed.
+#! Additional public attachments are allowed before sealing.
+#!
+#! Inputs: [EXPECTED_ASSET_ID, EXPECTED_ASSET_VALUE, note_idx]
+#! Outputs: []
+proc validate_and_seal_output_note(expected_asset: Asset, note_idx: u16)
+    exec.poseidon2::merge
+    # => [EXPECTED_ASSETS_COMMITMENT, note_idx]
+
+    movup.4
+    # => [note_idx, EXPECTED_ASSETS_COMMITMENT]
+
+    dup exec.output_note::get_assets_info
+    # => [ASSETS_COMMITMENT, num_assets, note_idx, EXPECTED_ASSETS_COMMITMENT]
+
+    movup.4 eq.NUM_ASSETS assert.err=ERR_PSWAP_OUTPUT_ALTERED
+    # => [ASSETS_COMMITMENT, note_idx, EXPECTED_ASSETS_COMMITMENT]
+
+    movup.4 movdn.8
+    # => [ASSETS_COMMITMENT, EXPECTED_ASSETS_COMMITMENT, note_idx]
+
+    assert_eqw.err=ERR_PSWAP_OUTPUT_ALTERED
+    # => [note_idx]
+
+    exec.output_note::seal
+    # => []
+end
+
+# P2ID NOTE CREATION PROCEDURE
+# =================================================================================================
+
+#! Creates a P2ID output note for the swap creator.
+#!
+#! Derives a unique serial number by incrementing the least significant element
+#! of the provided serial, creates the output note using p2id::create_output_note, sets the
+#! attachment, and adds the requested assets (from the consumer's account vault
+#! and/or from another note in the same transaction), then verifies and seals the output.
+#!
+#! Inputs: [creator_suffix, creator_prefix, note_type, SERIAL_NUM,
+#!          faucet_suffix, faucet_prefix, amt_account_fill, amt_note_fill]
+#! Outputs: []
+#!
+@locals(5)
+# P2ID_NOTE_IDX                : note_idx
+# P2ID_REQUESTED_FAUCET_SUFFIX : faucet_suffix
+# P2ID_REQUESTED_FAUCET_PREFIX : faucet_prefix
+# P2ID_AMT_ACCOUNT_FILL        : amt_account_fill
+# P2ID_AMT_NOTE_FILL           : amt_note_fill
+proc create_p2id_note(
+    creator: AccountId,
+    note_type: NoteType,
+    serial_num: NoteSerialNumber,
+    faucet: AccountId,
+    amt_account_fill: AssetAmount,
+    amt_note_fill: AssetAmount
+)
+    # Derive P2ID serial: increment least significant element
+    movup.3 add.1 movdn.3
+    # => [creator_suffix, creator_prefix, note_type, P2ID_SERIAL_NUM,
+    #     faucet_suffix, faucet_prefix, amt_account_fill, amt_note_fill]
+
+    # Derive the payback tag from the creator's account ID prefix
+    dup.1
+    # => [creator_prefix, creator_suffix, creator_prefix, note_type, P2ID_SERIAL_NUM, ...]
+    exec.note_tag::create_account_target
+    # => [tag, creator_suffix, creator_prefix, note_type, P2ID_SERIAL_NUM, ...]
+    movdn.2
+    # => [creator_suffix, creator_prefix, tag, note_type, P2ID_SERIAL_NUM, ...]
+
+    exec.p2id::create_output_note
+    # => [note_idx, faucet_suffix, faucet_prefix, amt_account_fill, amt_note_fill]
+
+    loc_store.P2ID_NOTE_IDX
+    loc_store.P2ID_REQUESTED_FAUCET_SUFFIX
+    loc_store.P2ID_REQUESTED_FAUCET_PREFIX
+    loc_store.P2ID_AMT_ACCOUNT_FILL
+    loc_store.P2ID_AMT_NOTE_FILL
+    # => []
+
+    # The add cannot overflow: \`execute_pswap\` overflow-checks and validates the fill sum first.
+    loc_load.P2ID_NOTE_IDX
+    # => [note_idx]
+
+    push.0
+    # => [0, note_idx]
+
+    exec.get_current_depth
+    # => [depth, 0, note_idx]
+
+    exec.get_order_id
+    # => [order_id, depth, 0, note_idx]
+
+    loc_load.P2ID_AMT_ACCOUNT_FILL loc_load.P2ID_AMT_NOTE_FILL add
+    # => [total_fill, order_id, depth, 0, note_idx]
+
+    push.PSWAP_ATTACHMENT_SCHEME
+    # => [PSWAP_ATTACHMENT_SCHEME, total_fill, order_id, depth, 0, note_idx]
+
+    exec.output_note::add_word_attachment
+    # => []
+
+    # Move account_fill_amount from consumer's vault to P2ID note (if > 0)
+    loc_load.P2ID_AMT_ACCOUNT_FILL neq.0
+    # => [has_account_fill]
+
+    if.true
+        # create the asset
+        loc_load.P2ID_AMT_ACCOUNT_FILL
+        loc_load.P2ID_REQUESTED_FAUCET_PREFIX
+        loc_load.P2ID_REQUESTED_FAUCET_SUFFIX
+        # => [faucet_suffix, faucet_prefix, amt_account_fill]
+
+        exec.fungible_asset::create
+        # => [ASSET_ID, ASSET_VALUE]
+
+        # pad the stack for the call
+        padw push.0.0.0 loc_load.P2ID_NOTE_IDX swapdw
+        # => [ASSET_ID, ASSET_VALUE, note_idx, pad(7)]
+
+        call.wallet::move_asset_to_note
+        # => [pad(16)]
+
+        dropw dropw dropw dropw
+        # => []
+    end
+    # => []
+
+    # Add note_fill_amount directly to P2ID note (no vault debit, if > 0)
+    loc_load.P2ID_AMT_NOTE_FILL neq.0
+    # => [has_note_fill]
+
+    if.true
+        loc_load.P2ID_NOTE_IDX
+        # => [note_idx]
+
+        # create the asset
+        loc_load.P2ID_AMT_NOTE_FILL
+        loc_load.P2ID_REQUESTED_FAUCET_PREFIX
+        loc_load.P2ID_REQUESTED_FAUCET_SUFFIX
+        # => [faucet_suffix, faucet_prefix, amt_note_fill, note_idx]
+
+        exec.fungible_asset::create
+        # => [ASSET_ID, ASSET_VALUE, note_idx]
+
+        exec.output_note::add_asset
+        # => []
+    end
+    # => []
+
+    loc_load.P2ID_NOTE_IDX
+    # => [note_idx]
+
+    loc_load.P2ID_AMT_ACCOUNT_FILL loc_load.P2ID_AMT_NOTE_FILL add
+    # => [total_fill, note_idx]
+
+    loc_load.P2ID_REQUESTED_FAUCET_PREFIX loc_load.P2ID_REQUESTED_FAUCET_SUFFIX
+    # => [requested_faucet_suffix, requested_faucet_prefix, total_fill, note_idx]
+
+    exec.fungible_asset::create
+    # => [EXPECTED_ASSET_ID, EXPECTED_ASSET_VALUE, note_idx]
+
+    exec.validate_and_seal_output_note
+    # => []
+end
+
+# REMAINDER NOTE CREATION PROCEDURE
+# =================================================================================================
+
+#! Creates a PSWAP remainder output note for partial fills.
+#!
+#! Updates the requested amount in note storage, builds a new remainder recipient
+#! (using the active note's script root and a serial derived by incrementing the
+#! most significant element of the active note's serial number), creates the output
+#! note, sets the attachment, adds the remaining offered asset, then verifies and seals the output.
+#!
+#! Inputs:  [offered_faucet_suffix, offered_faucet_prefix,
+#!           amt_payout, amt_offered,
+#!           remaining_requested, note_type, tag]
+#! Outputs: []
+#!
+@locals(5)
+# REMAINDER_NOTE_IDX              : note_idx
+# REMAINDER_OFFERED_FAUCET_SUFFIX : offered_faucet_suffix
+# REMAINDER_OFFERED_FAUCET_PREFIX : offered_faucet_prefix
+# REMAINDER_AMT_PAYOUT            : amt_payout
+# REMAINDER_AMT_OFFERED           : amt_offered
+proc create_remainder_note(
+    offered_faucet: AccountId,
+    amt_payout: AssetAmount,
+    amt_offered: AssetAmount,
+    remaining_requested: AssetAmount,
+    note_type: NoteType,
+    tag: NoteTag
+)
+    # Store offered asset info to locals (top element stored first)
+    loc_store.REMAINDER_OFFERED_FAUCET_SUFFIX
+    loc_store.REMAINDER_OFFERED_FAUCET_PREFIX
+    loc_store.REMAINDER_AMT_PAYOUT
+    loc_store.REMAINDER_AMT_OFFERED
+    # => [remaining_requested, note_type, tag]
+
+    # Update note storage with new requested amount (needed by compute_and_store_recipient)
+    mem_store.MIN_REQUESTED_AMOUNT_ITEM
+    # => [note_type, tag]
+
+    # Build PSWAP remainder recipient using the same script as the active note.
+    exec.active_note::get_script_root
+    # => [SCRIPT_ROOT, note_type, tag]
+
+    # Derive remainder serial: increment most significant element
+    exec.active_note::get_serial_number
+    # => [s0, s1, s2, s3, SCRIPT_ROOT, note_type, tag]
+
+    movup.3 add.1 movdn.3
+    # => [s0, s1, s2, s3+1, SCRIPT_ROOT, note_type, tag]
+
+    # Build recipient from all note storage items (now with updated requested amount)
+    push.NUM_STORAGE_ITEMS push.STORAGE_PTR
+    # => [storage_ptr, num_storage_items, SERIAL_NUM', SCRIPT_ROOT, note_type, tag]
+
+    exec.note::compute_and_store_recipient
+    # => [RECIPIENT, note_type, tag]
+
+    movup.4 movup.5
+    # => [tag, note_type, RECIPIENT]
+
+    # Note creation must originate from the account context, so route through the account's
+    # \`create_note\` procedure. Pad the stack for the \`call\` convention.
+    push.0 movdn.6 push.0 movdn.6 padw padw swapdw
+    # => [tag, note_type, RECIPIENT, pad(10)]
+
+    call.wallet::create_note
+    # => [note_idx, pad(15)]
+
+    movdn.15 dropw dropw dropw drop drop drop
+    # => [note_idx]
+
+    dup loc_store.REMAINDER_NOTE_IDX
+    # => [note_idx]
+
+    push.0
+    # => [0, note_idx]
+
+    exec.get_current_depth
+    # => [depth, 0, note_idx]
+
+    exec.get_order_id
+    # => [order_id, depth, 0, note_idx]
+
+    loc_load.REMAINDER_AMT_PAYOUT
+    # => [amt_payout, order_id, depth, 0, note_idx]
+
+    push.PSWAP_ATTACHMENT_SCHEME
+    # => [PSWAP_ATTACHMENT_SCHEME, amt_payout, order_id, depth, 0, note_idx]
+
+    exec.output_note::add_word_attachment
+    # => []
+
+    # Add remaining offered asset: remainder_amount = amt_offered - amt_payout.
+    # Sub cannot underflow: amt_payout <= amt_offered by construction in
+    # \`calculate_output_amount\`.
+    loc_load.REMAINDER_NOTE_IDX
+    # => [note_idx]
+
+    loc_load.REMAINDER_AMT_OFFERED loc_load.REMAINDER_AMT_PAYOUT sub
+    # => [remainder_amount, note_idx]
+
+    loc_load.REMAINDER_OFFERED_FAUCET_PREFIX
+    loc_load.REMAINDER_OFFERED_FAUCET_SUFFIX
+    # => [offered_faucet_suffix, offered_faucet_prefix, remainder_amount, note_idx]
+
+    exec.fungible_asset::create
+    # => [ASSET_ID, ASSET_VALUE, note_idx]
+
+    exec.output_note::add_asset
+    # => []
+
+    loc_load.REMAINDER_NOTE_IDX
+    # => [note_idx]
+
+    loc_load.REMAINDER_AMT_OFFERED loc_load.REMAINDER_AMT_PAYOUT sub
+    # => [remainder_amount, note_idx]
+
+    loc_load.REMAINDER_OFFERED_FAUCET_PREFIX loc_load.REMAINDER_OFFERED_FAUCET_SUFFIX
+    # => [offered_faucet_suffix, offered_faucet_prefix, remainder_amount, note_idx]
+
+    exec.fungible_asset::create
+    # => [EXPECTED_ASSET_ID, EXPECTED_ASSET_VALUE, note_idx]
+
+    exec.validate_and_seal_output_note
+    # => []
+end
+
+#! Checks if the currently consuming account is the creator of the note.
+#!
+#! Inputs: [creator_id_suffix, creator_id_prefix]
+#! Outputs: [is_creator]
+#!
+proc is_consumer_creator(creator_id: AccountId) -> Bool
+    exec.active_account::get_id
+    # => [acct_id_suffix, acct_id_prefix, creator_id_suffix, creator_id_prefix]
+
+    exec.account_id::eq
+    # => [is_creator]
+end
+
+#! Loads the note's single offered asset, asserting it equals the amount the note was created with.
+#!
+#! Inputs: []
+#! Outputs: [ASSET_ID, ASSET_VALUE]
+#!
+#! Panics if:
+#! - the note does not carry exactly one remaining asset.
+#! - the note was not created with exactly one asset.
+#! - the remaining offered asset differs from the asset the note was created with.
+#!
+@locals(16)
+proc load_offered_asset() -> Asset
+    locaddr.OFFERED_REMAINING_ASSET_PTR exec.active_note::remove_all_assets
+    # => [num_assets]
+
+    push.NUM_ASSETS eq assert.err=ERR_PSWAP_WRONG_NUMBER_OF_ASSETS
+    # => []
+
+    # initial assets are unaffected by removals; require exactly one
+    locaddr.OFFERED_INITIAL_ASSET_PTR exec.active_note::get_initial_assets
+    # => [num_initial_assets]
+
+    eq.NUM_ASSETS assert.err=ERR_PSWAP_OFFERED_ASSET_ALTERED
+    # => []
+
+    locaddr.OFFERED_REMAINING_ASSET_PTR exec.asset::load
+    # => [ASSET_ID, ASSET_VALUE]
+
+    locaddr.OFFERED_INITIAL_ASSET_PTR exec.asset::load
+    # => [INITIAL_ASSET_ID, INITIAL_ASSET_VALUE, ASSET_ID, ASSET_VALUE]
+
+    # the remaining offered asset must equal the initial one
+    movupw.2 assert_eqw.err=ERR_PSWAP_OFFERED_ASSET_ALTERED
+    assert_eqw.err=ERR_PSWAP_OFFERED_ASSET_ALTERED
+    # => []
+
+    locaddr.OFFERED_REMAINING_ASSET_PTR exec.asset::load
+    # => [ASSET_ID, ASSET_VALUE]
+end
+
+#! Reclaims the note's remaining assets back to the creator's vault.
+#!
+#! Called when the consumer IS the creator (cancel/reclaim path).
+#!
+#! Inputs: []
+#! Outputs: []
+#!
+proc handle_reclaim()
+    exec.load_offered_asset
+    # => [ASSET_ID, ASSET_VALUE]
+
+    # Build 16-element call frame: [ASSET_ID, ASSET_VALUE, pad(8)]
+    padw padw swapdw
+    # => [ASSET_ID, ASSET_VALUE, pad(8)]
+
+    call.wallet::receive_asset
+    # => [pad(16)]
+
+    dropw dropw dropw dropw
+    # => []
+end
+
+#! Returns the PSWAP order_id, taken from the active note's serial[1].
+#!
+#! serial[1] is stable across every payback and remainder in the PSWAP note chain:
+#! the payback bumps serial[0] and the remainder bumps serial[3], so the creator's
+#! serial[1] carries through every note in the chain unchanged.
+#!
+#! Inputs:  []
+#! Outputs: [order_id]
+proc get_order_id() -> felt
+    exec.active_note::get_serial_number
+    # => [s0, s1, s2, s3]
+
+    drop
+    # => [s1, s2, s3]
+
+    movdn.2
+    # => [s2, s3, s1]
+
+    drop drop
+    # => [s1]
+end
+
+#! Returns current_depth = parent_depth + 1, where parent_depth is the depth carried in the
+#! consumed PSWAP note's PswapAttachment word at offset PARENT_ATTACHMENT_DEPTH_OFFSET if such an
+#! attachment exists, or 0 if not (i.e., the parent is the original PSWAP, with scheme none()
+#! or NetworkAccountTarget).
+#!
+#! Inputs:  []
+#! Outputs: [current_depth]
+#!
+#! Panics if:
+#! - the PswapAttachment does not consist of exactly PSWAP_ATTACHMENT_NUM_WORDS words.
+#! - the parent depth is not a u32.
+#! - the incremented depth overflows a u32.
+@locals(4)
+proc get_current_depth() -> u32
+    push.PSWAP_ATTACHMENT_SCHEME
+    # => [PSWAP_ATTACHMENT_SCHEME]
+
+    exec.active_note::find_attachment
+    # => [is_found, attachment_idx]
+
+    if.true
+        locaddr.PARENT_ATTACHMENT_PTR
+        # => [dest_ptr, attachment_idx]
+
+        exec.active_note::write_attachment_to_memory
+        # => [num_words]
+
+        eq.PSWAP_ATTACHMENT_NUM_WORDS
+        assert.err=ERR_PSWAP_ATTACHMENT_INCORRECT_NUMBER_OF_WORDS
+        # => []
+
+        loc_load.PARENT_ATTACHMENT_DEPTH_OFFSET
+        # => [parent_depth]
+    else
+        drop push.0
+        # => [0]
+    end
+    # => [parent_depth]
+
+    u32assert.err=ERR_PSWAP_PARENT_DEPTH_NOT_U32
+    # => [parent_depth]
+
+    u32overflowing_add.1
+    # => [is_overflow, current_depth]
+
+    assertz.err=ERR_PSWAP_DEPTH_OVERFLOW
+    # => [current_depth]
+end
+
+#! Executes the partially-fillable swap.
+#!
+#! Sends offered tokens to consumer, requested tokens to creator via P2ID,
+#! and creates a remainder note if partially filled.
+#!
+#! \`min_requested_amount\` is a minimum, not an exact target. With \`total_fill = account_fill +
+#! note_fill\`:
+#! - \`total_fill <= min_requested_amount\`: the consumer takes a proportional share of the offered
+#!   side, and a remainder note carries the unfilled balance.
+#! - \`total_fill > min_requested_amount\` (over-fill): the whole offered side is paid out and no
+#!   remainder is created. The consumer takes the \`account_fill\` share; any \`note_fill\` share
+#!   goes to the cross-swap counterparty that supplied it. Either way the creator banks the
+#!   surplus requested tokens.
+#!
+#! A per-fill floor rejects any fill below \`min(min_fill_step, min_requested_amount)\`. Clamping to
+#! \`min_requested_amount\` keeps a shrinking remainder completable, and \`min_fill_step == 0\` disables
+#! the floor.
+#!
+#! Account fill and note fill payouts are computed separately (rather than summing
+#! first) because the account fill portion must be credited to the consumer's vault
+#! on its own, while the combined total is needed to size the remainder note.
+#!
+#! Inputs: [account_fill_amount, note_fill_amount]
+#! Outputs: []
+#!
+@locals(10)
+# EXEC_AMT_OFFERED                : amt_offered
+# EXEC_AMT_MIN_REQUESTED          : amt_min_requested
+# EXEC_AMT_PAYOUT_TOTAL           : amt_payout (total)
+# EXEC_AMT_PAYOUT_ACCOUNT_FILL    : amt_payout_account_fill
+# EXEC_AMT_PAYOUT_NOTE_FILL       : amt_payout_note_fill
+# EXEC_OFFERED_FAUCET_SUFFIX      : offered_faucet_suffix
+# EXEC_OFFERED_FAUCET_PREFIX      : offered_faucet_prefix
+# EXEC_AMT_REQUESTED_ACCOUNT_FILL : amt_requested_account_fill
+# EXEC_AMT_REQUESTED_NOTE_FILL    : amt_requested_note_fill
+# EXEC_AMT_FILL_REFERENCE         : max(total_fill, min_requested_amount)
+proc execute_pswap(account_fill_amount: AssetAmount, note_fill_amount: AssetAmount)
+    loc_store.EXEC_AMT_REQUESTED_ACCOUNT_FILL
+    loc_store.EXEC_AMT_REQUESTED_NOTE_FILL
+    # => []
+
+    exec.load_offered_asset
+    # => [ASSET_ID, ASSET_VALUE]
+
+    # Extract offered amount
+    exec.fungible_asset::to_amount_unchecked
+    # => [amount, ASSET_ID, ASSET_VALUE]
+
+    loc_store.EXEC_AMT_OFFERED
+    # => [ASSET_ID, ASSET_VALUE]
+
+    # Extract and store offered faucet info from ASSET_ID
+    exec.asset::id_into_faucet_id
+    # => [faucet_id_suffix, faucet_id_prefix, ASSET_VALUE]
+
+    loc_store.EXEC_OFFERED_FAUCET_SUFFIX loc_store.EXEC_OFFERED_FAUCET_PREFIX
+    # => [ASSET_VALUE]
+
+    dropw
+    # => []
+
+    # Read the requested minimum directly from note storage
+    mem_load.MIN_REQUESTED_AMOUNT_ITEM
+    loc_store.EXEC_AMT_MIN_REQUESTED
+    # => []
+
+    # Total fill = account_fill + note_fill; user-provided, so overflow-check and validate it.
+    loc_load.EXEC_AMT_REQUESTED_ACCOUNT_FILL u32split
+    loc_load.EXEC_AMT_REQUESTED_NOTE_FILL u32split
+    # => [nf_lo, nf_hi, af_lo, af_hi]
+
+    exec.u64::overflowing_add
+    # => [overflow, sum_lo, sum_hi]
+
+    eq.0 assert.err=ERR_PSWAP_FILL_SUM_OVERFLOW
+    # => [sum_lo, sum_hi]
+
+    exec.assert_valid_asset_amount
+    # => [sum_lo, sum_hi]
+
+    swap mul.MAX_U32 add
+    # => [fill_amount]
+
+    # Reject fills below the effective per-fill floor (see the proc doc comment).
+    dup
+    # => [fill_amount, fill_amount]
+
+    mem_load.MIN_FILL_STEP_ITEM loc_load.EXEC_AMT_MIN_REQUESTED exec.min
+    # => [effective_floor, fill_amount, fill_amount]
+
+    lt
+    # => [fill_below_floor, fill_amount]
+
+    assertz.err=ERR_PSWAP_FILL_BELOW_MINIMUM
+    # => [fill_amount]
+
+    # fill_reference = max(fill, min_requested_amount).
+    loc_load.EXEC_AMT_MIN_REQUESTED
+    # => [min_requested, fill_amount]
+
+    exec.max
+    # => [fill_reference]
+
+    loc_store.EXEC_AMT_FILL_REFERENCE
+    # => []
+
+    # Payout for account_fill_amount
+    loc_load.EXEC_AMT_REQUESTED_ACCOUNT_FILL
+    loc_load.EXEC_AMT_FILL_REFERENCE
+    loc_load.EXEC_AMT_OFFERED
+    # => [offered, fill_reference, account_fill_amount]
+
+    exec.calculate_output_amount
+    # => [account_fill_payout]
+
+    loc_store.EXEC_AMT_PAYOUT_ACCOUNT_FILL
+    # => []
+
+    # Payout for note_fill_amount
+    loc_load.EXEC_AMT_REQUESTED_NOTE_FILL
+    loc_load.EXEC_AMT_FILL_REFERENCE
+    loc_load.EXEC_AMT_OFFERED
+    # => [offered, fill_reference, note_fill_amount]
+
+    exec.calculate_output_amount
+    # => [note_fill_payout]
+
+    loc_store.EXEC_AMT_PAYOUT_NOTE_FILL
+    # => []
+
+    # total_payout = account_fill_payout + note_fill_payout
+    loc_load.EXEC_AMT_PAYOUT_ACCOUNT_FILL loc_load.EXEC_AMT_PAYOUT_NOTE_FILL add
+    # => [total_payout]
+
+    loc_store.EXEC_AMT_PAYOUT_TOTAL
+    # => []
+
+    # Create P2ID note carrying the requested asset to the creator. The note's
+    # assets are derived from the requested fill amounts (\`account_fill +
+    # note_fill\`), not from \`total_payout\` (which is the offered asset owed to
+    # the consumer). Fills are guaranteed > 0 by the \`both_zero\` guard in \`main\`.
+    loc_load.EXEC_AMT_REQUESTED_NOTE_FILL
+    loc_load.EXEC_AMT_REQUESTED_ACCOUNT_FILL
+    mem_load.REQUESTED_FAUCET_PREFIX_ITEM
+    mem_load.REQUESTED_FAUCET_SUFFIX_ITEM
+    exec.active_note::get_serial_number
+    mem_load.PAYBACK_NOTE_TYPE_ITEM
+    mem_load.PSWAP_CREATOR_PREFIX_ITEM
+    mem_load.PSWAP_CREATOR_SUFFIX_ITEM
+    # => [creator_suffix, creator_prefix, note_type, SERIAL_NUM,
+    #     faucet_suffix, faucet_prefix, amt_account_fill, amt_note_fill]
+
+    exec.create_p2id_note
+    # => []
+
+    # Consumer receives only account_fill_payout into vault (not the note_fill portion, if > 0)
+    loc_load.EXEC_AMT_PAYOUT_ACCOUNT_FILL neq.0
+    # => [has_account_fill_payout]
+
+    if.true
+        padw padw
+        # => [pad(8)]
+
+        loc_load.EXEC_AMT_PAYOUT_ACCOUNT_FILL
+        loc_load.EXEC_OFFERED_FAUCET_PREFIX
+        loc_load.EXEC_OFFERED_FAUCET_SUFFIX
+        # => [faucet_suffix, faucet_prefix, amt_payout_account_fill, pad(8)]
+
+        exec.fungible_asset::create
+        # => [ASSET_ID, ASSET_VALUE, pad(8)]
+
+        call.wallet::receive_asset
+        # => [pad(16)]
+
+        dropw dropw dropw dropw
+        # => []
+    end
+    # => []
+
+    # Check if partial fill.
+    loc_load.EXEC_AMT_REQUESTED_ACCOUNT_FILL loc_load.EXEC_AMT_REQUESTED_NOTE_FILL add
+    loc_load.EXEC_AMT_MIN_REQUESTED
+    # => [min_requested, total_in]
+
+    dup.1 dup.1 lt
+    # => [is_partial, min_requested, total_in]
+
+    if.true
+        # remaining_requested = min_requested - total_in
+        swap sub
+        # => [remaining_requested]
+
+        exec.active_note::get_metadata
+        # => [METADATA, remaining_requested]
+
+        dupw
+        # => [METADATA, METADATA, remaining_requested]
+
+        exec.note::metadata_into_tag
+        # => [tag, METADATA, remaining_requested]
+
+        movdn.4
+        # => [METADATA, tag, remaining_requested]
+
+        exec.note::metadata_into_note_type
+        # => [note_type, tag, remaining_requested]
+
+        movup.2
+        # => [remaining_requested, note_type, tag]
+
+        loc_load.EXEC_AMT_OFFERED
+        loc_load.EXEC_AMT_PAYOUT_TOTAL
+        loc_load.EXEC_OFFERED_FAUCET_PREFIX
+        loc_load.EXEC_OFFERED_FAUCET_SUFFIX
+        # => [offered_faucet_suffix, offered_faucet_prefix,
+        #     amt_payout, amt_offered,
+        #     remaining_requested, note_type, tag]
+
+        exec.create_remainder_note
+        # => []
+    else
+        drop drop
+        # => []
+    end
+    # => []
+
+end
+
+#! Partially-fillable swap note script: exchanges a portion of the offered asset for a
+#! proportional amount of the requested asset, producing a P2ID payback note for the creator
+#! and, on partial fills, a remainder PSWAP note carrying the unfilled balance.
+#!
+#! The consumer specifies two fill amounts via \`NOTE_ARGS\`:
+#! - \`account_fill_amount\`: portion of the requested asset debited from the consumer's vault.
+#! - \`note_fill_amount\`:    portion of the requested asset sourced from another note in the
+#!                          same transaction (cross-swap / net-zero flow, no vault debit).
+#!
+#! At least one of the two must be non-zero. If both are zero — which is the default in network
+#! transactions where the executor does not provide note_args — the script falls back to a full fill
+#! (\`account_fill_amount = min_requested_amount\`). If the consuming account is the note's creator,
+#! the script reclaims the offered asset back to the creator's vault instead.
+#!
+#! Requires that the account exposes:
+#! - \`miden::standards::wallets::basic::receive_asset\` procedure.
+#! - \`miden::standards::wallets::basic::move_asset_to_note\` procedure.
+#! - \`miden::standards::note::note_creator::create_note\` procedure.
+#!
+#! Consumers: unrestricted - any account may fill the order and receive the offered asset in
+#!   exchange for the requested one
+#!
+#! Inputs:  [NOTE_ARGS]
+#! Outputs: []
+#!
+#! Where NOTE_ARGS = [account_fill_amount, note_fill_amount, 0, 0] (top of stack first).
+#!
+#! See the \`# Note storage layout\` block near the top of this file for the full
+#! storage layout consumed by this script.
+#!
+#! Panics if:
+#! - the number of note storage items is not \`NUM_STORAGE_ITEMS\`.
+#! - the note does not hold exactly one offered asset at consumption time.
+#! - the offered asset remaining in the note differs from the asset the note was created with (i.e.
+#!   it was partially removed before the script ran).
+#! - the total fill (account_fill + note_fill) overflows u64 or exceeds the max asset amount.
+#! - the account does not expose \`receive_asset\` / \`move_asset_to_note\`.
+@note_script
+pub proc main(note_args: NoteArgs)
+    movdn.3 movdn.3 drop drop
+    # => [account_fill_amount, note_fill_amount]
+
+    # Load all note storage items to memory starting at address 0
+    push.NUM_STORAGE_ITEMS push.STORAGE_PTR exec.active_note::get_bounded_storage
+    # => [num_storage_items, account_fill_amount, note_fill_amount]
+
+    eq.NUM_STORAGE_ITEMS assert.err=ERR_PSWAP_WRONG_NUMBER_OF_STORAGE_ITEMS
+    # => [account_fill_amount, note_fill_amount]
+
+    dup.1 eq.0 dup.1 eq.0 and
+    # => [both_zero, account_fill_amount, note_fill_amount]
+    if.true
+        drop mem_load.MIN_REQUESTED_AMOUNT_ITEM
+        # => [account_fill_amount, note_fill_amount]
+    end
+    # => [account_fill_amount, note_fill_amount]
+
+    mem_load.PSWAP_CREATOR_PREFIX_ITEM mem_load.PSWAP_CREATOR_SUFFIX_ITEM
+    # => [creator_id_suffix, creator_id_prefix, account_fill_amount, note_fill_amount]
+
+    exec.is_consumer_creator
+    # => [is_creator, account_fill_amount, note_fill_amount]
+
+    if.true
+        drop drop
+        exec.handle_reclaim
+        # => []
+    else
+        exec.execute_pswap
+        # => []
+    end
+    # => []
+end
+`;
+
+const pswap: Script = {
+  ...defaultScript(),
+  id: "pswap",
+  name: "pswap",
+  type: "note",
+  status: "compiled",
+  readOnly: true,
+  files: sourceFiles("pswap", masm),
+  masm,
+  commitment: PSWAP_NOTE_CODE,
+  dependencies: [toDependency(basicWallet)],
+  procedureExports: [
+    {
+      ...defaultProcedureExport(),
+      path: "::miden::standards::notes::pswap::run",
+      digest: PSWAP_NOTE_CODE,
+    },
+  ],
+};
+
+export default pswap;

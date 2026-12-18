@@ -7,7 +7,13 @@ import type { Script } from "@/lib/types/script";
 import { isValidUUIDv4 } from "@/lib/utils";
 
 // Standard notes are recognized by their built-in script, not verified.
-const standardNoteScriptIds = ["p2id", "p2ide", "tx-fee", "fee-sponsorship"];
+const standardNoteScriptIds = [
+  "p2id",
+  "p2ide",
+  "pswap",
+  "tx-fee",
+  "fee-sponsorship",
+];
 
 // The verified script the verification service knows for a note's script
 // root, or null. Shared by the notes table and the note page (same query key).

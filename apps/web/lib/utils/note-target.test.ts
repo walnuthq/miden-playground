@@ -40,6 +40,25 @@ describe("noteTargetId", () => {
     );
   });
 
+  test("a swap order has no target, whoever created it", () => {
+    assert.equal(
+      noteTargetId({
+        standard: {
+          kind: "pswap",
+          creatorId: ALICE,
+          requestedFaucetId: BOB,
+          requestedAmount: "25",
+          orderId: "1234",
+          depth: 0,
+          paybackType: "public",
+        },
+        scriptRoot: "0xpswap",
+        storage: ALICE_STORAGE,
+      }),
+      "",
+    );
+  });
+
   test("any other undecoded note has no target", () => {
     assert.equal(
       noteTargetId({ scriptRoot: "0xother", storage: ALICE_STORAGE }),

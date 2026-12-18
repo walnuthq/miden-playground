@@ -3,10 +3,12 @@ import FungibleAssetsTable from "@/components/lib/fungible-assets-table";
 import DecodedNoteStorageTable from "@/components/note/decoded-note-storage-table";
 import NoteInformationTable from "@/components/note/note-information-table";
 import NoteStorageTable from "@/components/note/note-storage-table";
+import SwapOrderInformation from "@/components/note/swap-order-information";
 import useScripts from "@/hooks/use-scripts";
 import type { InputNote } from "@/lib/types/note";
 import type { Script } from "@/lib/types/script";
 import { noteTargetId } from "@/lib/utils/note-target";
+import { swapOrder } from "@/lib/utils/swap-order";
 
 const NoteInformation = ({
   inputNote,
@@ -20,6 +22,9 @@ const NoteInformation = ({
     scripts.find(({ id }) => id === inputNote.scriptId) ?? serverNoteScript;
   // A P2ID or P2IDE note's target: "" for any other note.
   const targetId = noteTargetId(inputNote);
+  const payment =
+    inputNote.standard?.kind === "pswap" ? undefined : inputNote.standard;
+  const order = swapOrder(inputNote);
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
@@ -74,26 +79,17 @@ const NoteInformation = ({
                 key: "Target Account ID",
                 value: <AccountAddress id={targetId} />,
               },
-              ...(inputNote.standard?.reclaimHeight === undefined
+              ...(payment?.reclaimHeight === undefined
                 ? []
-                : [
-                    {
-                      key: "Reclaim Height",
-                      value: inputNote.standard.reclaimHeight,
-                    },
-                  ]),
-              ...(inputNote.standard?.timelockHeight === undefined
+                : [{ key: "Reclaim Height", value: payment.reclaimHeight }]),
+              ...(payment?.timelockHeight === undefined
                 ? []
-                : [
-                    {
-                      key: "Timelock Height",
-                      value: inputNote.standard.timelockHeight,
-                    },
-                  ]),
+                : [{ key: "Timelock Height", value: payment.timelockHeight }]),
             ]}
           />
         </div>
       )}
+      {order && <SwapOrderInformation inputNote={inputNote} order={order} />}
     </div>
   );
 };

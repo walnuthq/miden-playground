@@ -30,7 +30,9 @@ import type {
   TransactionType,
 } from "@/lib/types/transaction";
 import { privateNoteTarget } from "@/lib/utils/private-note-target";
+import { SWAP_ORDER_CONSUME_ERROR } from "@/lib/utils/swap-order";
 import {
+  isSwapOrderScriptRoot,
   outputNoteSummaries,
   procedureCallScript,
   wasmAccountToAccount,
@@ -139,9 +141,21 @@ const useTransactions = () => {
     const wasmInputNoteRecords = await Promise.all(
       noteIds.map((noteId) => client.getInputNote(noteId)),
     );
-    const notes = wasmInputNoteRecords
-      .filter((inputNoteRecord) => inputNoteRecord !== undefined)
-      .map((inputNoteRecord) => inputNoteRecord.toNote());
+    const records = wasmInputNoteRecords.filter(
+      (inputNoteRecord) => inputNoteRecord !== undefined,
+    );
+    // An order never goes through a plain consume: anyone else's would fill
+    // it in full, its creator's would cancel it (spec/dex-tutorial.md).
+    if (
+      records.some((record) =>
+        isSwapOrderScriptRoot(
+          record.details().recipient().script().root().toHex(),
+        ),
+      )
+    ) {
+      throw new Error(SWAP_ORDER_CONSUME_ERROR);
+    }
+    const notes = records.map((inputNoteRecord) => inputNoteRecord.toNote());
     const transactionRequest = await client.newConsumeTransactionRequest(
       notes,
       WasmAccountId.fromHex(accountId),

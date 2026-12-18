@@ -13,6 +13,7 @@ import useAccounts from "@/hooks/use-accounts";
 import useNotes from "@/hooks/use-notes";
 import type { Script } from "@/lib/types/script";
 import { noteConsumed } from "@/lib/utils/note";
+import { swapOrder } from "@/lib/utils/swap-order";
 
 const Note = ({
   id,
@@ -33,8 +34,12 @@ const Note = ({
   const targetAccount = accounts.find(({ consumableNoteIds }) =>
     consumableNoteIds.includes(inputNote.id),
   );
+  // An order never goes through a plain consume (spec/dex-tutorial.md).
   const showConsumeNoteButton =
-    !noteConsumed(inputNote) && targetAccount && isAuthorized(targetAccount);
+    !noteConsumed(inputNote) &&
+    !swapOrder(inputNote) &&
+    targetAccount &&
+    isAuthorized(targetAccount);
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
       <Tabs

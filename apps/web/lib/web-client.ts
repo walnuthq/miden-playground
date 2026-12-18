@@ -38,6 +38,8 @@ import {
   P2ideNote as WasmP2ideNote,
   P2idNote as WasmP2idNote,
   Package as WasmPackage,
+  PswapLineageState as WasmPswapLineageState,
+  PswapNote as WasmPswapNote,
   RpcClient as WasmRpcClient,
   StorageMap as WasmStorageMap,
   StorageSlot as WasmStorageSlot,
@@ -82,6 +84,7 @@ import {
 import { setPublicKeyScript, storeSigningKey } from "@/lib/utils/signing-key";
 import type { SignatureScheme } from "@/lib/utils/single-sig";
 import { stringToKeyValues, wordFelts } from "@/lib/utils/storage-slots";
+import type { SwapOrderLineage } from "@/lib/utils/swap-order";
 
 // An account's address, from its id (hex) or an address of any network. The
 // React SDK's `normalizeAccountId` picks the prefix from the RPC URL's text,
@@ -134,13 +137,68 @@ export const clientPingNode = async (networkId: NetworkId) => {
   await wasmRpcClient(networkId).getStatus();
 };
 
-export const clientGetConsumableNotes = ({
+// The notes the consume dialog lists for an account: every note it can
+// consume but swap orders (PSWAP), whose only ways out are a fill, a cancel
+// or a match (spec/dex-tutorial.md, "The generic consume"). The SDK lists an
+// open order for its creator and for any account holding the requested asset.
+export const clientGetConsumableNotes = async ({
   client,
   accountId,
 }: {
   client: WebClientType;
   accountId: string;
-}) => client.getConsumableNotes(WasmAccountId.fromHex(accountId));
+}) => {
+  const consumableNotes = await client.getConsumableNotes(
+    WasmAccountId.fromHex(accountId),
+  );
+  return consumableNotes.filter((consumableNote) => {
+    const order = isSwapOrderScriptRoot(
+      consumableNote
+        .inputNoteRecord()
+        .details()
+        .recipient()
+        .script()
+        .root()
+        .toHex(),
+    );
+    if (order) {
+      consumableNote.free();
+    }
+    return !order;
+  });
+};
+
+// The client's record of an order it created, or null for an order it
+// doesn't track (another client's: the tracking is the creator's).
+export const clientGetSwapOrderLineage = async ({
+  client,
+  orderId,
+}: {
+  client: WebClientType;
+  orderId: string;
+}): Promise<SwapOrderLineage | null> => {
+  const record = await client.getPswapLineage(orderId);
+  if (!record) {
+    return null;
+  }
+  const tip = record.currentTipNoteId();
+  try {
+    const states = {
+      [WasmPswapLineageState.Active]: "open",
+      [WasmPswapLineageState.FullyFilled]: "filled",
+      [WasmPswapLineageState.Reclaimed]: "cancelled",
+    } as const;
+    return {
+      state: states[record.state()],
+      tipNoteId: tip.toString(),
+      remainingOffered: record.remainingOffered(),
+      remainingRequested: record.remainingRequested(),
+    };
+  } finally {
+    tip.free();
+    record.free();
+  }
+};
 
 export const clientGetNotesById = ({
   networkId,
@@ -967,23 +1025,55 @@ const verifyStandardNotes = ({
 // The standard notes' script roots, read once. The decoders below are gated on
 // them so that no other note throws: the sync converts every record every few
 // seconds.
-let standardScriptRoots: { p2id: string; p2ide: string } | undefined;
+let standardScriptRoots:
+  | { p2id: string; p2ide: string; pswap: string }
+  | undefined;
 const standardNoteScriptRoots = () => {
   standardScriptRoots ??= {
     p2id: WasmNoteScript.p2id().root().toHex(),
     p2ide: WasmNoteScript.p2ide().root().toHex(),
+    pswap: WasmNoteScript.pswap().root().toHex(),
   };
   return standardScriptRoots;
 };
 
-const isStandardNoteScriptRoot = (scriptRoot: string) => {
-  const { p2id, p2ide } = standardNoteScriptRoots();
-  return scriptRoot === p2id || scriptRoot === p2ide;
+const isStandardNoteScriptRoot = (scriptRoot: string) =>
+  Object.values(standardNoteScriptRoots()).includes(scriptRoot);
+
+// Whether a note is a swap order (PSWAP), by its script root: an order never
+// goes through a plain consume (spec/dex-tutorial.md, "The generic consume").
+export const isSwapOrderScriptRoot = (scriptRoot: string) =>
+  scriptRoot === standardNoteScriptRoots().pswap;
+
+// A PSWAP note's storage, decoded by the SDK. The accessors' wasm objects are
+// freed here; the note itself is borrowed.
+const decodeSwapOrder = (note: WasmNote): StandardNote => {
+  const pswap = WasmPswapNote.tryFromNote(note);
+  const creator = pswap.creatorAccountId();
+  const requested = pswap.requestedAsset();
+  const requestedFaucet = requested.faucetId();
+  try {
+    return {
+      kind: "pswap",
+      creatorId: creator.toString(),
+      requestedFaucetId: requestedFaucet.toString(),
+      requestedAmount: requested.amount().toString(),
+      orderId: pswap.orderId(),
+      depth: pswap.parentDepth(),
+      paybackType:
+        pswap.paybackNoteType() === WasmNoteType.Private ? "private" : "public",
+    };
+  } finally {
+    requestedFaucet.free();
+    requested.free();
+    creator.free();
+    pswap.free();
+  }
 };
 
-// A P2ID or P2IDE note's storage, decoded by the SDK. `undefined` for any
-// other note, and for one whose storage doesn't decode. The decoders borrow
-// the note: it stays usable.
+// A P2ID, P2IDE or PSWAP note's storage, decoded by the SDK. `undefined` for
+// any other note, and for one whose storage doesn't decode. The decoders
+// borrow the note: it stays usable.
 const decodeStandardNote = (
   note: WasmNote,
   scriptRoot: string,
@@ -1012,6 +1102,9 @@ const decodeStandardNote = (
       } finally {
         p2ide.free();
       }
+    }
+    if (scriptRoot === roots.pswap) {
+      return decodeSwapOrder(note);
     }
   } catch (error) {
     console.warn(`A standard note's storage doesn't decode: ${error}`);
