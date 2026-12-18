@@ -88,8 +88,11 @@ const AccountAddress = ({
       >
         {label}
       </TooltipTrigger>
-      <TooltipContent>
-        <p>
+      {/* The address is one long word: it wraps, or it runs past the
+          popup's max-w-xs; and the popup stays narrower than a 320 px
+          screen, which max-w-xs alone fills. */}
+      <TooltipContent className="max-w-[min(var(--container-xs),calc(100vw-2rem))]">
+        <p className="break-all">
           {displayedAccount.address}
           {withName && ` (${displayedAccount.name})`}
         </p>

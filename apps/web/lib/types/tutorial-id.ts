@@ -16,4 +16,5 @@ export type TutorialId =
   | "contract-verification"
   | "upgrade-a-contract"
   | "post-quantum-wallet"
+  | "swap-assets"
   | "wallet-backup-using-miden-guardian";
