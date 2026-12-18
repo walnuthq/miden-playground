@@ -288,13 +288,13 @@ The rejection message is `server does not support any of the specified applicati
 Have the wasm `new_client_without_accept_header` set `accept: application/vnd.miden`, with no version or genesis. The code is the same on `v0.19.0` and `next`.
 ````
 
-### S18. `withSyncLock` is exported without typings, and `importStore` takes no lock
+### S18. `withSyncLock` is exported without typings
 
-- **Kind:** Gap. **Evidence:** read, and reproduced (2026-12-18). **Status:** Stands (read, 0.19.2). Not filed.
-- `dist/st/index.js` exports `withSyncLock` and the shipped `frontend-pitfalls` skill documents it, but no `.d.ts` declares it.
-- `importStore` takes no lock and must not run on a store in use, yet `useImportStore` offers it under a live provider whose auto-sync goes on. On a mock client, a sync during the import pairs the new store with the old chain and panics the worker (`ForestOutOfBounds`, `mock.rs:643`).
-- **Ours:** `importMockStore` (`lib/mock-chain.ts`) swaps both under `withSyncLock`, imported with a `@ts-expect-error` (`hooks/use-app-state.ts`).
-- **Ask:** declare `withSyncLock` in the typings, and either let `importStore` take the store lock or give `MockWasmWebClient` a way to import a store with its chain.
+- **Kind:** Gap. **Evidence:** Read (0.19.2). **Status:** Filed as `web-sdk#743` on 2026-12-18.
+- `dist/st/index.js` and `dist/mt/index.js` export `withSyncLock` and the shipped `frontend-pitfalls` skill documents it, but no `.d.ts` declares it.
+- **Ours:** `importMockStore` (`lib/mock-chain.ts`) swaps a mock client's store and chain under it, imported with a `@ts-expect-error` (`hooks/use-app-state.ts`). Drop that once it's declared.
+- **Ask:** declare it in the public types, with its JSDoc warning about what the callback must not wait for.
+- **Not asked:** that `importStore` take the lock. It's deprecated (see `web-sdk#670`), and the skill says it takes no lock and must run only while no client uses the store. The `ForestOutOfBounds` panic fixed in #962 came from our import under a live client, not from an SDK bug.
 
 ### To re-check before filing
 
