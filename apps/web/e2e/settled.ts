@@ -1,0 +1,165 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+
+// Waits that end as soon as the app has settled, either way: a transient
+// failure then costs the seconds testnet took to report it, not the whole
+// timeout, and is retried in place when that can't submit twice.
+
+// Testnet transactions are executed, proven (remotely) and submitted from the
+// browser, so they take from a few seconds to a couple of minutes.
+export const TRANSACTION_TIMEOUT = 3 * 60_000;
+
+// The Miden client's start, after a page load: the app syncs with the node
+// before it's usable. Headless WebKit needs about 30 s against production,
+// where it downloads the WASM.
+export const CLIENT_READY_TIMEOUT = 60_000;
+
+const MAX_RETRIES = 2;
+
+// The node's RPC that takes a proven transaction.
+const SUBMIT_REQUEST = /\/SubmitProvenTx$/;
+
+// Error toasts about a transaction that went through, whose private note
+// didn't reach its recipient (hooks/use-transactions.ts): not a failure of it.
+const UNDELIVERED_NOTE =
+  /A private note wasn't delivered\.|The private note couldn't be sent\./;
+
+// The app reported that an action failed, with an error toast.
+class ActionFailed extends Error {}
+
+// The texts of the error toasts shown since the last call, whatever they say.
+// Each is marked as read in the page: a toast stays for seconds, or until it's
+// closed, and the next wait would take it for its own failure.
+const takeErrors = async (page: Page) => {
+  const errors = await page
+    .locator('[data-sonner-toast][data-type="error"]:not([data-e2e-read])')
+    .evaluateAll((toasts) =>
+      toasts.map((toast) => {
+        toast.setAttribute("data-e2e-read", "");
+        const text = (part: string) =>
+          toast.querySelector(`[data-${part}]`)?.textContent ?? "";
+        return `${text("title")} ${text("description")}`.trim();
+      }),
+    );
+  return errors.filter((error) => !UNDELIVERED_NOTE.test(error));
+};
+
+// Waits for `done`, and fails at once if the app shows an error toast first.
+// `done` answers for now, without waiting (`isHidden()`, not `toBeHidden()`).
+// An error already showing when the wait starts counts: start it right after
+// the action, or use `act` when an earlier step left errors behind.
+export const settled = async (
+  page: Page,
+  what: string,
+  done: () => Promise<boolean>,
+  { timeout = TRANSACTION_TIMEOUT }: { timeout?: number } = {},
+) => {
+  let errors: string[] = [];
+  await expect(async () => {
+    if (await done()) {
+      return;
+    }
+    errors = await takeErrors(page);
+    if (errors.length === 0) {
+      throw new Error(`Still waiting: ${what}`);
+    }
+  }).toPass({ timeout, intervals: [250] });
+  if (errors.length > 0) {
+    throw new ActionFailed(`${what}: ${errors.join(" / ")}`);
+  }
+};
+
+export type ActOptions = {
+  timeout?: number;
+  // 0: fail at once, for what can't be repeated (a MockChain failure isn't
+  // transient, a wallet's approval is a new request).
+  retries?: number;
+  // Repeating it is harmless even if the failed attempt reached the node, like
+  // a deploy, which makes a new account each time.
+  repeatable?: boolean;
+  // What tries again, when it isn't `action`.
+  retry?: () => Promise<unknown>;
+};
+
+// Runs an action and waits for `done`, trying again when the app says it
+// failed. Never after a bare timeout, nor once a transaction was sent to the
+// node: it may have landed although the app reports an error (the SDK throws
+// the same way when storing it or the sync that follows fails), and a second
+// one would double it.
+export const act = async (
+  page: Page,
+  what: string,
+  action: () => Promise<unknown>,
+  done: () => Promise<boolean>,
+  {
+    timeout,
+    retries = MAX_RETRIES,
+    repeatable = false,
+    retry = action,
+  }: ActOptions = {},
+) => {
+  let sent = false;
+  const onRequest = (request: { url: () => string }) => {
+    sent ||= SUBMIT_REQUEST.test(request.url());
+  };
+  page.on("request", onRequest);
+  try {
+    await takeErrors(page);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await (attempt === 0 ? action() : retry());
+        await settled(page, what, done, { timeout });
+        return;
+      } catch (error) {
+        if (!(error instanceof ActionFailed) || attempt >= retries) {
+          throw error;
+        }
+        if (sent && !repeatable) {
+          throw new Error(
+            `${error.message} (not retried: the transaction may have landed)`,
+          );
+        }
+        console.info(
+          `[retry ${attempt + 1}/${retries}] ${error.message.slice(0, 300)}`,
+        );
+        // A hovered toast never goes away, and could cover the button.
+        await page.mouse.move(0, 0);
+      }
+    }
+  } finally {
+    page.off("request", onRequest);
+  }
+};
+
+// Clicks a dialog's submit button and waits for the dialog to close. When the
+// action fails it stays open, its button enabled again: the retry is another
+// click.
+export const submitDialog = (
+  dialog: Locator,
+  button: string,
+  options?: ActOptions,
+) =>
+  act(
+    dialog.page(),
+    `"${button}", which closes its dialog`,
+    () => dialog.getByRole("button", { name: button, exact: true }).click(),
+    () => dialog.isHidden(),
+    options,
+  );
+
+// Opens `url` and waits for the client with `ready`, an assertion given its
+// timeout, reloading the page once before giving up: a start that hangs
+// doesn't recover by itself.
+export const openWhenReady = async (
+  page: Page,
+  url: string,
+  ready: (options: { timeout: number }) => Promise<unknown>,
+) => {
+  await page.goto(url);
+  try {
+    await ready({ timeout: CLIENT_READY_TIMEOUT });
+  } catch {
+    console.info(`[reload] The client isn't ready on ${url}`);
+    await page.reload();
+    await ready({ timeout: CLIENT_READY_TIMEOUT });
+  }
+};

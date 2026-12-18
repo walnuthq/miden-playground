@@ -10,6 +10,7 @@ import {
   expect,
   type Page,
 } from "@playwright/test";
+import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 
 // Bread Wallet (Miden's browser extension) for tutorials that sign with a
@@ -266,7 +267,7 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     const blank = context.pages().find((page) => page.url() === "about:blank");
     await use(blank ?? (await context.newPage()));
   },
-  bread: async ({ context, breadProfile }, use) => {
+  bread: async ({ context, page, breadProfile }, use) => {
     const walletPage = await unlock(context, breadProfile.password);
 
     // Clicks the popup's approve button and returns the popup text.
@@ -303,12 +304,27 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       action,
       { button = "Confirm", timeout = POPUP_TIMEOUT } = {},
     ) => {
-      const popupPromise = context.waitForEvent("page", {
-        predicate: isConfirmPopup,
-        timeout,
-      });
-      await action();
-      return confirmPopup(await popupPromise, button, timeout);
+      let popup: Page | undefined;
+      const onPage = (opened: Page) => {
+        if (isConfirmPopup(opened)) {
+          popup ??= opened;
+        }
+      };
+      context.on("page", onPage);
+      try {
+        // A wallet's request isn't repeated: Bread submits the transaction
+        // itself, so nothing here tells whether it landed.
+        await act(
+          page,
+          "Bread's popup to open",
+          action,
+          async () => popup !== undefined,
+          { timeout, retries: 0 },
+        );
+      } finally {
+        context.off("page", onPage);
+      }
+      return confirmPopup(popup!, button, timeout);
     };
 
     const approveAll: Bread["approveAll"] = async (action, until) => {

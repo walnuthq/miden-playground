@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
-  COMPILED,
+  compileAndWait,
   createCounterScript,
   replaceInEditor,
   waitForEditorText,
@@ -55,11 +55,8 @@ test("script: editor and console layout", async ({ page }) => {
   await test.step("minimize, then compile opens the console", async () => {
     await page.getByRole("button", { name: "Minimize console" }).click();
     await expect.poll(() => consoleHeight(page)).toBeLessThan(COLLAPSED_HEIGHT);
-    await page.getByRole("button", { name: "Compile" }).click();
+    await compileAndWait(page);
     await expect.poll(() => consoleHeight(page)).toBeGreaterThan(100);
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
   });
 
   await test.step("a dragged size is remembered", async () => {

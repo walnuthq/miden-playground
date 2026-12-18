@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
-  COMPILED,
+  compileAndWait,
   replaceInEditor,
   scriptHeader,
   selectedLine,
@@ -9,8 +9,10 @@ import { submitPreview } from "./example";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -101,10 +103,7 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
     // button.
     await panel.root.getByRole("button", { name: "Close tutorial" }).click();
     await expect(panel.nextStepButton).toBeHidden();
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await expect(scriptHeader(page).status).toHaveText("Compiled");
     await expect(panel.nextStepButton).toBeEnabled();
     await expect(panel.nextStepButton).toBeInViewport();
@@ -148,8 +147,7 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
       dialog.getByRole("button", { name: "Add entry" }),
     ).toBeVisible();
     await expect(dialog.getByPlaceholder("Key")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Deploy", MOCK_SUBMIT);
     await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
@@ -160,7 +158,7 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
     const count = await invoke(page, "get_count");
     await expect(count).toHaveText(/^0\s*Invoke$/, { timeout: MOCK_TIMEOUT });
     await invoke(page, "increment_count");
-    await submitPreview(page, "increment_count");
+    await submitPreview(page, "increment_count", MOCK_SUBMIT);
     // Completes once the increment transaction is committed.
     await nextStep(page, { timeout: MOCK_TIMEOUT });
   });

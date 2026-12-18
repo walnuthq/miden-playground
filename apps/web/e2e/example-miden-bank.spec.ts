@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { breadUsdcxBalance, expect, test } from "./bread";
 import { componentRow, launchExample } from "./example";
+import { settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   pickAccount,
@@ -24,8 +25,7 @@ const submit = async (page: Page) => {
   await dialog.getByRole("button", { name: "Preview" }).click();
   const submitButton = dialog.getByRole("button", { name: "Submit" });
   await expect(submitButton).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-  await submitButton.click();
-  await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+  await submitDialog(dialog, "Submit");
 };
 
 // Storage slots are shown once the account is synced: open the Components
@@ -117,7 +117,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
       { timeout: TRANSACTION_TIMEOUT },
     );
     expect(request).toContain("Confirm Transaction");
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await settled(page, "the note to be created", () => dialog.isHidden());
   });
 
   await test.step("consume the deposit note with the bank", async () => {
@@ -175,7 +175,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
         { timeout: TRANSACTION_TIMEOUT },
       );
       expect(request).toContain("Confirm Transaction");
-      await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+      await settled(page, "the note to be created", () => dialog.isHidden());
     });
 
     await test.step(`the bank pays it back in a P2ID note (${payment})`, async () => {

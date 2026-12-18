@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, replaceInEditor } from "./editor";
+import { compileAndWait, replaceInEditor } from "./editor";
 import {
   componentRow,
   invoke,
@@ -7,6 +7,7 @@ import {
   launchExample,
   previewDialog,
 } from "./example";
+import { submitDialog } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // Each launch deploys a new counter contract (No Auth, so the Playground
@@ -95,10 +96,7 @@ test("example: counter contract", async ({ page }) => {
       .click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await replaceInEditor(page, "add.1", "add.5");
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await page.goto(accountUrl);
     await page.getByRole("tab", { name: "Components" }).click();
     await expect(
@@ -138,8 +136,7 @@ test("example: counter contract", async ({ page }) => {
     await dialog.getByRole("button", { name: "Preview" }).click();
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
     await expect(upgrade).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Upgrade");
     await expect(async () => {
       expect(await codeCommitment()).not.toBe(before);
     }).toPass({ timeout: TRANSACTION_TIMEOUT });

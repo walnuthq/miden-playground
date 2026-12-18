@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForEditorText } from "./editor";
 import { previewDialog } from "./example";
+import { submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -104,8 +105,7 @@ test("tutorial 10: foreign procedure invocation", async ({ page }) => {
     await expect(dialog.getByRole("combobox").nth(1)).toContainText("No Auth");
     await selectOption(page, "Account Component", "count-reader");
     await expect(dialog.getByText(COUNT_READER_SLOT)).toBeVisible();
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await panel.openLink("click its name", /\/accounts\/mtst1[0-9a-z]+$/);
     await nextStep(page);
   });
@@ -157,8 +157,7 @@ test("tutorial 10: foreign procedure invocation", async ({ page }) => {
     await expect(
       preview.getByRole("cell", { name: "count", exact: true }),
     ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    await preview.getByRole("button", { name: "Submit" }).click();
-    await expect(preview).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(preview, "Submit");
     // Completes once the Count Reader holds the Counter Contract's count.
     await nextStep(page);
   });

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { atPhoneWidth, expectWithinWidth } from "./mobile/layout";
 import { networkBadge, switcher } from "./projects-menu";
+import { openWhenReady, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   SIGNER_KEY_PATTERN,
@@ -16,10 +17,9 @@ import {
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 const newTestnetSandbox = async (page: Page) => {
-  await page.goto("/");
-  await expect(networkBadge(page)).toContainText(/#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await openWhenReady(page, "/", (options) =>
+    expect(networkBadge(page)).toContainText(/#\d+/, options),
+  );
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
   await expect(switcher(page)).toContainText("Testnet sandbox", {
@@ -46,8 +46,7 @@ test("guardian wallet: deploy, copy the signer key, restore by key", async ({
     await openCreateMenuItem(page, "Deploy guardian wallet");
     const dialog = page.getByRole("dialog", { name: "Deploy Guardian Wallet" });
     await dialog.getByLabel("Name").fill("Guardian Wallet");
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await expect(guardianRow(page)).toHaveCount(1);
   });
 
@@ -107,8 +106,7 @@ test("guardian wallet: deploy, copy the signer key, restore by key", async ({
     await dialog.getByLabel("Name").fill("Guardian Wallet");
     // As pasted from somewhere: a prefix and spaces are fine.
     await dialog.getByLabel("Signer key").fill(`  0x${signerKey} `);
-    await dialog.getByRole("button", { name: "Restore" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Restore");
     await expect(guardianRow(page)).toHaveCount(1);
     await guardianRow(page).getByRole("link").first().click();
     await page.getByRole("tab", { name: "Guardian" }).click();

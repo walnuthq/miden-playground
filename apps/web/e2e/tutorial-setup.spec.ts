@@ -2,9 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
 import { openSubmenu } from "./projects-menu";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   logBrowserErrors,
@@ -219,8 +221,7 @@ const expectTutorialWorks = async (page: Page) => {
   await page.getByRole("button", { name: "Create new account" }).click();
   await page.getByRole("menuitem", { name: "Create new wallet" }).click();
   const wallet = page.getByRole("dialog", { name: "Create Wallet" });
-  await wallet.getByRole("button", { name: "Create" }).click();
-  await expect(wallet).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(wallet, "Create", MOCK_SUBMIT);
   await nextStep(page, { timeout: MOCK_TIMEOUT });
   await nextStep(page, { timeout: MOCK_TIMEOUT });
   await panel.openLink("faucet page", MOCK_ACCOUNT_URL);

@@ -5,7 +5,12 @@ import {
   openProjectsMenu,
   switcher,
 } from "./projects-menu";
-import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
+import { openWhenReady } from "./settled";
+import {
+  logBrowserErrors,
+  showAllTutorials,
+  TRANSACTION_TIMEOUT,
+} from "./tutorial";
 
 // States persisted before the switch to MASM can hold Rust scripts
 // (spec/remove-rust.md, decision 13): loading the app resets them whole,
@@ -54,10 +59,9 @@ const seed = async (
   page: Page,
   { state, projects }: { state: object; projects: SeededProject[] },
 ) => {
-  await page.goto("/");
-  await expect(networkBadge(page)).toContainText(/#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await openWhenReady(page, "/", (options) =>
+    expect(networkBadge(page)).toContainText(/#\d+/, options),
+  );
   await page.evaluate(
     async ({ state, projects }) => {
       await new Promise<void>((resolve, reject) => {
@@ -114,10 +118,7 @@ const seed = async (
 };
 
 const tutorialCard = async (page: Page, title: string) => {
-  await page.goto("/");
-  const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
-  await expect(showAll).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
-  await showAll.click();
+  await showAllTutorials(page);
   return page
     .locator('[data-slot="card"]')
     .filter({ has: page.getByText(title, { exact: true }) });

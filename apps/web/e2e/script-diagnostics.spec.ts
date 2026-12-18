@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, createCounterScript, replaceInEditor } from "./editor";
+import {
+  compileAndWait,
+  COMPILED,
+  createCounterScript,
+  replaceInEditor,
+} from "./editor";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 type Marker = {
@@ -137,10 +142,7 @@ test("script: compile errors in the editor", async ({ page }) => {
 
   await test.step("a successful compile clears the markers", async () => {
     await replaceInEditor(page, "    addd.1\n", "    add.1\n");
-    await page.getByRole("button", { name: "Re-compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     expect(await markers(page)).toEqual([]);
     // The console keeps its output across tabs.
     await page.getByRole("tab", { name: "Manifest" }).click();

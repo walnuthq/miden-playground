@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectMockChainBadge, MOCK_TIMEOUT } from "../mock-chain";
+import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "../mock-chain";
+import { submitDialog } from "../settled";
 import {
   expectStep,
   logBrowserErrors,
@@ -55,8 +56,7 @@ test("mobile: tutorial panel", async ({ page }) => {
     await page.getByRole("button", { name: "Create new account" }).click();
     await page.getByRole("menuitem", { name: "Create new wallet" }).click();
     const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Create", MOCK_SUBMIT);
     await expectReopenedForNext(page);
     await nextStep(page);
   });

@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./bread";
-import { COMPILED } from "./editor";
+import { compileAndWait } from "./editor";
 import { atPhoneWidth, expectWithinDialog } from "./mobile/layout";
+import { submitDialog } from "./settled";
 import { storeRecordCounts } from "./store";
 import {
   logBrowserErrors,
@@ -35,10 +36,7 @@ const compile = async (page: Page) => {
   // From the Explorer tab, where step 4 has users read the code (the console, with
   // the Compile button, shows on every tab).
   await page.getByRole("tab", { name: "Explorer" }).click();
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await compileAndWait(page);
 };
 
 test("tutorial 11: your first smart contract and custom note", async ({
@@ -105,8 +103,7 @@ test("tutorial 11: your first smart contract and custom note", async ({
     // counter starts at 0.
     await expect(dialog.getByText("counter_account::count_map")).toBeVisible();
     await expect(dialog.getByPlaceholder("Key")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await nextStep(page);
   });
 
@@ -197,7 +194,7 @@ test("tutorial 11: your first smart contract and custom note", async ({
       .filter({ hasText: /consume transaction/i });
     const submit = dialog.getByRole("button", { name: "Submit" });
     await expect(submit).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    await submit.click();
+    await submitDialog(dialog, "Submit");
     await expect(noteRow).toHaveCount(0, { timeout: TRANSACTION_TIMEOUT });
     await nextStep(page);
   });

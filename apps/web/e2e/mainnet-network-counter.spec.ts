@@ -1,6 +1,7 @@
 import type { Page, Response } from "@playwright/test";
 import { breadUsdcxBalance, expect, test } from "./bread";
 import { componentRow, invoke } from "./example";
+import { settled } from "./settled";
 import {
   logBrowserErrors,
   pickAccount,
@@ -168,7 +169,10 @@ test("mainnet: network counter incremented by a network note from Bread", async 
       { timeout: TRANSACTION_TIMEOUT },
     );
     console.info("Bread funding request:", request.replace(/\s+/g, " "));
-    await expect(dialog).toBeHidden({ timeout: 3 * TRANSACTION_TIMEOUT });
+    // Real funds: never retried.
+    await settled(page, "the counter to be deployed", () => dialog.isHidden(), {
+      timeout: 3 * TRANSACTION_TIMEOUT,
+    });
     await openAccount(page);
     await expectCount(page, 0, TRANSACTION_TIMEOUT);
     // Deploying verifies the account's custom component (counter-account).

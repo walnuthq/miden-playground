@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { submitPreview } from "./example";
+import { submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -92,8 +93,7 @@ test("tutorial 6: interact with the counter contract", async ({
     const dialog = page.getByRole("dialog", { name: "Import Account" });
     await dialog.getByLabel("Name").fill("Counter Contract");
     await dialog.getByLabel("Address").fill(address);
-    await dialog.getByRole("button", { name: "Import" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Import");
     await panel.openLink("click its name", /\/accounts\/mtst1[0-9a-z]+$/);
     // The import matched the account's code against the workspace's
     // counter-account package, so it's listed as a component: its name, and

@@ -1,6 +1,7 @@
 import { expect, test } from "./bread";
 import { waitForEditorText } from "./editor";
 import { componentRow, invoke } from "./example";
+import { submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -52,8 +53,7 @@ test("tutorial 9: network transactions", async ({ page, bread }) => {
     // The counter's map slot, empty: the count under key 1 reads as 0.
     await expect(dialog.getByText("counter_account::count_map")).toBeVisible();
     await expect(dialog.getByPlaceholder("Key")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await nextStep(page);
   });
 

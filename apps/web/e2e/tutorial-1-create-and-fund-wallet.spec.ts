@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   logBrowserErrors,
@@ -39,8 +41,7 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
     await expect(
       dialog.getByRole("switch", { name: /Storage mode/ }),
     ).toBeChecked();
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Create", MOCK_SUBMIT);
     const walletRow = page.getByRole("row", { name: /Wallet A/ });
     await expect(walletRow).toContainText("Public");
     await nextStep(page, { timeout: MOCK_TIMEOUT });

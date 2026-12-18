@@ -1,6 +1,6 @@
 # End-to-end tests
 
-Playwright tests for the tutorials, the examples, the script editor (`script-*.spec.ts`: header, Explorer, diagnostics, console layout, shortcuts, MASM highlighting, editor settings), a tutorial's panel next to the script page (`tutorial-layout.spec.ts`: the compact Explorer at 1280 px, the panel's saved width), sharing (`share-and-fork.spec.ts`: a second browser context opens a script's link read-only, is refused by the API, then forks it), the network badge when the node is unreachable (`node-health.spec.ts`: the node's requests are aborted with `context.route`), guardian wallets (`guardian-wallet.spec.ts`: deploys one in a Testnet sandbox, copies its signer key, deletes it and restores it from Miden Guardian with the key; it needs `VITE_GUARDIAN_ENDPOINT_URL`) and the phone layout (`mobile/`). They run against a live Playground, most of them on testnet, so transactions are proven and submitted for real: expect minutes per test (seconds for the ones on the MockChain, below). Spec files run in parallel on 4 workers, about 8 minutes for the suite on a good day, or 28 with `--workers=1`: both measured while tutorials 1, 2, 7 and 13 ran on testnet, where they took 30 to 60 s each against 9 to 26 s now. A run whose tests time out and retry takes much longer (22.5 minutes on 2026-12-08, all four projects, 8 tests retried). Testnet's prover and RPC time out now and then, so a failing test gets one retry, and one that passes on it is reported as flaky. See `playwright.config.ts` for why 4, and what specs can share.
+Playwright tests for the tutorials, the examples, the script editor (`script-*.spec.ts`: header, Explorer, diagnostics, console layout, shortcuts, MASM highlighting, editor settings), a tutorial's panel next to the script page (`tutorial-layout.spec.ts`: the compact Explorer at 1280 px, the panel's saved width), sharing (`share-and-fork.spec.ts`: a second browser context opens a script's link read-only, is refused by the API, then forks it), the network badge when the node is unreachable (`node-health.spec.ts`: the node's requests are aborted with `context.route`), guardian wallets (`guardian-wallet.spec.ts`: deploys one in a Testnet sandbox, copies its signer key, deletes it and restores it from Miden Guardian with the key; it needs `VITE_GUARDIAN_ENDPOINT_URL`) and the phone layout (`mobile/`). They run against a live Playground, most of them on testnet, so transactions are proven and submitted for real: expect minutes per test (seconds for the ones on the MockChain, below). Spec files run in parallel on 4 workers, about 8 minutes for the suite on a good day, or 28 with `--workers=1`: both measured while tutorials 1, 2, 7 and 13 ran on testnet, where they took 30 to 60 s each against 9 to 26 s now. A run whose tests time out and retry takes much longer (22.5 minutes on 2026-12-08, all four projects, 8 tests retried). Testnet's prover and RPC time out now and then: a failed step is retried in place ([Failures and retries](#failures-and-retries)), then a failing test gets one retry, and one that passes on it is reported as flaky. See `playwright.config.ts` for why 4, and what specs can share.
 
 ## Prerequisites
 
@@ -33,6 +33,23 @@ pnpm test:e2e e2e/example-miden-bank.spec.ts   # one spec
 pnpm test:e2e --project=chromium               # desktop specs only
 pnpm test:e2e --project=mobile-safari          # phone specs on WebKit (iPhone 14)
 ```
+
+## Failures and retries
+
+A failed attempt costs what testnet took to fail, not the whole timeout, and the failed step alone is done again. `settled.ts` has the helpers; use them in a new spec rather than a long `toBeHidden` or `toBeVisible`:
+
+- `settled(page, what, done)` waits for `done` and fails at once if the app shows an error toast, whatever its text. `nextStep` and `openLink` (`tutorial.ts`) wait this way.
+- `act(page, what, action, done)` runs an action, waits with `settled` and, when the app says it failed, tries again, twice at most. Each retry is logged as `[retry 1/2] …`, so look for it in the output of a run that passed. `submitDialog(dialog, button)` is `act` for a dialog, which closes when its action succeeds. `launchExample`, `counterWorkspace` and `submitPreview` (`example.ts`) are built on them.
+- `openWhenReady(page, url, ready)` opens a page and gives the client `CLIENT_READY_TIMEOUT` (60 s) to start, then reloads the page once (logged as `[reload] …`) before giving up.
+
+What is never retried in place:
+
+- **A bare timeout**: the transaction may have landed, and a second one would double it.
+- **A failure after the transaction was sent to the node** (`SubmitProvenTx`): the app shows the same error when only the answer, or the sync that follows, was lost. Deploys are the exception (`repeatable: true`), as each makes a new account.
+- **What a wallet approves** (Bread, Para), guardian proposals and the faucet's Mint buttons: each attempt is a new request, whose outcome the page can't tell. They fail at once.
+- **The MockChain** (`MOCK_SUBMIT`) and compiles: nothing there depends on testnet, so a failure isn't transient.
+
+A test that provokes a failure on purpose does it with its own waits, not these helpers. `step-retry.spec.ts` covers the retry itself, by aborting requests to the prover and the node.
 
 ## Mobile
 
