@@ -27,6 +27,7 @@ import { noteConsumed } from "@/lib/utils/note";
 import {
   matchCounterparts,
   mayExecuteMatch,
+  spentNoteIds,
   type SwapOrder,
   swapOrder,
 } from "@/lib/utils/swap-order";
@@ -69,11 +70,16 @@ const MatchOrdersForm = ({
   const { networkId } = useNetwork();
   const { accounts, wallets } = useAccounts();
   const { inputNotes } = useNotes();
-  const { newMatchOrdersTransactionRequest } = useTransactions();
+  const { newMatchOrdersTransactionRequest, transactions } = useTransactions();
   const [counterpartNoteId, setCounterpartNoteId] = useState(
     initialCounterpartNoteId,
   );
-  const openNotes = inputNotes.filter((note) => !noteConsumed(note));
+  // Open as the notes list says, and not consumed by a transaction it
+  // doesn't show yet.
+  const spent = spentNoteIds(transactions);
+  const openNotes = inputNotes.filter(
+    (note) => !noteConsumed(note) && !spent.has(note.id),
+  );
   const inputNote = openNotes.find(({ id }) => id === noteId);
   const order = inputNote ? swapOrder(inputNote) : undefined;
   const tokens = useFaucetTokens(
