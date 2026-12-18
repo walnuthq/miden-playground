@@ -22,12 +22,41 @@ export const MOCK_CHAIN_BADGE = /MockChain\s*\|\s*#\d+/;
 // Waits for the switch to the MockChain to be over. The badge names it: until
 // then it still shows the previous network's height, and the page that
 // network's menus (against production the switch is slow enough for a click
-// to land there). The wait is a real network's: the switch starts from one,
-// and the API's counter packages can come first.
+// to land there). From a MockChain workspace to another, the badge names the
+// network all along: wait for what the next workspace shows (a tutorial's
+// step, `expectNewMockChainSandbox`) too. The wait is a real network's: the
+// switch can start from one, and the API's counter packages can come first.
 export const expectMockChainBadge = (page: Page) =>
   expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE, {
     timeout: TRANSACTION_TIMEOUT,
   });
+
+// Waits for a MockChain sandbox just asked for, from any workspace. From
+// another MockChain one the badge is the old one's, and an empty one looks the
+// same: the new one lands once the API has compiled its counter scripts,
+// seconds under load, and those are what a sandbox the test started on
+// (./mock-chain-start.ts) doesn't have. A switch made before then is
+// overwritten when it lands.
+export const expectNewMockChainSandbox = async (page: Page) => {
+  await expect(page).toHaveURL(/\/accounts$/, { timeout: TRANSACTION_TIMEOUT });
+  // A fresh mock chain: no public faucet, and a block height of its own.
+  await expectMockChainBadge(page);
+  // From the app's state: a phone's closed sidebar doesn't list the scripts.
+  await page.waitForFunction(
+    () =>
+      (
+        JSON.parse(localStorage.getItem("state") ?? "{}") as {
+          scripts?: { name: string }[];
+        }
+      ).scripts?.some(({ name }) => name === "counter-account"),
+    null,
+    { timeout: TRANSACTION_TIMEOUT },
+  );
+  // The one before it, if it had these scripts too, had accounts.
+  await expect(page.getByText("No results.")).toBeVisible({
+    timeout: TRANSACTION_TIMEOUT,
+  });
+};
 
 export const newMockChainSandbox = async (page: Page) => {
   await openSynced(page, "/");
@@ -37,16 +66,7 @@ export const newMockChainSandbox = async (page: Page) => {
     page.getByRole("menuitem", { name: "New Testnet sandbox" }),
   ).toBeVisible();
   await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
-  await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-  // A fresh mock chain: no public faucet, and a block height of its own.
-  await expectMockChainBadge(page);
-  // From another MockChain sandbox the badge above is the old one's: the new
-  // sandbox lands once the API has compiled its counter scripts, seconds
-  // under load. Its accounts table is empty. A switch made before then is
-  // overwritten when it lands.
-  await expect(page.getByText("No results.")).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await expectNewMockChainSandbox(page);
 };
 
 // Leaves the MockChain tutorial titled `tutorial` for the one titled `via`,

@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { waitForEditorText } from "./editor";
+import { test } from "./mock-chain-start";
 import { logBrowserErrors } from "./tutorial";
 
 // The options of the first editor (the source).

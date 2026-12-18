@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { createCounterScript } from "./editor";
+import { test } from "./mock-chain-start";
 import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 

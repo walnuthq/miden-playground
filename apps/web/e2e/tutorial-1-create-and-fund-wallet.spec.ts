@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { submitDialog } from "./settled";
 import {
   expectStep,

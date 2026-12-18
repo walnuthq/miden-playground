@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { COMPILED, createCounterScript, waitForEditorText } from "./editor";
+import { test as mockChainTest } from "./mock-chain-start";
 import {
   logBrowserErrors,
   startTutorial,
@@ -26,7 +27,7 @@ const sourceCode = (page: Page) =>
       ?.getValue(),
   );
 
-test("script: keyboard shortcuts", async ({ page }) => {
+mockChainTest("script: keyboard shortcuts", async ({ page }) => {
   logBrowserErrors(page);
   page.on("download", () => {
     throw new Error("the browser saved the page");
@@ -109,28 +110,31 @@ test("script: keyboard shortcuts", async ({ page }) => {
     ).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Compile" })).toHaveCount(0);
   });
+});
 
-  // Tutorial 10's count-reader: compiled, read-only, simulated in its
-  // console. The tutorial's starter adds it with an API id: opened from the
-  // scripts table.
-  await test.step("a read-only package keeps the console's shortcuts only", async () => {
-    await startTutorial(page, "Foreign procedure invocation");
-    await page.goto("/scripts");
-    await page
-      .getByRole("link", { name: "count-reader", exact: true })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
-    await waitForEditorText(page, "pub proc copy_count");
-    await page.getByRole("tabpanel").locator(".view-lines").first().click();
-    await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByRole("button", { name: "Compile" })).toHaveCount(0);
-    await expect(
-      page.getByText("Simulation runs are logged here."),
-    ).toBeVisible();
-    await page.keyboard.press("ControlOrMeta+j");
-    await expect.poll(() => consoleHeight(page)).toBeLessThan(COLLAPSED_HEIGHT);
-    await page.keyboard.press("ControlOrMeta+j");
-    await expect.poll(() => consoleHeight(page)).toBeGreaterThan(100);
-  });
+// Tutorial 10's count-reader: compiled, read-only, simulated in its console.
+// The tutorial, which runs on Testnet, adds it with an API id: opened from the
+// scripts table.
+test("script: a read-only package keeps the console's shortcuts only", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  await startTutorial(page, "Foreign procedure invocation");
+  await page.goto("/scripts");
+  await page
+    .getByRole("link", { name: "count-reader", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
+  await waitForEditorText(page, "pub proc copy_count");
+  await page.getByRole("tabpanel").locator(".view-lines").first().click();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByRole("button", { name: "Compile" })).toHaveCount(0);
+  await expect(
+    page.getByText("Simulation runs are logged here."),
+  ).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect.poll(() => consoleHeight(page)).toBeLessThan(COLLAPSED_HEIGHT);
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect.poll(() => consoleHeight(page)).toBeGreaterThan(100);
 });

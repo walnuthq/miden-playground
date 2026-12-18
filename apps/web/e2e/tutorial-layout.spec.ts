@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   replaceInEditor,
   scriptHeader,
@@ -6,6 +6,7 @@ import {
   waitForEditorText,
 } from "./editor";
 import { expectMockChainBadge } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import {
   logBrowserErrors,
   nextStep,

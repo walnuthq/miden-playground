@@ -1,10 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { compileAndWait, createCounterScript, scriptHeader } from "./editor";
 import {
   atPhoneWidth,
   expectNoHorizontalOverflow,
   expectWithinWidth,
 } from "./mobile/layout";
+import { blockRealNetworks, test } from "./mock-chain-start";
 import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -53,6 +54,7 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
   const id = link.split("/").at(-1) ?? "";
   // Another browser: its own state and its own owner token.
   const visitorContext = await browser.newContext();
+  const visitorNetworks = await blockRealNetworks(visitorContext);
   const visitor = await visitorContext.newPage();
   logBrowserErrors(visitor);
   // The app's request for the script: the API's URL, with the visitor's token.
@@ -144,5 +146,6 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
     await compileAndWait(page);
   });
 
+  expect(visitorNetworks.requests).toEqual([]);
   await visitorContext.close();
 });

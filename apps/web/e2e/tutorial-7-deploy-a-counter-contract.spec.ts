@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   compileAndWait,
   replaceInEditor,
@@ -12,6 +12,7 @@ import {
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { submitDialog } from "./settled";
 import {
   logBrowserErrors,
@@ -48,8 +49,7 @@ test("tutorial 7: deploy a counter contract", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Deploy a counter contract");
-  // The tutorial starts from Testnet: the switch to its chain is over once
-  // the badge names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/scripts$/);
 
