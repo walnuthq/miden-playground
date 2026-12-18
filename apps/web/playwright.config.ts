@@ -19,9 +19,14 @@ export default defineConfig({
   fullyParallel: false,
   workers: 4,
   forbidOnly: !!process.env.CI,
-  // For testnet's remote prover and RPC, which time out now and then. A test
-  // that passes on its retry is reported as flaky, so it stays visible.
+  // The last resort, as it replays the whole test: a step whose transaction
+  // testnet failed is first retried in place (e2e/settled.ts, logged as
+  // `[retry 1/2]`). This one is for what can't be: a wallet's approval, a
+  // transaction that may have landed, a bare timeout. A test that passes on it
+  // is reported as flaky, so it stays visible.
   retries: 1,
+  // For the longest tests, with a few steps retried. A failure rarely waits
+  // for it: the waits of e2e/settled.ts end as soon as the app reports one.
   timeout: 10 * 60_000,
   expect: { timeout: 30_000 },
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",

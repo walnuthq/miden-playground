@@ -3,9 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, replaceInEditor } from "./editor";
+import { compileAndWait, replaceInEditor } from "./editor";
 import { submitPreview } from "./example";
 import { atPhoneWidth } from "./mobile/layout";
+import { act, settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -79,10 +80,7 @@ test("tutorial 12: contract verification", async ({ page }) => {
           "end",
         ].join("\n"),
       );
-      await page.getByRole("button", { name: "Compile" }).click();
-      await expect(page.getByText(COMPILED).last()).toBeVisible({
-        timeout: TRANSACTION_TIMEOUT,
-      });
+      await compileAndWait(page);
       await page.getByRole("tab", { name: "Manifest" }).click();
       // Listed under "Package exports".
       await expect(
@@ -107,13 +105,26 @@ test("tutorial 12: contract verification", async ({ page }) => {
       await page
         .getByRole("option", { name: /^counter-account-[a-z]+$/ })
         .click();
-      await dialog.getByRole("button", { name: "Deploy" }).click();
-      await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+      await submitDialog(dialog, "Deploy", { repeatable: true });
       await nextStep(page);
     });
 
     await test.step("4. import the unverified contract", async () => {
-      await panel.root.getByRole("button", { name: "Import" }).click();
+      // A deploy too.
+      const link = panel.root
+        .locator("a")
+        .filter({ hasText: /^open its "Components" tab$/ })
+        .first();
+      await act(
+        page,
+        "the contract to be imported",
+        () => panel.root.getByRole("button", { name: "Import" }).click(),
+        async () =>
+          /\/accounts\/mtst1/.test(
+            (await link.getAttribute("href", { timeout: 1_000 })) ?? "",
+          ),
+        { repeatable: true },
+      );
       await panel.openLink(
         'open its "Components" tab',
         /\/accounts\/mtst1[0-9a-z]+\?tab=components$/,
@@ -199,9 +210,12 @@ test("tutorial 12: contract verification", async ({ page }) => {
       await submitPreview(page, "reset_count");
       // Completes once both transactions are committed and the count is 0.
       // Tutorial 13 follows.
-      await expect(panel.nextTutorialButton).toBeEnabled({
-        timeout: 2 * TRANSACTION_TIMEOUT,
-      });
+      await settled(
+        page,
+        "both transactions to be committed",
+        () => panel.nextTutorialButton.isEnabled({ timeout: 1_000 }),
+        { timeout: 2 * TRANSACTION_TIMEOUT },
+      );
     });
   } finally {
     await rm(workDir, { recursive: true, force: true });

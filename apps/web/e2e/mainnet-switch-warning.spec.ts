@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./bread";
+import { openWhenReady } from "./settled";
 import {
   logBrowserErrors,
   selectOption,
@@ -33,11 +34,12 @@ test("mainnet: switching during a funding warns first", async ({
   logBrowserErrors(page);
 
   await test.step("start a Mainnet sandbox with Bread connected", async () => {
-    await page.goto("/");
     const create = page.getByRole("button", {
       name: "Create new Mainnet sandbox",
     });
-    await expect(create).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await openWhenReady(page, "/", (options) =>
+      expect(create).toBeVisible(options),
+    );
     const storeImported = page.waitForEvent("console", {
       predicate: (message) =>
         message.text().includes("Store imported successfully."),

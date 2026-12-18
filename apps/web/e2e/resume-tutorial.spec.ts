@@ -1,28 +1,18 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { launchExample } from "./example";
-import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
+import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "./mock-chain";
 import { expectTestnetBadge } from "./projects-menu";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   logBrowserErrors,
   nextStep,
   startTutorial,
-  TRANSACTION_TIMEOUT,
+  tutorialCard,
 } from "./tutorial";
 
 const tutorial1 = "Create and fund a wallet";
 const tutorial2 = "Transfer assets between wallets";
-
-// A tutorial card on the home page, all tutorials shown.
-const tutorialCard = async (page: Page, title: string) => {
-  await page.goto("/");
-  const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
-  await expect(showAll).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-  await showAll.click();
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByText(title, { exact: true }) });
-};
 
 const resumeTutorial = async (page: Page, title: string) => {
   const card = await tutorialCard(page, title);
@@ -39,8 +29,7 @@ const startTutorial1WithWallet = async (page: Page) => {
   await page.getByRole("button", { name: "Create new account" }).click();
   await page.getByRole("menuitem", { name: "Create new wallet" }).click();
   const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
   const walletRow = page.getByRole("row", { name: /Wallet A/ });
   await expect(walletRow).toBeVisible();
   const walletId =
@@ -203,8 +192,7 @@ test("start over when saved progress can't be restored", async ({ page }) => {
     await page.getByRole("button", { name: "Create new account" }).click();
     await page.getByRole("menuitem", { name: "Create new wallet" }).click();
     const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Create", MOCK_SUBMIT);
     await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible();
   });
 });

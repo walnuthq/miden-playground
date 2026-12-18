@@ -1,12 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, selectedLine, waitForEditorText } from "../editor";
+import { compileAndWait, selectedLine, waitForEditorText } from "../editor";
 import { expectMockChainBadge } from "../mock-chain";
 import {
   logBrowserErrors,
   nextStep,
   selectOption,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "../tutorial";
 import { closePanel, expectNoHorizontalOverflow } from "./layout";
@@ -31,13 +30,6 @@ const createScript = async (
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/scripts\/[0-9a-z_-]+$/);
   await nextStep(page);
-};
-
-const compile = async (page: Page) => {
-  await page.getByRole("button", { name: "Compile", exact: true }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
 };
 
 // The open source editor's text.
@@ -100,7 +92,7 @@ test("mobile: tutorial 7's increment, added by its button", async ({
     await expect(
       panel.root.getByRole("button", { name: "Increment value changed" }),
     ).toBeDisabled();
-    await compile(page);
+    await compileAndWait(page);
     await nextStep(page);
   });
 });
@@ -148,7 +140,7 @@ test("mobile: tutorial 8's timelock, added by its buttons", async ({
     await waitForEditorText(page, "lte assert.err=ERR_P2ID_TIMELOCKED");
     await expect(addedButtons).toHaveCount(4);
     await expect(addButtons).toHaveCount(0);
-    await compile(page);
+    await compileAndWait(page);
     // Moving on creates the Test Wallet, the note's target account.
     await nextStep(page);
   });
@@ -185,7 +177,7 @@ test("mobile: tutorial 12's reset_count, added by its button", async ({
     await expect(
       panel.root.getByRole("button", { name: "Added" }),
     ).toBeVisible();
-    await compile(page);
+    await compileAndWait(page);
     await nextStep(page);
   });
 });

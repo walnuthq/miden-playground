@@ -1,11 +1,19 @@
 import { expect, type Page } from "@playwright/test";
-import { networkBadge, switcher } from "./projects-menu";
-import { expectStep, startTutorial, TRANSACTION_TIMEOUT } from "./tutorial";
+import { networkBadge, openSynced, switcher } from "./projects-menu";
+import {
+  expectStep,
+  startTutorial,
+  TRANSACTION_TIMEOUT,
+  tutorialCard,
+} from "./tutorial";
 
 // The MockChain (`mmck`): the chain runs in the browser, so nothing reaches a
 // node, a prover or a faucet, and a block is proven after each transaction.
 // What a transaction, a deploy or a sync is given there.
 export const MOCK_TIMEOUT = 30_000;
+// How `submitDialog` (./settled.ts) and `submitPreview` (./example.ts) submit
+// there: nothing is remote, so a failure isn't transient and fails at once.
+export const MOCK_SUBMIT = { timeout: MOCK_TIMEOUT, retries: 0 };
 // Its addresses carry its own prefix, on the pages and in their URLs.
 export const MOCK_ACCOUNT_URL = /\/accounts\/mmck1[0-9a-z]+$/;
 // The header badge once the switch to the MockChain is over.
@@ -22,10 +30,7 @@ export const expectMockChainBadge = (page: Page) =>
   });
 
 export const newMockChainSandbox = async (page: Page) => {
-  await page.goto("/");
-  await expect(networkBadge(page)).toContainText(/#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await openSynced(page, "/");
   await switcher(page).click();
   // The menu is open once its other entries show.
   await expect(
@@ -65,15 +70,8 @@ export const leaveAndResume = async (
 ) => {
   await startTutorial(page, via);
   await landed(page);
-  await page.goto("/");
-  const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
-  await expect(showAll).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
-  await showAll.click();
-  await page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByText(tutorial, { exact: true }) })
-    .getByRole("button", { name: "Resume tutorial" })
-    .click();
+  const card = await tutorialCard(page, tutorial);
+  await card.getByRole("button", { name: "Resume tutorial" }).click();
   await expectStep(page, step);
   // Back from the other tutorial's chain.
   await expectMockChainBadge(page);

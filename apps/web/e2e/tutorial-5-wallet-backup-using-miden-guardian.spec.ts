@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
   SIGNER_KEY_PATTERN,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "./tutorial";
 
@@ -29,8 +29,7 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
       .click();
     const dialog = page.getByRole("dialog", { name: "Deploy Guardian Wallet" });
     await dialog.getByLabel("Name").fill("Guardian Wallet");
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await page
       .getByRole("row")
       .filter({ hasText: "Guardian Wallet" })
@@ -63,9 +62,6 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
       .getByRole("button", { name: "Open menu" })
       .click();
     await page.getByRole("menuitem", { name: /^Consume note with / }).click();
-    await expect(panel.nextStepButton).toBeEnabled({
-      timeout: TRANSACTION_TIMEOUT,
-    });
     await nextStep(page);
   });
 
@@ -78,12 +74,11 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
     await expect(status).toHaveText(/pending/i);
     await openMenu();
     await page.getByRole("menuitem", { name: "Sign proposal" }).click();
-    await expect(status).toHaveText(/ready/i, { timeout: TRANSACTION_TIMEOUT });
+    await settled(page, "the proposal to be signed", async () =>
+      /ready/i.test(await status.innerText({ timeout: 1_000 })),
+    );
     await openMenu();
     await page.getByRole("menuitem", { name: "Execute proposal" }).click();
-    await expect(panel.nextStepButton).toBeEnabled({
-      timeout: TRANSACTION_TIMEOUT,
-    });
     // Moving on deletes the guardian wallet from the Playground.
     await nextStep(page);
   });
@@ -114,10 +109,7 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
     });
     await dialog.getByLabel("Name").fill("Guardian Wallet");
     await dialog.getByLabel("Signer key").fill(signerKey);
-    await dialog.getByRole("button", { name: "Restore" }).click();
-    await expect(panel.nextStepButton).toBeEnabled({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await submitDialog(dialog, "Restore");
     await nextStep(page);
   });
 

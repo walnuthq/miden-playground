@@ -1,10 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, waitForEditorText } from "../editor";
+import { compileAndWait, waitForEditorText } from "../editor";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "../mock-chain";
+import { submitDialog } from "../settled";
 import {
   changeKeyButton,
   createWalletWith,
@@ -16,7 +18,6 @@ import {
   nextStep,
   selectOption,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "../tutorial";
 import {
@@ -101,10 +102,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
     await dialog.getByRole("button", { name: "Create" }).click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await waitForEditorText(page, "pub proc set_public_key");
-    await page.getByRole("button", { name: "Compile", exact: true }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await expectNoHorizontalOverflow(page);
     // The compile that completes the step opens the panel.
     await nextStep(page);
@@ -131,8 +129,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
     await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expectWithinDialog(upgrade, dialog);
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Upgrade", MOCK_SUBMIT);
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/, {
       timeout: MOCK_TIMEOUT,
     });
@@ -156,8 +153,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
     );
     await expectWithinDialog(dialog.getByText("Storage changes:"), dialog);
     await expectWithinDialog(submit, dialog);
-    await submit.click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Change key", MOCK_SUBMIT);
     await expect(signatureSchemeRow(page)).toContainText("Falcon", {
       timeout: MOCK_TIMEOUT,
     });

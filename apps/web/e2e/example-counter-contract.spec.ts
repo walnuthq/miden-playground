@@ -1,12 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, replaceInEditor } from "./editor";
+import { compileAndWait, replaceInEditor } from "./editor";
 import {
   componentRow,
   invoke,
   invokeAndSubmit,
   launchExample,
   previewDialog,
+  previewed,
 } from "./example";
+import { settled, submitDialog } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // Each launch deploys a new counter contract (No Auth, so the Playground
@@ -56,9 +58,10 @@ test("example: counter contract", async ({ page }) => {
     const dialog = previewDialog(page, "increment_count");
     // The preview shows the counter's storage change before anything is
     // submitted.
-    await expect(
+    await previewed(
+      dialog,
       dialog.getByRole("cell", { name: "count_map", exact: true }),
-    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    );
     await expect(dialog.getByRole("button", { name: "Submit" })).toBeEnabled();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
@@ -95,10 +98,7 @@ test("example: counter contract", async ({ page }) => {
       .click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await replaceInEditor(page, "add.1", "add.5");
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await page.goto(accountUrl);
     await page.getByRole("tab", { name: "Components" }).click();
     await expect(
@@ -132,14 +132,17 @@ test("example: counter contract", async ({ page }) => {
     await page.getByRole("tab", { name: "Information" }).click();
     await page.getByRole("button", { name: "Upgrade", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
-    await expect(
-      dialog.getByText("The new code declares the account's storage slots."),
-    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await settled(page, "the new code to be built", () =>
+      dialog
+        .getByText("The new code declares the account's storage slots.")
+        .isVisible(),
+    );
     await dialog.getByRole("button", { name: "Preview" }).click();
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
-    await expect(upgrade).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await settled(page, "the upgrade's preview", () =>
+      upgrade.isEnabled({ timeout: 1_000 }),
+    );
+    await submitDialog(dialog, "Upgrade");
     await expect(async () => {
       expect(await codeCommitment()).not.toBe(before);
     }).toPass({ timeout: TRANSACTION_TIMEOUT });

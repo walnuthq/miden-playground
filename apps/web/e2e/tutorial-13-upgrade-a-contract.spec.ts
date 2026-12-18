@@ -1,19 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, scriptHeader } from "./editor";
+import { compileAndWait, scriptHeader } from "./editor";
 import { componentRow, invoke, invokeAndSubmit } from "./example";
 import {
   expectMockChainBadge,
   leaveAndResume,
   MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   logBrowserErrors,
   nextStep,
   selectOption,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "./tutorial";
 
@@ -66,10 +67,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await expect(scriptHeader(page).name).toHaveText(SCRIPT_NAME);
     await expect(panel.nextStepButton).toBeDisabled();
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await nextStep(page);
   });
 
@@ -87,8 +85,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
     await expect(upgradable).not.toBeChecked();
     await upgradable.click();
     await expect(upgradable).toBeChecked();
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Deploy", MOCK_SUBMIT);
     await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
 
@@ -101,7 +98,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
       componentRow(page, "upgrade").getByRole("button", { name: "Invoke" }),
     ).toHaveCount(0);
     await expectCount(page, 0);
-    await invokeAndSubmit(page, "increment_count");
+    await invokeAndSubmit(page, "increment_count", MOCK_SUBMIT);
     await expectCount(page, 1);
     await nextStep(page, { timeout: MOCK_TIMEOUT });
   });
@@ -132,10 +129,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
       .getByRole("button", { name: `Change it to add.${INCREMENT} for me` })
       .click();
     await expect(scriptHeader(page).status).toHaveText("Draft");
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await nextStep(page);
   });
 
@@ -186,8 +180,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
     await dialog.getByRole("button", { name: "Preview" }).click();
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
     await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Upgrade", MOCK_SUBMIT);
     await expect(
       page.getByText("Changed since deploy", { exact: true }),
     ).toHaveCount(0, { timeout: MOCK_TIMEOUT });
@@ -216,7 +209,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
   await test.step(`7. the count is kept, then goes up by ${INCREMENT}`, async () => {
     await expectCount(page, 1);
     await expect(panel.nextTutorialButton).toBeDisabled();
-    await invokeAndSubmit(page, "increment_count");
+    await invokeAndSubmit(page, "increment_count", MOCK_SUBMIT);
     await expectCount(page, 1 + INCREMENT);
     await expect(panel.nextTutorialButton).toBeEnabled({
       timeout: MOCK_TIMEOUT,

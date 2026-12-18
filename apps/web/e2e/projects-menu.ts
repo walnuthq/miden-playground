@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { openWhenReady } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 
 // The sidebar's project switcher: its button names the workspace (the saved
@@ -13,6 +14,12 @@ export const networkBadge = (page: Page) =>
 // The badge on Testnet: what to wait for after a switch to it, since the
 // previous network's badge has a block number too.
 export const TESTNET_BADGE = /Testnet\s*\|\s*#\d+/;
+// Opens `url` and waits for the client's first sync: its badge has a block
+// number, or reads `badge`.
+export const openSynced = (page: Page, url: string, badge = /#\d+/) =>
+  openWhenReady(page, url, (options) =>
+    expect(networkBadge(page)).toContainText(badge, options),
+  );
 // Waits for a switch to Testnet to be over.
 export const expectTestnetBadge = (page: Page) =>
   expect(networkBadge(page)).toContainText(TESTNET_BADGE, {

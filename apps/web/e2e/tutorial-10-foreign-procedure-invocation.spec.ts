@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForEditorText } from "./editor";
 import { previewDialog } from "./example";
+import { act, settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -104,8 +105,7 @@ test("tutorial 10: foreign procedure invocation", async ({ page }) => {
     await expect(dialog.getByRole("combobox").nth(1)).toContainText("No Auth");
     await selectOption(page, "Account Component", "count-reader");
     await expect(dialog.getByText(COUNT_READER_SLOT)).toBeVisible();
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await panel.openLink("click its name", /\/accounts\/mtst1[0-9a-z]+$/);
     await nextStep(page);
   });
@@ -130,8 +130,8 @@ test("tutorial 10: foreign procedure invocation", async ({ page }) => {
       );
     await dialog.getByRole("button", { name: "Preview", exact: true }).click();
     const notePreview = previewDialog(page, "create_note");
-    await expect(notePreview.getByText(/1 note\s*will be created/)).toBeVisible(
-      { timeout: TRANSACTION_TIMEOUT },
+    await settled(page, "create_note's preview", () =>
+      notePreview.getByText(/1 note\s*will be created/).isVisible(),
     );
     await notePreview.getByRole("button", { name: "Cancel" }).click();
     await expect(notePreview).toBeHidden();
@@ -151,14 +151,18 @@ test("tutorial 10: foreign procedure invocation", async ({ page }) => {
     await expect(dialog.getByText("counter_account_id")).toBeVisible();
     await dialog.getByRole("button", { name: "My Count Reader" }).click();
     await page.getByRole("menuitemradio", { name: "Counter Contract" }).click();
-    await dialog.getByRole("button", { name: "Preview", exact: true }).click();
     // Step 5 names the slot the preview changes.
     const preview = previewDialog(page, "copy_count");
-    await expect(
-      preview.getByRole("cell", { name: "count", exact: true }),
-    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    await preview.getByRole("button", { name: "Submit" }).click();
-    await expect(preview).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    // Not `settled`: the failure provoked above can still show.
+    await act(
+      page,
+      "copy_count's preview",
+      () =>
+        dialog.getByRole("button", { name: "Preview", exact: true }).click(),
+      () =>
+        preview.getByRole("cell", { name: "count", exact: true }).isVisible(),
+    );
+    await submitDialog(preview, "Submit");
     // Completes once the Count Reader holds the Counter Contract's count.
     await nextStep(page);
   });

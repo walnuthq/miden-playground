@@ -1,7 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, waitForEditorText } from "../editor";
-import { componentRow, invoke, launchExample, previewDialog } from "../example";
-import { expectMockChainBadge } from "../mock-chain";
+import { compileAndWait, waitForEditorText } from "../editor";
+import {
+  componentRow,
+  invoke,
+  launchExample,
+  previewDialog,
+  previewed,
+} from "../example";
+import { expectMockChainBadge, MOCK_SUBMIT } from "../mock-chain";
+import { openWhenReady, submitDialog } from "../settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "../tutorial";
 import {
   expectHeaderFits,
@@ -56,9 +63,7 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
   await test.step("a state-changing Invoke's preview fits, Submit on screen", async () => {
     await invoke(page, "increment_count");
     const dialog = previewDialog(page, "increment_count");
-    await expect(dialog.getByText("Storage changes:")).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await previewed(dialog, dialog.getByText("Storage changes:"));
     const cycles = dialog.getByText(/VM cycles in total/);
     await cycles.scrollIntoViewIfNeeded();
     await expectWithinWidth(cycles);
@@ -66,8 +71,7 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     await submit.scrollIntoViewIfNeeded();
     await expectWithinWidth(submit);
     await expectNoHorizontalOverflow(page);
-    await submit.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Submit");
     const result = componentRow(page, "get_count").getByRole("cell").last();
     await expect(async () => {
       await invoke(page, "get_count");
@@ -164,11 +168,8 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
     await expect
       .poll(() => consoleHeight(page))
       .toBeLessThanOrEqual(COLLAPSED_HEIGHT);
-    await page.getByRole("button", { name: "Compile", exact: true }).click();
+    await compileAndWait(page);
     await expect.poll(() => consoleHeight(page)).toBeGreaterThan(100);
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
     await expectNoHorizontalOverflow(page);
     await expectHeaderFits(page);
   });
@@ -266,11 +267,12 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
 // wait for but the app (no node, no prover), so its pages are quick to check.
 test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
   logBrowserErrors(page);
-  await page.goto("/");
   const create = page.getByRole("button", {
     name: "Create new MockChain sandbox",
   });
-  await expect(create).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await openWhenReady(page, "/", (options) =>
+    expect(create).toBeEnabled(options),
+  );
   await expectNoHorizontalOverflow(page);
   await expectWithinWidth(create);
   await create.click();
@@ -302,8 +304,7 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
     const submit = dialog.getByRole("button", { name: "Create" });
     await submit.scrollIntoViewIfNeeded();
     await expectWithinWidth(submit);
-    await submit.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Create", MOCK_SUBMIT);
     await expectWithinWidth(
       page.getByRole("button", { name: "Open menu" }).first(),
     );
@@ -384,10 +385,7 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
     await dialog.getByRole("button", { name: "Create" }).click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await waitForEditorText(page, "pub proc set_public_key");
-    await page.getByRole("button", { name: "Compile", exact: true }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await expectNoHorizontalOverflow(page);
   });
 
@@ -433,8 +431,7 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
     await expect(upgrade).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
     await expectWithinDialog(upgrade, dialog);
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Upgrade", MOCK_SUBMIT);
     await expectNoHorizontalOverflow(page);
   });
 
@@ -479,8 +476,7 @@ test("mobile: a MockChain sandbox fits the screen", async ({ page }) => {
     await submit.scrollIntoViewIfNeeded();
     await expectWithinDialog(submit, dialog);
     await expectNoHorizontalOverflow(page);
-    await submit.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Change key", MOCK_SUBMIT);
     await expect(row).toContainText("Falcon", { timeout: TRANSACTION_TIMEOUT });
     await expectNoHorizontalOverflow(page);
   });

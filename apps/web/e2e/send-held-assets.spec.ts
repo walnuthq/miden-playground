@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
+import { MOCK_SUBMIT, MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
+import { submitDialog } from "./settled";
 import { logBrowserErrors } from "./tutorial";
 
 // An account holding assets from a faucet the app doesn't list (here: one
@@ -13,8 +14,7 @@ const createWallet = async (page: Page, name: string) => {
   await page.getByRole("menuitem", { name: "Create new wallet" }).click();
   const dialog = page.getByRole("dialog", { name: "Create Wallet" });
   await dialog.getByRole("textbox", { name: "Name" }).fill(name);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
 };
 
 // A public faucet of TOK with 2 decimals, not the 6 the app assumes by default.
@@ -27,8 +27,7 @@ const createFaucet = async (page: Page) => {
   await dialog.getByRole("textbox", { name: "Name" }).fill("Token Faucet");
   await dialog.getByLabel("Token symbol").fill("TOK");
   await dialog.getByLabel("Decimals").fill("2");
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
 };
 
 const openAccount = async (page: Page, name: string) => {
@@ -45,8 +44,7 @@ const previewAndSubmit = async (page: Page, dialogName: RegExp) => {
   await expect(dialog.getByText("will be created as a result")).toBeVisible({
     timeout: MOCK_TIMEOUT,
   });
-  await dialog.getByRole("button", { name: "Submit" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Submit", MOCK_SUBMIT);
 };
 
 // Mints 10 TOK to the wallet, which consumes them.
@@ -67,8 +65,7 @@ const fundWallet = async (page: Page, wallet: string) => {
   await expect(consume.getByText(/1 note will be consumed/)).toBeVisible({
     timeout: MOCK_TIMEOUT,
   });
-  await consume.getByRole("button", { name: "Submit" }).click();
-  await expect(consume).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(consume, "Submit", MOCK_SUBMIT);
   await expect(tokRow(page).getByRole("cell").last()).toHaveText("10", {
     timeout: MOCK_TIMEOUT,
   });

@@ -1,8 +1,9 @@
 import { expect, type Page } from "@playwright/test";
-import { COMPILED, waitForEditorText } from "./editor";
+import { compileAndWait, waitForEditorText } from "./editor";
 import { componentRow } from "./example";
-import { MOCK_TIMEOUT } from "./mock-chain";
-import { selectOption, TRANSACTION_TIMEOUT } from "./tutorial";
+import { MOCK_SUBMIT, MOCK_TIMEOUT } from "./mock-chain";
+import { submitDialog } from "./settled";
+import { selectOption } from "./tutorial";
 
 // A wallet's signature scheme and the key that signs for it, on the MockChain
 // (spec/post-quantum-wallet-tutorial.md): the Create wallet dialog's choices,
@@ -36,8 +37,7 @@ export const createWalletWith = async (
   if (upgradable) {
     await checkbox.check();
   }
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
 };
 
 // Single Sig's `scheme` slot on the Components tab: its value, under the
@@ -60,10 +60,7 @@ export const createAuthScript = async (page: Page, name: string) => {
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
   await waitForEditorText(page, "pub proc set_public_key");
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await compileAndWait(page);
 };
 
 export const signatureSchemeRow = (page: Page) =>
@@ -80,8 +77,7 @@ export const submitUpgrade = async (page: Page) => {
   await dialog.getByRole("button", { name: "Preview" }).click();
   const upgrade = dialog.getByRole("button", { name: "Upgrade" });
   await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
-  await upgrade.click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Upgrade", MOCK_SUBMIT);
 };
 
 // Changes the signing key of the account whose page is open, `from` one
@@ -109,8 +105,7 @@ export const changeSigningKey = async (
   const commitment = /0x[0-9a-f]{64}/.exec(
     (await dialog.getByText(/^Commitment: 0x/).textContent()) ?? "",
   )?.[0];
-  await submit.click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Change key", MOCK_SUBMIT);
   await expect(
     page.getByText(`${account} now signs with its new ${to} key.`).last(),
   ).toBeVisible();

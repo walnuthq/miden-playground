@@ -1,11 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { COMPILED, createCounterScript, replaceInEditor } from "./editor";
+import { compileAndWait, createCounterScript, replaceInEditor } from "./editor";
 import { launchExample } from "./example";
-import {
-  logBrowserErrors,
-  selectOption,
-  TRANSACTION_TIMEOUT,
-} from "./tutorial";
+import { CLIENT_READY_TIMEOUT, openWhenReady, submitDialog } from "./settled";
+import { logBrowserErrors, selectOption } from "./tutorial";
 
 // The counter template's map (apps/api/templates/counter-account.masm), and
 // its description in the template's storage schema.
@@ -265,10 +262,7 @@ test("script: simulate an account component", async ({ page }) => {
   });
 
   await test.step("compiling shows the log, then the tab is ready", async () => {
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     await expect(invoke(page, "get_count")).toBeEnabled();
     await expect(procedureRow(page, "get_count")).toContainText("Read-only");
@@ -523,10 +517,7 @@ test("script: two tabs simulate at once", async ({ page, context }) => {
     await dialog.getByRole("button", { name: "Close" }).first().click();
   };
   await createCounterScript(page);
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await compileAndWait(page);
   await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
   await increment(page);
 
@@ -680,10 +671,7 @@ test("script: simulate a foreign call", async ({ page }) => {
       .click();
     await expect(page).toHaveURL(/\/scripts$/);
     await createExampleScript(page, "p2id-note", "Note Script", "P2ID Note");
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     // The first run makes the mock client's faucet.
     await receiveSimulatedAsset(page);
     // The crash, as in the step above (the Count Reader's package still has
@@ -795,13 +783,16 @@ const createExampleScript = async (
   type: string,
   example: string,
 ) => {
-  // Not again on the page: after an import, a page load waits for its sync.
-  if (!page.url().endsWith("/scripts")) {
-    await page.goto("/scripts");
-  }
   const button = page.getByRole("button", { name: "Create new script" });
   // The app shell shows it disabled until the client is ready.
-  await expect(button).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  const ready = (options: { timeout: number }) =>
+    expect(button).toBeEnabled(options);
+  // Not again on the page: after an import, a page load waits for its sync.
+  if (page.url().endsWith("/scripts")) {
+    await ready({ timeout: CLIENT_READY_TIMEOUT });
+  } else {
+    await openWhenReady(page, "/scripts", ready);
+  }
   await button.click();
   const create = page.getByRole("dialog").filter({ hasText: "Create Script" });
   await create.getByLabel("Name").fill(name);
@@ -1147,8 +1138,7 @@ const importAccount = async (page: Page, name: string, address: string) => {
   const dialog = page.getByRole("dialog", { name: "Import Account" });
   await dialog.getByLabel("Name").fill(name);
   await dialog.getByLabel("Address").fill(address);
-  await dialog.getByRole("button", { name: "Import" }).click();
-  await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+  await submitDialog(dialog, "Import");
 };
 
 // A block of the simulated account's storage: one per dependency.
@@ -1372,10 +1362,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     await selectOption(page, "Dependency", "counter-account");
     await dependency.getByRole("button", { name: "Add", exact: true }).click();
     await expect(dependency).toBeHidden();
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     await selectTarget(page, "Counter Contract");
     await editorConsole(page).getByLabel("Script argument").fill("7");
@@ -1426,10 +1413,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     await selectOption(page, "Example", "P2ID Note");
     await create.getByRole("button", { name: "Create" }).click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-z_-]+$/);
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     // One account field, named as the note's storage names it: no raw felts.
     const field = editorConsole(page)
@@ -1678,9 +1662,6 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
 
 // Compiles the open script, then shows its Simulate tab again.
 const compileScript = async (page: Page) => {
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await compileAndWait(page);
   await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
 };

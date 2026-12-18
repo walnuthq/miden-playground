@@ -1,6 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { networkBadge } from "./projects-menu";
-import { TRANSACTION_TIMEOUT } from "./tutorial";
+import { networkBadge, openSynced } from "./projects-menu";
 
 // Testnet's node: the client's gRPC-web requests. The prover and the note
 // transport are other hosts, and stay reachable.
@@ -13,10 +12,7 @@ const UNREACHABLE = "Can't reach the node";
 // Opens a Testnet sandbox and waits for its first sync.
 const openSyncedPage = async (page: Page) => {
   const badge = networkBadge(page);
-  await page.goto("/");
-  await expect(badge).toContainText(/#[1-9]\d*/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await openSynced(page, "/", /#[1-9]\d*/);
   await expect(badge).toHaveAttribute("title", /^Testnet \| #\d+$/);
   return badge;
 };

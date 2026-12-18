@@ -1,23 +1,17 @@
 import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, createCounterScript, scriptHeader } from "./editor";
+import { compileAndWait, createCounterScript, scriptHeader } from "./editor";
 import {
   atPhoneWidth,
   expectNoHorizontalOverflow,
   expectWithinWidth,
 } from "./mobile/layout";
+import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 const BANNER = "You're viewing a shared script.";
 
 const compileButton = (page: Page) =>
   page.getByRole("button", { name: "Compile" });
-
-const compile = async (page: Page) => {
-  await compileButton(page).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-};
 
 const clipboard = (page: Page) =>
   page.evaluate(() => navigator.clipboard.readText());
@@ -44,7 +38,7 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
   });
 
   await test.step("and from the scripts table, once compiled", async () => {
-    await compile(page);
+    await compileAndWait(page);
     await page.goto("/scripts");
     await page
       .getByRole("row", { name: /counter-account/ })
@@ -70,10 +64,9 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
   );
 
   await test.step("the visitor gets it read-only", async () => {
-    await visitor.goto(link);
-    await expect(visitor.getByText(BANNER)).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openWhenReady(visitor, link, (options) =>
+      expect(visitor.getByText(BANNER)).toBeVisible(options),
+    );
     await expect(scriptHeader(visitor).name).toHaveText("counter-account");
     await expect(scriptHeader(visitor).status).toHaveText("Compiled");
     await expect(compileButton(visitor)).toHaveCount(0);
@@ -136,7 +129,7 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
     await expect(visitor).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await expect(visitor.getByText(BANNER)).toHaveCount(0);
     await expect(scriptHeader(visitor).status).toHaveText("Compiled");
-    await compile(visitor);
+    await compileAndWait(visitor);
     await visitor.goto("/scripts");
     await expect(
       visitor.getByRole("row", { name: /counter-account/ }),
@@ -144,12 +137,11 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
   });
 
   await test.step("the owner's script is still theirs", async () => {
-    await page.goto(link);
-    await expect(compileButton(page)).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openWhenReady(page, link, (options) =>
+      expect(compileButton(page)).toBeVisible(options),
+    );
     await expect(page.getByText(BANNER)).toHaveCount(0);
-    await compile(page);
+    await compileAndWait(page);
   });
 
   await visitorContext.close();
