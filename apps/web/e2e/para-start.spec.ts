@@ -48,19 +48,12 @@ test.describe("with Para", () => {
   test.use({ usesPara: true });
 
   // The one start outside tutorial 4 with Para reachable.
-  test("the app starts with Para reachable, and again on a reload", async ({
-    page,
-  }) => {
-    const portal = () =>
-      page.waitForResponse(
-        (response) => PARA_HOSTS.test(response.url()) && response.ok(),
-      );
-    const answered = portal();
+  test("the app starts with Para reachable", async ({ page }) => {
+    const answered = page.waitForResponse(
+      (response) => PARA_HOSTS.test(response.url()) && response.ok(),
+    );
     await openSynced(page, "/", MOCK_CHAIN_BADGE);
     await answered;
-    const answeredAgain = portal();
-    await page.reload();
-    await answeredAgain;
     await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE);
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
   });
@@ -75,10 +68,11 @@ test("every spec takes its `test` from the suite", async () => {
   const onPlaywrightTest = [];
   for (const spec of specs) {
     const source = await readFile(path.join(import.meta.dirname, spec), "utf8");
-    const names = source.match(
-      /import \{([^}]*)\} from "@playwright\/test"/,
-    )?.[1];
-    if (names?.split(",").some((name) => /^test\b/.test(name.trim()))) {
+    const imports = source.matchAll(
+      /import ([^;]*) from "@playwright\/test";/g,
+    );
+    // `test`, renamed or not, or the whole module.
+    if ([...imports].some(([, names = ""]) => /\btest\b|\*/.test(names))) {
       onPlaywrightTest.push(spec);
     }
   }

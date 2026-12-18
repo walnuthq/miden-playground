@@ -5,7 +5,7 @@ import { test as base, type BrowserContext } from "@playwright/test";
 // others. It keeps Para out of the tests that don't use it.
 //
 // Para's provider is mounted for the whole app, and loads its portal, its
-// worker and its session on every page: some 100 requests per load, which
+// worker and its session on every page: over 100 requests per load, which
 // Para's API answers with 429s once several workers make them.
 
 // Para's API and its portal, in BETA (`api.beta.getpara.com`, local dev) and in

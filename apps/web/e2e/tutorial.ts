@@ -116,11 +116,12 @@ export const nextStep = async (
   await expectStep(page, current + 1);
 };
 
-// The requests e2e/base-test.ts refuses, about 30 per page load: they would bury
-// the rest. An error Para answers with (a 429) is still logged.
+// A request e2e/base-test.ts refused, as Chromium reports it (WebKit says
+// nothing): about 30 per page load, which would bury the rest. The exact text,
+// so that Para's own errors are still logged in the tests that use it.
 const isParaRefusal = (message: ConsoleMessage) =>
-  PARA_HOSTS.test(message.location().url) &&
-  !message.text().includes("status of");
+  message.text() === "Failed to load resource: net::ERR_FAILED" &&
+  PARA_HOSTS.test(message.location().url);
 
 // Surfaces browser errors and error toasts in the test output, so a failure
 // caused by the app (or testnet) is visible without opening the trace.

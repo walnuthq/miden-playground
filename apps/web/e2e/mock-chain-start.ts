@@ -2,7 +2,7 @@ import { type BrowserContext, expect, type Page } from "@playwright/test";
 import { test as base } from "./base-test";
 
 // The `test` of the specs that need no real network: import it instead of
-// Playwright's, and the app starts on the MockChain. A first visit starts on a
+// base-test.ts's, and the app starts on the MockChain. A first visit starts on a
 // Testnet sandbox, whose client isn't ready until the node has answered: with
 // the default start, every test depends on testnet. README.md, "Where a test
 // starts", says which specs must keep the default.
