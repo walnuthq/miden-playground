@@ -8,13 +8,15 @@ import type { TutorialStep } from "@/lib/types/tutorial";
 
 // Wallet C consumed two orders in one Transaction: the match. Collecting the
 // paybacks afterwards is left to the reader.
-const useCompleted = () => useSwapAssets().matched;
+const useCompleted = () => !!useSwapAssets().match;
 
 const Step8: TutorialStep = {
   title: "Match them.",
   Content: () => {
     const completed = useCompleted();
-    const { pair } = useSwapAssets();
+    const { pair, match } = useSwapAssets();
+    // Unequal orders at the same price leave the rest of one open.
+    const created = pair?.created ?? 2;
     return (
       <>
         <p>
@@ -40,11 +42,14 @@ const Step8: TutorialStep = {
         <p>
           The lines under the fields say what each creator receives, and that
           Wallet C pays nothing and receives nothing. Click the{" "}
-          <em>"Preview"</em> button: 2 notes will be consumed and 2 created, and
-          Wallet C's vault doesn't change. Each order fills the other: what one
-          note pays out is exactly what the other asks for, so the assets only
-          move between the two notes and their paybacks. Click the{" "}
-          <em>"Submit"</em> button.
+          <em>"Preview"</em> button: 2 notes will be consumed and {created}{" "}
+          created, and Wallet C's vault doesn't change. Each order fills the
+          other: what one note pays out is exactly what the other's fill takes,
+          so the assets only move between the two notes and the new ones
+          {created > 2
+            ? ": a payback for each creator, and the rest of the larger order"
+            : ", a payback for each creator"}
+          . Click the <em>"Submit"</em> button.
         </p>
         <TutorialStepAlert
           completed={completed}
@@ -64,10 +69,13 @@ const Step8: TutorialStep = {
               Congratulations! You traded two tokens with orders that live in
               notes, on a MockChain: placed one, filled part of it, collected
               its payback, cancelled the rest, and matched two orders through a
-              wallet that holds neither token. Each order's status line now
-              reads <em>"Filled"</em>, and each creator has a payback to
-              collect: click the <em>"Consume all notes"</em> button on Wallet
-              A's page and on Wallet B's.
+              wallet that holds neither token.{" "}
+              {match?.leftOpen
+                ? "One order's status line now reads \"Filled\", the other's says what stays open"
+                : 'Each order\'s status line now reads "Filled"'}
+              , and each creator has a payback to collect: click the{" "}
+              <em>"Consume all notes"</em> button on Wallet A's page and on
+              Wallet B's.
             </p>
             <p>This tutorial left out:</p>
             <BulletList>

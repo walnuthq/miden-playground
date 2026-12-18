@@ -16,9 +16,7 @@ const Step5: TutorialStep = {
       fill &&
       format({
         faucetId: fill.filled.order.requestedFaucetId,
-        amount:
-          fill.filled.order.requestedAmount -
-          fill.remainder.order.requestedAmount,
+        amount: fill.amount,
       });
     const payback = paid ?? "10 GLD";
     return (

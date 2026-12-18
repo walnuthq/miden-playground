@@ -13,7 +13,7 @@ const Step6: TutorialStep = {
   title: "Cancel what is left.",
   Content: () => {
     const completed = useCompleted();
-    const { fill, stepSixMiss, sides } = useSwapAssets();
+    const { fill, remainderGone, sides } = useSwapAssets();
     const { offered, requested } = fill
       ? sides(fill.remainder.order)
       : { offered: "60 MDN", requested: "15 GLD" };
@@ -58,7 +58,7 @@ const Step6: TutorialStep = {
             </p>
           }
           hint={
-            stepSixMiss && (
+            remainderGone && (
               <p>
                 The rest of the order was filled: nothing is left to cancel.
                 Place a new order from Wallet A, as in step 2, then cancel it

@@ -14,15 +14,13 @@ const Step4: TutorialStep = {
   title: "Fill part of it.",
   Content: () => {
     const completed = useCompleted();
-    const { order, fill, stepFourMiss, format } = useSwapAssets();
+    const { order, fill, orderGone, format } = useSwapAssets();
     // The fill made, or the one this step suggests, 2/5 of what the order
     // asks for (10 GLD of the suggested order's 25), and what it pays and
     // leaves: the numbers the dialog shows for it.
     const shown = fill?.filled.order ?? order?.order;
     const numbers = shown && {
-      fill: fill
-        ? shown.requestedAmount - fill.remainder.order.requestedAmount
-        : (shown.requestedAmount * 2n) / 5n,
+      fill: fill ? fill.amount : (shown.requestedAmount * 2n) / 5n,
       ...shown,
     };
     const payout =
@@ -106,9 +104,9 @@ const Step4: TutorialStep = {
             </p>
           }
           hint={
-            stepFourMiss && (
+            orderGone && (
               <p>
-                {stepFourMiss === "filled"
+                {orderGone === "filled"
                   ? "The order was filled in full: nothing is left open, and no remainder was created."
                   : "Wallet A took the order back: nothing is left to fill."}{" "}
                 Place a new order from Wallet A, as in step 2, then fill less

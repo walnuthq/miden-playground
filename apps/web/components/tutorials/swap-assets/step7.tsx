@@ -14,7 +14,8 @@ const Step7: TutorialStep = {
   title: "Place two opposite orders.",
   Content: () => {
     const completed = useCompleted();
-    const { walletA, walletB, pair, pairMiss, sides } = useSwapAssets();
+    const { walletA, walletB, pair, pairAtOtherPrice, sides } = useSwapAssets();
+    const price = pairAtOtherPrice && sides(pairAtOtherPrice.order);
     const a = pair && sides(pair.a.order);
     const b = pair && sides(pair.b.order);
     return (
@@ -55,12 +56,13 @@ const Step7: TutorialStep = {
             </p>
           }
           hint={
-            pairMiss && (
+            price && (
               <p>
                 Your orders are on opposite sides, but not at the same price:
                 filled against each other, some of the assets would be left with
                 no owner, so they can't be matched. Place another order from
-                Wallet B at Wallet A's price, such as 25 GLD for 100 MDN.
+                Wallet B at Wallet A's price, such as {price.requested} for{" "}
+                {price.offered}.
               </p>
             )
           }

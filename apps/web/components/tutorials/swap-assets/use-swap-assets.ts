@@ -1,5 +1,9 @@
 import { useLocation } from "react-router";
-import { swapAssets } from "@/components/tutorials/swap-assets/orders";
+import {
+  GLD_FAUCET,
+  MDN_FAUCET,
+  swapAssets,
+} from "@/components/tutorials/swap-assets/orders";
 import useAccounts from "@/hooks/use-accounts";
 import useNotes from "@/hooks/use-notes";
 import useScripts from "@/hooks/use-scripts";
@@ -39,8 +43,8 @@ const useSwapAssets = () => {
   return {
     ...found,
     sides,
-    mdnFaucet: faucets.find(({ name }) => name === "MDN Faucet"),
-    gldFaucet: faucets.find(({ name }) => name === "GLD Faucet"),
+    mdnFaucet: faucets.find(({ name }) => name === MDN_FAUCET),
+    gldFaucet: faucets.find(({ name }) => name === GLD_FAUCET),
     // The built-in `pswap` script, which step 3 quotes.
     pswapScript: scripts.find(({ id }) => id === "pswap"),
     // Whether a note is in the notes list: its page shows it from then on.

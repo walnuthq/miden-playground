@@ -6,6 +6,14 @@ import {
 import { useMiden, useTransaction } from "@miden-sdk/react";
 import { useEffect, useSyncExternalStore } from "react";
 import useGlobalContext from "@/components/global-context/hook";
+// The accounts' names, shared with the tutorials that find them (SDK-free).
+import {
+  GLD_FAUCET,
+  MDN_FAUCET,
+  WALLET_A,
+  WALLET_B,
+  WALLET_C,
+} from "@/components/tutorials/swap-assets/orders";
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import { asMockClient, proveMockBlock } from "@/lib/mock-chain";
@@ -38,26 +46,26 @@ type SetupWallet = {
 };
 type Setup = { faucets: SetupFaucet[]; wallets: SetupWallet[] };
 
-const MDN_FAUCET: SetupFaucet = { name: "MDN Faucet", symbol: "MDN" };
-const GLD_FAUCET: SetupFaucet = { name: "GLD Faucet", symbol: "GLD" };
+const MDN: SetupFaucet = { name: MDN_FAUCET, symbol: "MDN" };
+const GLD: SetupFaucet = { name: GLD_FAUCET, symbol: "GLD" };
 // 1,000 tokens, at the faucets' 6 decimals.
 const WALLET_FUNDS = 1000000000n;
 // Tutorial 1's, and any other tutorial's that calls the hook.
-const DEFAULT_SETUP: Setup = { faucets: [MDN_FAUCET], wallets: [] };
+const DEFAULT_SETUP: Setup = { faucets: [MDN], wallets: [] };
 const SETUPS: Partial<Record<TutorialId, Setup>> = {
   "transfer-assets-between-wallets": {
-    faucets: [MDN_FAUCET],
+    faucets: [MDN],
     wallets: [
-      { name: "Wallet A", funds: MDN_FAUCET.name, committed: true },
-      { name: "Wallet B", committed: false },
+      { name: WALLET_A, funds: MDN_FAUCET, committed: true },
+      { name: WALLET_B, committed: false },
     ],
   },
   "swap-assets": {
-    faucets: [MDN_FAUCET, GLD_FAUCET],
+    faucets: [MDN, GLD],
     wallets: [
-      { name: "Wallet A", funds: MDN_FAUCET.name, committed: true },
-      { name: "Wallet B", funds: GLD_FAUCET.name, committed: true },
-      { name: "Wallet C", committed: true },
+      { name: WALLET_A, funds: MDN_FAUCET, committed: true },
+      { name: WALLET_B, funds: GLD_FAUCET, committed: true },
+      { name: WALLET_C, committed: true },
     ],
   },
 };

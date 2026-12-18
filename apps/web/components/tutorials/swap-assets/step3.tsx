@@ -44,10 +44,11 @@ const Step3: TutorialStep = {
       <>
         <p>
           <NoteLink noteId={order?.noteId}>Open the order's note page</NoteLink>
-          . It's listed on the Notes page a few seconds after the Transaction.
-          The <em>"Script"</em> row reads <strong>pswap</strong>, the standard
-          note script every order runs, and <em>"Decoded Note Storage"</em>{" "}
-          reads the order:
+          . It's listed on the{" "}
+          <TutorialLink href="/notes">Notes page</TutorialLink> a few seconds
+          after the Transaction. The <em>"Script"</em> row reads{" "}
+          <strong>pswap</strong>, the standard note script every order runs, and{" "}
+          <em>"Decoded Note Storage"</em> reads the order:
         </p>
         <BulletList>
           <li>
@@ -89,8 +90,9 @@ const Step3: TutorialStep = {
           titleWhenCompleted="This note is Wallet A's order."
           description={
             <p>
-              Open the order's note page from the link above, or from the Notes
-              page: its <em>"Script"</em> reads <strong>pswap</strong>.
+              Open the order's note page from the link above, or from the{" "}
+              <TutorialLink href="/notes">Notes page</TutorialLink>: its{" "}
+              <em>"Script"</em> reads <strong>pswap</strong>.
             </p>
           }
         />

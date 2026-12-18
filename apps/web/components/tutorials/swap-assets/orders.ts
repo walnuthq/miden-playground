@@ -12,6 +12,8 @@ import { matchFills, type SwapOrder, swapOrder } from "@/lib/utils/swap-order";
 export const WALLET_A = "Wallet A";
 export const WALLET_B = "Wallet B";
 export const WALLET_C = "Wallet C";
+export const MDN_FAUCET = "MDN Faucet";
+export const GLD_FAUCET = "GLD Faucet";
 
 // An order note, with its id.
 export type OrderNote = { noteId: string; order: SwapOrder };
@@ -27,9 +29,9 @@ const orderNotes = (notes: TransactionNote[]) =>
     return found ? [found] : [];
   });
 
-// Why step 4 isn't done while no order of Wallet A is open: its last order
-// was filled in full (no remainder), or cancelled.
-export type StepFourMiss = "filled" | "cancelled";
+// What became of Wallet A's last order when none is left open to fill in
+// part: filled in full (no remainder), or cancelled.
+export type OrderGone = "filled" | "cancelled";
 
 export const swapAssets = <Wallet extends { id: string; name: string }>({
   wallets,
@@ -77,7 +79,12 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   // with the payback to Wallet A.
   const fills = transactions.flatMap((transaction, index) => {
     const filled = orderNotes(transaction.inputNotes).find(ofA);
-    const remainder = orderNotes(transaction.outputNotes).find(ofA);
+    const remainder = orderNotes(transaction.outputNotes).find(
+      ({ order }) =>
+        !!filled &&
+        order.orderId === filled.order.orderId &&
+        order.depth === filled.order.depth + 1,
+    );
     return transaction.accountId !== aId && filled && remainder
       ? [
           {
@@ -85,6 +92,9 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
             fillerId: transaction.accountId,
             filled,
             remainder,
+            // In base units of the requested asset: what the payback carries.
+            amount:
+              filled.order.requestedAmount - remainder.order.requestedAmount,
             paybackNoteId:
               transaction.outputNotes.find((note) => noteTargetId(note) === aId)
                 ?.id ?? "",
@@ -98,7 +108,7 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   const lastEnd = [...transactions]
     .reverse()
     .find(({ inputNotes }) => orderNotes(inputNotes).some(ofA));
-  const stepFourMiss: StepFourMiss | undefined =
+  const orderGone: OrderGone | undefined =
     fill || !lastEnd || placed.some(open)
       ? undefined
       : lastEnd.accountId === aId
@@ -124,8 +134,8 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   const openOrders = transactions
     .flatMap(({ outputNotes }) => orderNotes(outputNotes))
     .filter(open);
-  // Step 6's hint: nothing is left of the order to cancel.
-  const stepSixMiss =
+  // Nothing is left of the filled order to cancel: someone filled the rest.
+  const remainderGone =
     !!fill &&
     !remainderCancelled &&
     !openOrders.some(
@@ -148,27 +158,40 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
         .map((b) => ({ a, b, fills: matchFills(a.order, b.order) })),
     );
   const pair = opposite.find(({ fills }) => !!fills);
-  // Step 8: Wallet C consumed two orders in one transaction.
-  const matched = transactions.some(
+  // Step 8: Wallet C consumed two orders in one transaction; one of them is
+  // left open when the orders weren't equal (a remainder).
+  const matchTransaction = transactions.find(
     ({ accountId, inputNotes }) =>
       !!walletC &&
       accountId === walletC.id &&
       orderNotes(inputNotes).length >= 2,
   );
+  const match = matchTransaction && {
+    leftOpen: orderNotes(matchTransaction.outputNotes).length > 0,
+  };
   return {
     walletA,
     walletB,
     walletC,
     order,
-    orderListed: !!order && listedNotes.has(order.noteId),
     fill,
-    stepFourMiss,
+    orderGone,
     paybackCollected,
     remainderCancelled,
-    stepSixMiss,
-    pair: pair && { a: pair.a, b: pair.b },
-    // Step 7's hint: opposite orders, at different prices.
-    pairMiss: !pair && opposite.length > 0,
-    matched,
+    remainderGone,
+    pair: pair?.fills && {
+      a: pair.a,
+      b: pair.b,
+      // The notes the match creates: a payback per order, and the rest of
+      // an order its counterpart doesn't fill in full.
+      created:
+        2 +
+        Number(pair.fills.fillA < pair.a.order.requestedAmount) +
+        Number(pair.fills.fillB < pair.b.order.requestedAmount),
+    },
+    // Wallet A's order, when an order of Wallet B on the other side is open
+    // but at another price: they can't be matched.
+    pairAtOtherPrice: pair ? undefined : opposite[0]?.a,
+    match,
   };
 };

@@ -156,7 +156,9 @@ describe("swapAssets", () => {
     assert.equal(result.fill?.remainder.order.offeredAmount, tokens(60));
     assert.equal(result.fill?.paybackNoteId, "0x03");
     assert.equal(result.fill?.fillerId, B);
-    assert.equal(result.stepFourMiss, undefined);
+    // 10 GLD filled: what the payback carries.
+    assert.equal(result.fill?.amount, tokens(10));
+    assert.equal(result.orderGone, undefined);
   });
 
   test("step 4: a full fill leaves no remainder, and says so", () => {
@@ -166,7 +168,7 @@ describe("swapAssets", () => {
     });
     const result = run([place, full]);
     assert.equal(result.fill, undefined);
-    assert.equal(result.stepFourMiss, "filled");
+    assert.equal(result.orderGone, "filled");
     // A new order to fill in part: the hint goes, and the steps quote it.
     const again = order("0x05", {
       creator: A,
@@ -179,19 +181,28 @@ describe("swapAssets", () => {
       full,
       transaction("tx3", A, { outputNotes: [again] }),
     ]);
-    assert.equal(next.stepFourMiss, undefined);
+    assert.equal(next.orderGone, undefined);
     assert.equal(next.order?.noteId, "0x05");
   });
 
   test("step 4: an order cancelled before its fill says so", () => {
     const cancelled = transaction("tx2", A, { inputNotes: [placed] });
-    assert.equal(run([place, cancelled]).stepFourMiss, "cancelled");
+    assert.equal(run([place, cancelled]).orderGone, "cancelled");
   });
 
-  test("step 4: the order its note page is known by, once listed", () => {
-    // Listed by the next sync: until then no page to link to.
-    assert.equal(run([place]).orderListed, false);
-    assert.equal(run([place], [listed("0x01", "committed")]).orderListed, true);
+  test("step 4: the remainder is a note of the same order, one round on", () => {
+    const another = order("0x08", {
+      creator: A,
+      offered: 60,
+      requested: 15,
+      orderId: "99",
+      depth: 1,
+    });
+    const odd = transaction("tx2", B, {
+      inputNotes: [placed],
+      outputNotes: [paid, another],
+    });
+    assert.equal(run([place, odd]).fill, undefined);
   });
 
   test("step 5: done once the payback of step 4's fill is consumed", () => {
@@ -213,14 +224,14 @@ describe("swapAssets", () => {
   test("step 6: done once Wallet A consumes the remainder: its cancel", () => {
     assert.equal(run([place, fill, collect]).remainderCancelled, false);
     assert.equal(run([place, fill, collect, cancel]).remainderCancelled, true);
-    assert.equal(run([place, fill, collect]).stepSixMiss, false);
+    assert.equal(run([place, fill, collect]).remainderGone, false);
   });
 
   test("step 6: in whatever order the app state lists the transactions", () => {
     // A sync lists the store's transactions first, newest first.
     const result = run([cancel, collect, fill, place]);
     assert.equal(result.remainderCancelled, true);
-    assert.equal(result.stepSixMiss, false);
+    assert.equal(result.remainderGone, false);
     assert.equal(result.paybackCollected, true);
   });
 
@@ -231,7 +242,7 @@ describe("swapAssets", () => {
     });
     const result = run([place, fill, collect, rest]);
     assert.equal(result.remainderCancelled, false);
-    assert.equal(result.stepSixMiss, true);
+    assert.equal(result.remainderGone, true);
     // Then any order of Wallet A it cancels does.
     const another = order("0x06", {
       creator: A,
@@ -272,7 +283,9 @@ describe("swapAssets", () => {
     const result = run([...earlier, placeA, placeB]);
     assert.equal(result.pair?.a.noteId, "0x11");
     assert.equal(result.pair?.b.noteId, "0x12");
-    assert.equal(result.pairMiss, false);
+    assert.equal(result.pairAtOtherPrice, undefined);
+    // Equal orders fill each other: no remainder, 2 paybacks.
+    assert.equal(result.pair?.created, 2);
     // Two orders of Wallet A aren't a pair.
     const twice = order("0x13", {
       creator: A,
@@ -301,17 +314,35 @@ describe("swapAssets", () => {
       transaction("tx8", B, { outputNotes: [dearer] }),
     ]);
     assert.equal(result.pair, undefined);
-    assert.equal(result.pairMiss, true);
+    // Wallet A's order, whose price the hint quotes.
+    assert.equal(result.pairAtOtherPrice?.noteId, "0x11");
+  });
+
+  test("step 7: unequal orders at the same price leave a remainder", () => {
+    const smaller = order("0x12", {
+      creator: B,
+      offered: 10,
+      requested: 40,
+      orderId: "22",
+      sells: GLD,
+    });
+    const result = run([
+      ...earlier,
+      placeA,
+      transaction("tx8", B, { outputNotes: [smaller] }),
+    ]);
+    // Two paybacks and the rest of Wallet A's order.
+    assert.equal(result.pair?.created, 3);
   });
 
   test("step 8: a Wallet C transaction that consumes two orders", () => {
-    assert.equal(run([...earlier, placeA, placeB]).matched, false);
+    assert.equal(run([...earlier, placeA, placeB]).match, undefined);
     const match = transaction("tx9", C, {
       inputNotes: [orderA, orderB],
       outputNotes: [payback("0x21", A, GLD, 25), payback("0x22", B, MDN, 100)],
     });
     const result = run([...earlier, placeA, placeB, match]);
-    assert.equal(result.matched, true);
+    assert.deepEqual(result.match, { leftOpen: false });
     // The orders are no longer open.
     assert.equal(result.pair, undefined);
   });
