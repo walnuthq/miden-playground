@@ -8,6 +8,8 @@ import {
   tutorialPanel,
 } from "./tutorial";
 
+test.use({ usesPara: true });
+
 // Sends USDCx privately from a new Bread Wallet (see ./bread.ts) to a Para
 // Wallet logged in with a Para test account (see ./para.ts), which then
 // consumes it. The Para account is reused across runs, so its wallet can

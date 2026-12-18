@@ -1,4 +1,10 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  type ConsoleMessage,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
+import { PARA_HOSTS } from "./base-test";
 import { openWhenReady, settled, TRANSACTION_TIMEOUT } from "./settled";
 
 // Most specs take it from here, with the helpers below.
@@ -110,11 +116,17 @@ export const nextStep = async (
   await expectStep(page, current + 1);
 };
 
+// The requests e2e/base-test.ts refuses, about 30 per page load: they would bury
+// the rest. An error Para answers with (a 429) is still logged.
+const isParaRefusal = (message: ConsoleMessage) =>
+  PARA_HOSTS.test(message.location().url) &&
+  !message.text().includes("status of");
+
 // Surfaces browser errors and error toasts in the test output, so a failure
 // caused by the app (or testnet) is visible without opening the trace.
 export const logBrowserErrors = (page: Page) => {
   page.on("console", (message) => {
-    if (message.type() === "error") {
+    if (message.type() === "error" && !isParaRefusal(message)) {
       console.log(`[browser error] ${message.text().slice(0, 500)}`);
     }
   });

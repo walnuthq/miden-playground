@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./base-test";
 import { expectMockChainBadge } from "./mock-chain";
 import { expectTestnetBadge } from "./projects-menu";
 import { logBrowserErrors, startTutorial, tutorialPanel } from "./tutorial";

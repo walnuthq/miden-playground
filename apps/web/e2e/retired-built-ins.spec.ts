@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./base-test";
 import { scriptHeader } from "./editor";
 import { expectMockChainBadge } from "./mock-chain";
 import { logBrowserErrors, startTutorial, tutorialPanel } from "./tutorial";

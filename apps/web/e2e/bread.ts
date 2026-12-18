@@ -6,10 +6,10 @@ import path from "node:path";
 import {
   type BrowserContext,
   type BrowserType,
-  test as base,
   expect,
   type Page,
 } from "@playwright/test";
+import { test as base } from "./base-test";
 import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 

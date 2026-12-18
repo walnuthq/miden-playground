@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./base-test";
 import { atPhoneWidth, expectWithinWidth } from "./mobile/layout";
 import { openSynced, switcher } from "./projects-menu";
 import { submitDialog } from "./settled";

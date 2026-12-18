@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test } from "./base-test";
 import { startExample } from "./example";
 import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "./mock-chain";
 import { test as mockChainTest } from "./mock-chain-start";

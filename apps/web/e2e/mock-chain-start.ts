@@ -1,9 +1,5 @@
-import {
-  test as base,
-  type BrowserContext,
-  expect,
-  type Page,
-} from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { test as base } from "./base-test";
 
 // The `test` of the specs that need no real network: import it instead of
 // Playwright's, and the app starts on the MockChain. A first visit starts on a

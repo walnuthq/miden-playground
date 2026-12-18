@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./base-test";
 import { COMPILED, createCounterScript, waitForEditorText } from "./editor";
 import { test as mockChainTest } from "./mock-chain-start";
 import {
