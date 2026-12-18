@@ -1,6 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { compileAndWait, waitForEditorText } from "../editor";
-import { componentRow, invoke, launchExample, previewDialog } from "../example";
+import {
+  componentRow,
+  invoke,
+  launchExample,
+  previewDialog,
+  previewed,
+} from "../example";
 import { expectMockChainBadge, MOCK_SUBMIT } from "../mock-chain";
 import { openWhenReady, submitDialog } from "../settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "../tutorial";
@@ -57,9 +63,7 @@ test("mobile: a sandbox fits the screen", async ({ page }) => {
   await test.step("a state-changing Invoke's preview fits, Submit on screen", async () => {
     await invoke(page, "increment_count");
     const dialog = previewDialog(page, "increment_count");
-    await expect(dialog.getByText("Storage changes:")).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await previewed(dialog, dialog.getByText("Storage changes:"));
     const cycles = dialog.getByText(/VM cycles in total/);
     await cycles.scrollIntoViewIfNeeded();
     await expectWithinWidth(cycles);

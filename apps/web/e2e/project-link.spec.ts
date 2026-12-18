@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
   componentRow,
-  invoke,
   counterWorkspace,
+  invoke,
   invokeAndSubmit,
 } from "./example";
 import {
@@ -12,6 +12,7 @@ import {
   expectWithinWidth,
 } from "./mobile/layout";
 import { clickProjectsItem } from "./projects-menu";
+import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 const UUID =
@@ -120,10 +121,9 @@ test("a project link opens the scripts as copies and imports the accounts", asyn
   logBrowserErrors(reader);
 
   await test.step("the reader sees what the link holds", async () => {
-    await reader.goto(`/open#${fragment}`);
-    await expect(reader.getByText("Counter: a demo & more")).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openWhenReady(reader, `/open#${fragment}`, (options) =>
+      expect(reader.getByText("Counter: a demo & more")).toBeVisible(options),
+    );
     for (const name of ["counter-account"]) {
       await expect(reader.getByText(name, { exact: true })).toBeVisible();
     }
@@ -179,9 +179,10 @@ test("a project link opens the scripts as copies and imports the accounts", asyn
 });
 
 test("a link that can't be opened says why", async ({ page }) => {
-  await page.goto(`/open#v=2&n=mtst&s=${DELETED_ID}`);
-  await expect(page.getByText("This project link can't be opened")).toBeVisible(
-    { timeout: TRANSACTION_TIMEOUT },
+  await openWhenReady(page, `/open#v=2&n=mtst&s=${DELETED_ID}`, (options) =>
+    expect(page.getByText("This project link can't be opened")).toBeVisible(
+      options,
+    ),
   );
   await expect(page.getByText(/newer version of the playground/)).toBeVisible();
   await page.goto(`/open#v=1&n=mtst&s=${DELETED_ID}`);

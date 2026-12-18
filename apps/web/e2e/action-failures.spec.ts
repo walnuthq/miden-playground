@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createCounterScript } from "./editor";
+import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // A failed action resets its loading state, says why it failed, and keeps the
@@ -13,9 +14,10 @@ test("create script: recovers when the request fails, then cancels", async ({
   await page.route(/\/scripts$/, (route) =>
     route.request().method() === "POST" ? route.abort() : route.fallback(),
   );
-  await page.goto("/scripts");
   const create = page.getByRole("button", { name: "Create new script" });
-  await expect(create).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await openWhenReady(page, "/scripts", (options) =>
+    expect(create).toBeEnabled(options),
+  );
   await create.click();
   const dialog = page.getByRole("dialog").filter({ hasText: "Create Script" });
   const name = dialog.getByLabel("Name");
@@ -77,9 +79,10 @@ test("delete script: recovers when the request fails", async ({ page }) => {
 
 test("import note: recovers from an invalid file", async ({ page }) => {
   logBrowserErrors(page);
-  await page.goto("/notes");
   const add = page.getByRole("button", { name: "Add note" });
-  await expect(add).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await openWhenReady(page, "/notes", (options) =>
+    expect(add).toBeEnabled(options),
+  );
   await add.click();
   await page.getByRole("menuitem", { name: "Import note" }).click();
   const dialog = page.getByRole("dialog", { name: "Import Note" });

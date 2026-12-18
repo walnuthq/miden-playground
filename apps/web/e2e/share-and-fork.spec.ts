@@ -5,6 +5,7 @@ import {
   expectNoHorizontalOverflow,
   expectWithinWidth,
 } from "./mobile/layout";
+import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 const BANNER = "You're viewing a shared script.";
@@ -63,10 +64,9 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
   );
 
   await test.step("the visitor gets it read-only", async () => {
-    await visitor.goto(link);
-    await expect(visitor.getByText(BANNER)).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openWhenReady(visitor, link, (options) =>
+      expect(visitor.getByText(BANNER)).toBeVisible(options),
+    );
     await expect(scriptHeader(visitor).name).toHaveText("counter-account");
     await expect(scriptHeader(visitor).status).toHaveText("Compiled");
     await expect(compileButton(visitor)).toHaveCount(0);
@@ -137,10 +137,9 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
   });
 
   await test.step("the owner's script is still theirs", async () => {
-    await page.goto(link);
-    await expect(compileButton(page)).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openWhenReady(page, link, (options) =>
+      expect(compileButton(page)).toBeVisible(options),
+    );
     await expect(page.getByText(BANNER)).toHaveCount(0);
     await compileAndWait(page);
   });

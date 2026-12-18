@@ -6,6 +6,7 @@ import {
   closeMenu,
   networkBadge,
   openProjectsMenu,
+  openSynced,
   switcher,
 } from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
@@ -162,7 +163,7 @@ test("saving during a switch leaves the project as it was", async ({
   page,
 }) => {
   logBrowserErrors(page);
-  await page.goto("/");
+  await openSynced(page, "/");
   await newTestnetSandbox(page);
   await saveAs(page, "Mine");
   await saveAs(page, "Other");
@@ -232,7 +233,7 @@ test("a failed import starts a new sandbox", async ({ page }) => {
 // since its last save.
 test("clicking the active project keeps unsaved work", async ({ page }) => {
   logBrowserErrors(page);
-  await page.goto("/");
+  await openSynced(page, "/");
   await newTestnetSandbox(page);
   await saveAs(page, "Mine");
   await createCounterScript(page);
@@ -297,7 +298,7 @@ test("a failed project read doesn't claim the project is gone", async ({
   page,
 }) => {
   logBrowserErrors(page);
-  await page.goto("/");
+  await openSynced(page, "/");
   await newTestnetSandbox(page);
   await saveAs(page, "Mine");
   await saveAs(page, "Other");
@@ -326,7 +327,7 @@ test("a failed project read doesn't claim the project is gone", async ({
 // A blank or taken name says what's wrong, and the dialog stays open.
 test("the save dialog refuses blank and duplicate names", async ({ page }) => {
   logBrowserErrors(page);
-  await page.goto("/");
+  await openSynced(page, "/");
   await newTestnetSandbox(page);
   await saveAs(page, "Mine");
 

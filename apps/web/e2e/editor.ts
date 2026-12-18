@@ -82,14 +82,18 @@ export const COMPILED = /^Compiled \S+ in \d+\.\d s/;
 
 // Compiles the open script and waits for the console to say so. The API
 // compiles it, so a failed request isn't testnet's: no retry.
-export const compileAndWait = (page: Page) =>
-  act(
+export const compileAndWait = async (page: Page) => {
+  const compiled = page.getByText(COMPILED);
+  // The console keeps the earlier compiles' lines.
+  const before = await compiled.count();
+  await act(
     page,
     "the script to compile",
     () => page.getByRole("button", { name: /^(Re-)?compile$/i }).click(),
-    () => page.getByText(COMPILED).last().isVisible(),
+    async () => (await compiled.count()) > before,
     { retries: 0 },
   );
+};
 
 // The script page's breadcrumb: the script's name, a dot while it's edited
 // since its last compile, and its compile status.

@@ -6,7 +6,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { compileAndWait, replaceInEditor } from "./editor";
 import { submitPreview } from "./example";
 import { atPhoneWidth } from "./mobile/layout";
-import { settled, submitDialog } from "./settled";
+import { act, settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -110,7 +110,21 @@ test("tutorial 12: contract verification", async ({ page }) => {
     });
 
     await test.step("4. import the unverified contract", async () => {
-      await panel.root.getByRole("button", { name: "Import" }).click();
+      // A deploy too.
+      const link = panel.root
+        .locator("a")
+        .filter({ hasText: /^open its "Components" tab$/ })
+        .first();
+      await act(
+        page,
+        "the contract to be imported",
+        () => panel.root.getByRole("button", { name: "Import" }).click(),
+        async () =>
+          /\/accounts\/mtst1/.test(
+            (await link.getAttribute("href", { timeout: 1_000 })) ?? "",
+          ),
+        { repeatable: true },
+      );
       await panel.openLink(
         'open its "Components" tab',
         /\/accounts\/mtst1[0-9a-z]+\?tab=components$/,

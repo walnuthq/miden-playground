@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { atPhoneWidth, expectWithinWidth } from "./mobile/layout";
-import { networkBadge, switcher } from "./projects-menu";
-import { openWhenReady, submitDialog } from "./settled";
+import { openSynced, switcher } from "./projects-menu";
+import { submitDialog } from "./settled";
 import {
   logBrowserErrors,
   SIGNER_KEY_PATTERN,
@@ -17,9 +17,7 @@ import {
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 const newTestnetSandbox = async (page: Page) => {
-  await openWhenReady(page, "/", (options) =>
-    expect(networkBadge(page)).toContainText(/#\d+/, options),
-  );
+  await openSynced(page, "/");
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
   await expect(switcher(page)).toContainText("Testnet sandbox", {

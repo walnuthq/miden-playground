@@ -1,7 +1,7 @@
 import type { Page, Response } from "@playwright/test";
 import { breadUsdcxBalance, expect, test } from "./bread";
 import { componentRow, invoke } from "./example";
-import { settled } from "./settled";
+import { openWhenReady, settled } from "./settled";
 import {
   logBrowserErrors,
   pickAccount,
@@ -112,11 +112,12 @@ test("mainnet: network counter incremented by a network note from Bread", async 
   });
 
   await test.step("create a Mainnet sandbox", async () => {
-    await page.goto("/");
     const create = page.getByRole("button", {
       name: "Create new Mainnet sandbox",
     });
-    await expect(create).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await openWhenReady(page, "/", (options) =>
+      expect(create).toBeVisible(options),
+    );
     // The page shows the previous sandbox until the new one's store is
     // imported, which replaces the state and closes any dialog opened
     // meanwhile. A profile used in place starts on the last run's Mainnet

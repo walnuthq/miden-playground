@@ -1,15 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
   closeMenu,
-  networkBadge,
   openProjectsMenu,
+  openSynced,
   switcher,
 } from "./projects-menu";
 import { openWhenReady } from "./settled";
 import {
   logBrowserErrors,
-  showAllTutorials,
   TRANSACTION_TIMEOUT,
+  tutorialCard,
 } from "./tutorial";
 
 // States persisted before the switch to MASM can hold Rust scripts
@@ -59,9 +59,7 @@ const seed = async (
   page: Page,
   { state, projects }: { state: object; projects: SeededProject[] },
 ) => {
-  await openWhenReady(page, "/", (options) =>
-    expect(networkBadge(page)).toContainText(/#\d+/, options),
-  );
+  await openSynced(page, "/");
   await page.evaluate(
     async ({ state, projects }) => {
       await new Promise<void>((resolve, reject) => {
@@ -115,13 +113,6 @@ const seed = async (
     { state, projects },
   );
   await page.reload();
-};
-
-const tutorialCard = async (page: Page, title: string) => {
-  await showAllTutorials(page);
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByText(title, { exact: true }) });
 };
 
 const progress = (step: number) => ({ step, maxStep: 6, savedAt: 1 });
@@ -181,20 +172,22 @@ test("a Rust-era workspace, its saved projects and progress are reset", async ({
   });
 
   await test.step("the workspace is a new Testnet sandbox", async () => {
-    await page.goto("/accounts");
-    await expect(page.getByRole("row", { name: /USDCx Faucet/ })).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openWhenReady(page, "/accounts", (options) =>
+      expect(page.getByRole("row", { name: /USDCx Faucet/ })).toBeVisible(
+        options,
+      ),
+    );
     await expect(switcher(page)).toContainText("Testnet sandbox");
     // Saved once the new sandbox's store is in.
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem("state") ?? ""))
       .not.toContain("rust-counter");
     // The scripts page lists the user's scripts only: none now.
-    await page.goto("/scripts");
-    await expect(
-      page.getByRole("button", { name: "Create new script" }),
-    ).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+    await openWhenReady(page, "/scripts", (options) =>
+      expect(
+        page.getByRole("button", { name: "Create new script" }),
+      ).toBeEnabled(options),
+    );
     for (const name of ["rust-counter", "my-masm"]) {
       await expect(page.getByRole("cell", { name, exact: true })).toHaveCount(
         0,
@@ -251,10 +244,11 @@ test("a state without a Rust script is left alone", async ({ page }) => {
   await expect(switcher(page)).toContainText("Kept workspace", {
     timeout: TRANSACTION_TIMEOUT,
   });
-  await page.goto("/scripts");
-  await expect(
-    // Its name and its package's, in two cells.
-    page.getByRole("cell", { name: "my-masm", exact: true }).first(),
-  ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+  await openWhenReady(page, "/scripts", (options) =>
+    expect(
+      // Its name and its package's, in two cells.
+      page.getByRole("cell", { name: "my-masm", exact: true }).first(),
+    ).toBeVisible(options),
+  );
   await expect(switcher(page)).toContainText("Kept workspace");
 });

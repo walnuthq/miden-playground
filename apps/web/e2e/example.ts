@@ -1,7 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { compileAndWait, createCounterScript } from "./editor";
-import { act, type ActOptions, openWhenReady, submitDialog } from "./settled";
-import { selectOption, TRANSACTION_TIMEOUT } from "./tutorial";
+import {
+  act,
+  ActionFailed,
+  type ActOptions,
+  openWhenReady,
+  settled,
+  submitDialog,
+} from "./settled";
+import { selectOption } from "./tutorial";
 
 // A workspace holding a deployed counter, for the specs that need one but not
 // the Counter Contract example: built from the Create Script dialog's MASM
@@ -43,8 +50,14 @@ export const launchExample = async (
     () => page.getByText(`${accountName} deployed.`).isVisible(),
     {
       repeatable: true,
-      // The failed deploy's toast offers it.
-      retry: () => page.getByRole("button", { name: "Retry" }).click(),
+      // The failed deploy's toast offers it. Without it, the launch itself
+      // failed.
+      retry: async () => {
+        const again = page.getByRole("button", { name: "Retry" });
+        await ((await again.isVisible())
+          ? again.click()
+          : startExample(page, title));
+      },
     },
   );
   // The sidebar lists the account under the same name: open it from its
@@ -66,7 +79,9 @@ export const startExample = async (page: Page, title = "Counter Contract") => {
     expect(launch).toBeEnabled(options),
   );
   await launch.click();
-  await expect(page).toHaveURL(/\/accounts$/, { timeout: TRANSACTION_TIMEOUT });
+  await settled(page, `the ${title} example to load`, async () =>
+    page.url().endsWith("/accounts"),
+  );
   await expect(page.getByText(`${title} example loaded.`)).toBeVisible();
 };
 
@@ -91,6 +106,31 @@ export const invoke = async (page: Page, procedure: string) => {
 export const previewDialog = (page: Page, procedure: string) =>
   page.getByRole("dialog").filter({ hasText: `Preview ${procedure}` });
 
+// Waits for the open preview of a procedure without arguments to show `shown`.
+// A failed one says so in the dialog, not in a toast, and offers to try again:
+// harmless, as a preview submits nothing.
+export const previewed = (
+  dialog: Locator,
+  shown: Locator,
+  options?: ActOptions,
+) =>
+  act(
+    dialog.page(),
+    "the transaction's preview",
+    async () => {},
+    async () => {
+      const failed = dialog.getByText("Transaction failed.", { exact: true });
+      if (await failed.isVisible()) {
+        throw new ActionFailed(await dialog.locator("pre").innerText());
+      }
+      return shown.isVisible();
+    },
+    {
+      retry: () => dialog.getByRole("button", { name: "Retry" }).click(),
+      ...options,
+    },
+  );
+
 // Waits for the preview of a state-changing procedure's transaction, submits
 // it and waits for the dialog to close. On the MockChain, `options` are
 // `MOCK_SUBMIT` (./mock-chain.ts).
@@ -100,9 +140,7 @@ export const submitPreview = async (
   options?: ActOptions,
 ) => {
   const dialog = previewDialog(page, procedure);
-  await expect(dialog.getByText("Storage changes:")).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await previewed(dialog, dialog.getByText("Storage changes:"), options);
   await submitDialog(dialog, "Submit", options);
 };
 

@@ -23,8 +23,9 @@ const SUBMIT_REQUEST = /\/SubmitProvenTx$/;
 const UNDELIVERED_NOTE =
   /A private note wasn't delivered\.|The private note couldn't be sent\./;
 
-// The app reported that an action failed, with an error toast.
-class ActionFailed extends Error {}
+// The app reported that an action failed: with an error toast, or where `done`
+// looks for it, which then throws this.
+export class ActionFailed extends Error {}
 
 // The texts of the error toasts shown since the last call, whatever they say.
 // Each is marked as read in the page: a toast stays for seconds, or until it's
@@ -44,7 +45,8 @@ const takeErrors = async (page: Page) => {
 };
 
 // Waits for `done`, and fails at once if the app shows an error toast first.
-// `done` answers for now, without waiting (`isHidden()`, not `toBeHidden()`).
+// `done` answers for now, without waiting (`isHidden()`, not `toBeHidden()`);
+// if it throws (an element that isn't there yet), it isn't done.
 // An error already showing when the wait starts counts: start it right after
 // the action, or use `act` when an earlier step left errors behind.
 export const settled = async (
@@ -55,12 +57,21 @@ export const settled = async (
 ) => {
   let errors: string[] = [];
   await expect(async () => {
-    if (await done()) {
-      return;
+    let reason = "";
+    try {
+      if (await done()) {
+        return;
+      }
+    } catch (error) {
+      reason = error instanceof Error ? error.message : String(error);
+      if (error instanceof ActionFailed) {
+        errors = [reason];
+        return;
+      }
     }
     errors = await takeErrors(page);
     if (errors.length === 0) {
-      throw new Error(`Still waiting: ${what}`);
+      throw new Error(`Still waiting: ${what}. ${reason}`);
     }
   }).toPass({ timeout, intervals: [250] });
   if (errors.length > 0) {
@@ -137,14 +148,26 @@ export const submitDialog = (
   dialog: Locator,
   button: string,
   options?: ActOptions,
-) =>
-  act(
+) => {
+  const submit = dialog.getByRole("button", { name: button, exact: true });
+  return act(
     dialog.page(),
     `"${button}", which closes its dialog`,
-    () => dialog.getByRole("button", { name: button, exact: true }).click(),
+    () => submit.click(),
     () => dialog.isHidden(),
-    options,
+    {
+      // The error could be another action's, and this one still running: its
+      // button is then disabled, and the dialog can close meanwhile.
+      retry: () =>
+        expect(async () => {
+          if (await dialog.isVisible()) {
+            await submit.click({ timeout: 1_000 });
+          }
+        }).toPass({ timeout: options?.timeout ?? TRANSACTION_TIMEOUT }),
+      ...options,
+    },
   );
+};
 
 // Opens `url` and waits for the client with `ready`, an assertion given its
 // timeout, reloading the page once before giving up: a start that hangs

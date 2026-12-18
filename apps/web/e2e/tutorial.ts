@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { openWhenReady, settled, TRANSACTION_TIMEOUT } from "./settled";
 
+// Most specs take it from here, with the helpers below.
 export { TRANSACTION_TIMEOUT };
 
 // A guardian wallet's signer key as the Playground copies it: a serialized
@@ -62,6 +63,14 @@ export const showAllTutorials = async (page: Page) => {
     expect(showAll).toBeEnabled(options),
   );
   await showAll.click();
+};
+
+// A tutorial's card on the home page, all tutorials shown.
+export const tutorialCard = async (page: Page, title: string) => {
+  await showAllTutorials(page);
+  return page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByText(title, { exact: true }) });
 };
 
 export const startTutorial = async (page: Page, title: string) => {

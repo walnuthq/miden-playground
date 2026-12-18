@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./bread";
 import { compileAndWait } from "./editor";
 import { atPhoneWidth, expectWithinDialog } from "./mobile/layout";
-import { submitDialog } from "./settled";
+import { settled, submitDialog } from "./settled";
 import { storeRecordCounts } from "./store";
 import {
   logBrowserErrors,
@@ -193,7 +193,7 @@ test("tutorial 11: your first smart contract and custom note", async ({
       .getByRole("dialog")
       .filter({ hasText: /consume transaction/i });
     const submit = dialog.getByRole("button", { name: "Submit" });
-    await expect(submit).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await settled(page, "the preview", () => submit.isVisible());
     await submitDialog(dialog, "Submit");
     await expect(noteRow).toHaveCount(0, { timeout: TRANSACTION_TIMEOUT });
     await nextStep(page);

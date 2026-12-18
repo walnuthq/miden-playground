@@ -7,20 +7,12 @@ import {
   expectStep,
   logBrowserErrors,
   nextStep,
-  showAllTutorials,
   startTutorial,
+  tutorialCard,
 } from "./tutorial";
 
 const tutorial1 = "Create and fund a wallet";
 const tutorial2 = "Transfer assets between wallets";
-
-// A tutorial card on the home page, all tutorials shown.
-const tutorialCard = async (page: Page, title: string) => {
-  await showAllTutorials(page);
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByText(title, { exact: true }) });
-};
 
 const resumeTutorial = async (page: Page, title: string) => {
   const card = await tutorialCard(page, title);

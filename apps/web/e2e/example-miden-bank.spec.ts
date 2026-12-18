@@ -24,7 +24,7 @@ const submit = async (page: Page) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Preview" }).click();
   const submitButton = dialog.getByRole("button", { name: "Submit" });
-  await expect(submitButton).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+  await settled(page, "the preview", () => submitButton.isVisible());
   await submitDialog(dialog, "Submit");
 };
 
