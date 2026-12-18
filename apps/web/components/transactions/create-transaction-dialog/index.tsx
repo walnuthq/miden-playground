@@ -18,14 +18,33 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import CreateTransactionConfigureForm from "@/components/transactions/create-transaction-dialog/create-transaction-configure-form";
 import CreateTransactionSelectForm from "@/components/transactions/create-transaction-dialog/create-transaction-select-form";
+import FillOrderForm from "@/components/transactions/create-transaction-dialog/fill-order-form";
+import SwapOrderForm from "@/components/transactions/create-transaction-dialog/swap-order-form";
 import TransactionPreviewForm, {
   SubmitTransactionToastDescription,
 } from "@/components/transactions/transaction-preview-form";
 import useAccounts from "@/hooks/use-accounts";
 import useFaucetTokens from "@/hooks/use-faucet-tokens";
+import useNetwork from "@/hooks/use-network";
 import useTransactions from "@/hooks/use-transactions";
+import { trackEvent } from "@/lib/analytics";
+import type { AnalyticsOutcome } from "@/lib/analytics-events";
+import type { TransactionType } from "@/lib/types/transaction";
+
+// The analytics event of a swap order transaction (spec/dex-tutorial.md).
+const swapOrderEvents = {
+  swap: "place_swap_order",
+  fill: "fill_swap_order",
+  cancel: "cancel_swap_order",
+} as const;
+
+const swapOrderEvent = (transactionType: TransactionType) =>
+  transactionType in swapOrderEvents
+    ? swapOrderEvents[transactionType as keyof typeof swapOrderEvents]
+    : undefined;
 
 const CreateTransactionDialog = () => {
+  const { networkId } = useNetwork();
   const { accounts } = useAccounts();
   const {
     createTransactionDialogOpen,
@@ -92,6 +111,7 @@ const CreateTransactionDialog = () => {
     setTransactionRequest(createTransactionDialogTransactionRequest);
     setTransactionResult(createTransactionDialogTransactionResult);
     setConsumableNotes(createTransactionDialogConsumableNotes);
+    setNoteIds(createTransactionDialogNoteIds);
   }, [
     createTransactionDialogAccountId,
     createTransactionDialogTransactionType,
@@ -99,7 +119,14 @@ const CreateTransactionDialog = () => {
     createTransactionDialogTransactionRequest,
     createTransactionDialogTransactionResult,
     createTransactionDialogConsumableNotes,
+    createTransactionDialogNoteIds,
   ]);
+  const track = (outcome: AnalyticsOutcome) => {
+    const event = swapOrderEvent(transactionType);
+    if (event) {
+      trackEvent(event, { network_id: networkId, outcome });
+    }
+  };
   useEffect(() => {
     setIsPublic(executingAccount ? executingAccount.isPublic : false);
   }, [executingAccount]);
@@ -143,27 +170,58 @@ const CreateTransactionDialog = () => {
             setStep={setStep}
           />
         )}
-        {step === "configure" && (
-          <CreateTransactionConfigureForm
-            transactionType={transactionType}
-            targetAccountId={targetAccountId}
-            setTargetAccountId={setTargetAccountId}
-            isPublic={isPublic}
-            setIsPublic={setIsPublic}
-            noteIds={noteIds}
-            setNoteIds={setNoteIds}
-            scriptId={scriptId}
-            setScriptId={setScriptId}
-            consumableNotes={consumableNotes}
-            executingAccountId={executingAccountId}
-            faucetAccountId={faucetAccountId}
-            setFaucetAccountId={setFaucetAccountId}
-            setTransactionRequest={setTransactionRequest}
-            setTransactionResult={setTransactionResult}
-            setLoading={setLoading}
-            setStep={setStep}
-          />
-        )}
+        {/* The swap order forms keep their fields in their own state: they
+            stay mounted, hidden, under the preview, so Back finds them
+            filled in. */}
+        {(step === "configure" || step === "preview") &&
+          transactionType === "swap" && (
+            <div hidden={step !== "configure"}>
+              <SwapOrderForm
+                executingAccountId={executingAccountId}
+                setTransactionRequest={setTransactionRequest}
+                setTransactionResult={setTransactionResult}
+                setLoading={setLoading}
+                setStep={setStep}
+              />
+            </div>
+          )}
+        {(step === "configure" || step === "preview") &&
+          transactionType === "fill" && (
+            <div hidden={step !== "configure"}>
+              <FillOrderForm
+                noteId={noteIds[0] ?? ""}
+                executingAccountId={executingAccountId}
+                setExecutingAccountId={setExecutingAccountId}
+                setTransactionRequest={setTransactionRequest}
+                setTransactionResult={setTransactionResult}
+                setLoading={setLoading}
+                setStep={setStep}
+              />
+            </div>
+          )}
+        {step === "configure" &&
+          transactionType !== "swap" &&
+          transactionType !== "fill" && (
+            <CreateTransactionConfigureForm
+              transactionType={transactionType}
+              targetAccountId={targetAccountId}
+              setTargetAccountId={setTargetAccountId}
+              isPublic={isPublic}
+              setIsPublic={setIsPublic}
+              noteIds={noteIds}
+              setNoteIds={setNoteIds}
+              scriptId={scriptId}
+              setScriptId={setScriptId}
+              consumableNotes={consumableNotes}
+              executingAccountId={executingAccountId}
+              faucetAccountId={faucetAccountId}
+              setFaucetAccountId={setFaucetAccountId}
+              setTransactionRequest={setTransactionRequest}
+              setTransactionResult={setTransactionResult}
+              setLoading={setLoading}
+              setStep={setStep}
+            />
+          )}
         {step === "preview" && transactionRequest && transactionResult && (
           <TransactionPreviewForm
             formId="create-transaction-preview-form"
@@ -171,7 +229,9 @@ const CreateTransactionDialog = () => {
             transactionRequest={transactionRequest}
             transactionResult={transactionResult}
             setLoading={setLoading}
+            onFailed={() => track("failed")}
             onSubmitted={(transactionRecord) => {
+              track("ok");
               toast("Successfully created transaction.", {
                 description: (
                   <SubmitTransactionToastDescription
@@ -213,6 +273,7 @@ const CreateTransactionDialog = () => {
                     (transactionType === "send" &&
                       (!targetAccountId || faucetToken?.status !== "ready")) ||
                     (transactionType === "custom" && !scriptId) ||
+                    (transactionType === "fill" && !executingAccount) ||
                     loading
                   }
                 >

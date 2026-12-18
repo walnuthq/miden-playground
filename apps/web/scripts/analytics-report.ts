@@ -110,6 +110,9 @@ const productEvents = [
   "deploy_account",
   "upgrade_account",
   "change_signing_key",
+  "place_swap_order",
+  "fill_swap_order",
+  "cancel_swap_order",
 ];
 const productQuery = `
   SELECT

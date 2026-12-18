@@ -66,7 +66,7 @@ export default defineConfig({
     {
       name: "mobile-small",
       testMatch:
-        /mobile\/mobile-(sandbox|header|node-health|tutorial-script|upgrade-tutorial|post-quantum-tutorial)\.spec\.ts/,
+        /mobile\/mobile-(sandbox|header|node-health|tutorial-script|upgrade-tutorial|post-quantum-tutorial|swap-orders)\.spec\.ts/,
       use: { ...devices["Galaxy S9+"] },
     },
   ],

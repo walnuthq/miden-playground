@@ -193,6 +193,95 @@ const useTransactions = () => {
     );
     return { transactionRequest, transactionResult };
   };
+  // A swap order (the standard PSWAP note, spec/dex-tutorial.md): `offered`
+  // of the account's asset for `requested` of another, both in base units.
+  // Public note and public payback, on the MockChain only.
+  const newSwapOrderTransactionRequest = async ({
+    accountId,
+    offeredFaucetId,
+    offeredAmount,
+    requestedFaucetId,
+    requestedAmount,
+  }: {
+    accountId: string;
+    offeredFaucetId: string;
+    offeredAmount: bigint;
+    requestedFaucetId: string;
+    requestedAmount: bigint;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const transactionRequest = await client.newPswapCreateTransactionRequest(
+      WasmAccountId.fromHex(accountId),
+      WasmAccountId.fromHex(offeredFaucetId),
+      offeredAmount,
+      WasmAccountId.fromHex(requestedFaucetId),
+      requestedAmount,
+      WasmNoteType.Public,
+      WasmNoteType.Public,
+    );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // A fill of `amount` (base units of the requested asset, from the account's
+  // vault) against the order held by note `noteId`.
+  const newFillOrderTransactionRequest = async ({
+    accountId,
+    noteId,
+    amount,
+  }: {
+    accountId: string;
+    noteId: string;
+    amount: bigint;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const record = await client.getInputNote(noteId);
+    if (!record) {
+      throw new Error("This order isn't in the client's store.");
+    }
+    const transactionRequest = await client.newPswapConsumeTransactionRequest(
+      record.toNote(),
+      WasmAccountId.fromHex(accountId),
+      amount,
+      0n,
+    );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // The creator takes back what is left of the order held by note `noteId`.
+  const newCancelOrderTransactionRequest = async ({
+    accountId,
+    noteId,
+  }: {
+    accountId: string;
+    noteId: string;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const record = await client.getInputNote(noteId);
+    if (!record) {
+      throw new Error("This order isn't in the client's store.");
+    }
+    const transactionRequest = await client.newPswapCancelTransactionRequest(
+      record.toNote(),
+      WasmAccountId.fromHex(accountId),
+    );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
   const newCustomTransactionRequest = async ({
     senderAccountId,
     transactionRequest,
@@ -483,6 +572,9 @@ const useTransactions = () => {
     newMintTransactionRequest,
     newConsumeTransactionRequest,
     newSendTransactionRequest,
+    newSwapOrderTransactionRequest,
+    newFillOrderTransactionRequest,
+    newCancelOrderTransactionRequest,
     newCustomTransactionRequest,
     readWord,
     submitNewTransaction,
