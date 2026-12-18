@@ -7,10 +7,11 @@ export const transactionTypes = {
   send: "Send",
   custom: "Custom",
   // Swap orders (spec/dex-tutorial.md): placed from a wallet's transaction
-  // menu, filled and cancelled from the order's note page.
+  // menu, filled, cancelled and matched from the order's note page.
   swap: "Swap order",
   fill: "Fill order",
   cancel: "Cancel order",
+  match: "Match orders",
 } as const;
 
 export type TransactionType = keyof typeof transactionTypes;

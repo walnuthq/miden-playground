@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   FILL_BALANCE_ERROR,
+  matchSummary,
   swapOrderFailure,
   swapToken,
   validateFill,
@@ -205,6 +206,49 @@ describe("validateFill", () => {
   });
 });
 
+describe("matchSummary", () => {
+  const BOB = "0x2a2b3c4d5e6f70812a2b3c4d5e6f70";
+  const unit = 1_000_000n;
+  const alice = order(100n * unit, 25n * unit);
+  const bobOrder = (offered: bigint, requested: bigint): SwapOrder => ({
+    ...alice,
+    creatorId: BOB,
+    offeredFaucetId: GLD,
+    offeredAmount: offered,
+    requestedFaucetId: MDN,
+    requestedAmount: requested,
+  });
+  const summary = (counterpart: SwapOrder, fillA: bigint, fillB: bigint) =>
+    matchSummary({
+      order: alice,
+      counterpart,
+      fills: { fillA, fillB },
+      offered: mdn,
+      requested: gld,
+      creatorName: (id) => (id === ALICE ? "Wallet A" : "Wallet B"),
+    });
+
+  test("equal orders: each creator receives what they asked for", () => {
+    assert.deepEqual(
+      summary(bobOrder(25n * unit, 100n * unit), 25n * unit, 100n * unit),
+      [
+        "Wallet A receives 25 GLD; the order is filled.",
+        "Wallet B receives 100 MDN; the order is filled.",
+      ],
+    );
+  });
+
+  test("a smaller order leaves the larger one open", () => {
+    assert.deepEqual(
+      summary(bobOrder(10n * unit, 40n * unit), 10n * unit, 40n * unit),
+      [
+        "Wallet A receives 10 GLD; 60 MDN for 15 GLD stays open.",
+        "Wallet B receives 40 MDN; the order is filled.",
+      ],
+    );
+  });
+});
+
 describe("swapOrderFailure", () => {
   test("names the missing asset when the vault runs short", () => {
     const error = Object.assign(new Error("transaction execution failed"), {
@@ -215,6 +259,17 @@ describe("swapOrderFailure", () => {
     assert.equal(
       FILL_BALANCE_ERROR,
       "The account doesn't hold enough of the requested asset.",
+    );
+  });
+
+  test("says a match doesn't settle when the assets don't balance", () => {
+    const error = Object.assign(new Error("transaction execution failed"), {
+      code: "TRANSACTION_EXECUTION_FAILED",
+      masm: { errorCode: "4544980346559459778" },
+    });
+    assert.equal(
+      swapOrderFailure(error),
+      "These orders don't settle against each other exactly.",
     );
   });
 

@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import type { SwapOrderNote } from "../types/note.ts";
 import {
   fillPayout,
+  matchCounterparts,
   matchFills,
   mayCancelOrder,
   mayExecuteMatch,
@@ -178,6 +179,64 @@ describe("matchFills", () => {
       undefined,
     );
     assert.equal(matchFills(alice, alice), undefined);
+  });
+});
+
+describe("matchCounterparts", () => {
+  // Open notes of the app state, as the SDK decoded them.
+  const note = (
+    id: string,
+    creatorId: string,
+    offered: [string, string],
+    requested: [string, string],
+  ) => ({
+    id,
+    standard: {
+      ...aliceOrder,
+      creatorId,
+      requestedFaucetId: requested[0],
+      requestedAmount: requested[1],
+    },
+    fungibleAssets: [{ faucetId: offered[0], amount: offered[1] }],
+  });
+  const alice = note("0xa", ALICE, [TKA, "100"], [TKB, "25"]);
+
+  test("lists the orders on the other side, each with its fills or none", () => {
+    const equal = note("0xb", BOB, [TKB, "25"], [TKA, "100"]);
+    const smaller = note("0xc", BOB, [TKB, "10"], [TKA, "40"]);
+    const otherPrice = note("0xd", BOB, [TKB, "30"], [TKA, "100"]);
+    const counterparts = matchCounterparts(alice.id, [
+      alice,
+      equal,
+      smaller,
+      otherPrice,
+    ]);
+    assert.deepEqual(
+      counterparts.map(({ noteId, fills }) => ({ noteId, fills })),
+      [
+        { noteId: "0xb", fills: { fillA: 25n, fillB: 100n } },
+        { noteId: "0xc", fills: { fillA: 10n, fillB: 40n } },
+        { noteId: "0xd", fills: undefined },
+      ],
+    );
+    assert.equal(counterparts[0]?.order.creatorId, BOB);
+  });
+
+  test("leaves out the order itself, orders on the same side, other assets and other notes", () => {
+    assert.deepEqual(
+      matchCounterparts(alice.id, [
+        alice,
+        note("0xb", BOB, [TKA, "100"], [TKB, "25"]),
+        note("0xc", BOB, [TKC, "25"], [TKA, "100"]),
+        { id: "0xd", fungibleAssets: [{ faucetId: TKB, amount: "25" }] },
+      ]),
+      [],
+    );
+  });
+
+  test("lists nothing for a note that isn't an order, or isn't listed", () => {
+    const equal = note("0xb", BOB, [TKB, "25"], [TKA, "100"]);
+    assert.deepEqual(matchCounterparts("0xe", [alice, equal]), []);
   });
 });
 

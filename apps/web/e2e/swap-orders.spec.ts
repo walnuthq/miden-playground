@@ -2,15 +2,19 @@ import { expect, test } from "@playwright/test";
 import { MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
 import {
+  assetAmount,
   cancelOrder,
   consumeAllNotes,
   expectBalances,
   fieldButton,
   fillOrder,
+  matchOrders,
   openAccount,
   openCurrentNote,
   openFillForm,
+  openMatchForm,
   openOrderNote,
+  openOrderNoteOf,
   openSwapOrderForm,
   orderStatus,
   pickFiller,
@@ -278,5 +282,172 @@ test("swap orders: an open order survives a reload and a saved project", async (
     });
     await expectBalances(page, "Wallet A", { [MDN]: "930" });
     await expectBalances(page, "Wallet B", { [MDN]: "70", [GLD]: "982.5" });
+  });
+});
+
+// spec/dex-tutorial.md, PR C: two opposite orders matched by a third wallet
+// ("Spike findings, 3"), in 6-decimal tokens.
+test("swap orders: match two orders through a third wallet", async ({
+  page,
+}) => {
+  test.setTimeout(10 * 60_000);
+  logBrowserErrors(page);
+  await newMockChainSandbox(page);
+  await setUpSwapAccounts(page);
+
+  await test.step("an order with nothing on the other side has no Match orders", async () => {
+    await placeOrder(page, {
+      account: "Wallet A",
+      offered: "MDN",
+      offeredAmount: "100",
+      requested: "GLD",
+      requestedAmount: "25",
+    });
+    await openOrderNote(page);
+    await expect(
+      page.getByRole("button", { name: "Fill order" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Match orders" }),
+    ).toHaveCount(0);
+  });
+
+  await test.step("an order at another price isn't offered", async () => {
+    // 30 GLD for 100 MDN: 5 GLD would be left with no owner.
+    await placeOrder(page, {
+      account: "Wallet B",
+      offered: "GLD",
+      offeredAmount: "30",
+      requested: "MDN",
+      requestedAmount: "100",
+    });
+    await openOrderNoteOf(page, {
+      creator: "Wallet A",
+      offers: "100 MDN",
+      count: 2,
+    });
+    const dialog = await openMatchForm(page);
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "These orders don't trade at the same price.",
+    );
+    await expect(fieldButton(dialog, "Other order")).toBeDisabled();
+    await expect(dialog.getByTestId("match-orders-summary")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Preview" }).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  await test.step("equal orders: Wallet C matches them, neither creator is offered", async () => {
+    await placeOrder(page, {
+      account: "Wallet B",
+      offered: "GLD",
+      offeredAmount: "25",
+      requested: "MDN",
+      requestedAmount: "100",
+    });
+    await expectBalances(page, "Wallet B", { [GLD]: "945" });
+    await openOrderNoteOf(page, {
+      creator: "Wallet A",
+      offers: "100 MDN",
+      count: 3,
+    });
+    const dialog = await openMatchForm(page);
+    await expect(fieldButton(dialog, "Other order")).toHaveText(
+      "25 GLD for 100 MDN · Wallet B",
+    );
+    // Only the order at the same price.
+    await fieldButton(dialog, "Other order").click();
+    await expect(page.getByRole("menuitemradio")).toHaveText([
+      "25 GLD for 100 MDN · Wallet B",
+    ]);
+    await page.keyboard.press("Escape");
+    await expect(fieldButton(dialog, "Executing account")).toHaveText(
+      "Wallet C",
+    );
+    // Neither creator can execute the match.
+    await fieldButton(dialog, "Executing account").click();
+    await expect(page.getByRole("menuitemradio")).toHaveText(["Wallet C"]);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await matchOrders(page, {
+      counterpart: "25 GLD for 100 MDN · Wallet B",
+      account: "Wallet C",
+      summary: [
+        "Wallet A receives 25 GLD; the order is filled.",
+        "Wallet B receives 100 MDN; the order is filled.",
+      ],
+      created: 2,
+    });
+    await expect(orderStatus(page)).toHaveText(/^Filled/, {
+      timeout: MOCK_TIMEOUT,
+    });
+    await expect(
+      page.getByRole("button", { name: "Match orders" }),
+    ).toHaveCount(0);
+  });
+
+  await test.step("each creator collects; Wallet C's vault doesn't change", async () => {
+    await consumeAllNotes(page, "Wallet A", 1);
+    await consumeAllNotes(page, "Wallet B", 1);
+    await expectBalances(page, "Wallet A", { [MDN]: "900", [GLD]: "25" });
+    await expectBalances(page, "Wallet B", { [MDN]: "100", [GLD]: "945" });
+    await openAccount(page, "Wallet C");
+    await expect(assetAmount(page, MDN)).toHaveCount(0);
+    await expect(assetAmount(page, GLD)).toHaveCount(0);
+  });
+
+  await test.step("unequal orders: matched from the smaller, the larger stays open", async () => {
+    await placeOrder(page, {
+      account: "Wallet A",
+      offered: "MDN",
+      offeredAmount: "100",
+      requested: "GLD",
+      requestedAmount: "25",
+    });
+    await placeOrder(page, {
+      account: "Wallet B",
+      offered: "GLD",
+      offeredAmount: "10",
+      requested: "MDN",
+      requestedAmount: "40",
+    });
+    await expectBalances(page, "Wallet A", { [MDN]: "800", [GLD]: "25" });
+    await expectBalances(page, "Wallet B", { [MDN]: "100", [GLD]: "935" });
+    // Wallet B's 30 GLD order is still open, on the same side as this one.
+    await openOrderNoteOf(page, {
+      creator: "Wallet B",
+      offers: "10 GLD",
+      count: 3,
+    });
+    await matchOrders(page, {
+      counterpart: "100 MDN for 25 GLD · Wallet A",
+      account: "Wallet C",
+      summary: [
+        "Wallet B receives 40 MDN; the order is filled.",
+        "Wallet A receives 10 GLD; 60 MDN for 15 GLD stays open.",
+      ],
+      created: 3,
+    });
+    await expect(orderStatus(page)).toHaveText(/^Filled/, {
+      timeout: MOCK_TIMEOUT,
+    });
+    await openOrderNoteOf(page, {
+      creator: "Wallet A",
+      offers: "60 MDN",
+      count: 2,
+    });
+    await expect(page.getByRole("row", { name: /^Asks for/ })).toContainText(
+      "15 GLD",
+    );
+    await expect(orderStatus(page)).toHaveText("Open: 60 MDN for 15 GLD");
+    await consumeAllNotes(page, "Wallet A", 1);
+    await consumeAllNotes(page, "Wallet B", 1);
+    await expectBalances(page, "Wallet A", { [MDN]: "800", [GLD]: "35" });
+    await expectBalances(page, "Wallet B", { [MDN]: "140", [GLD]: "935" });
+    await openAccount(page, "Wallet C");
+    await expect(assetAmount(page, MDN)).toHaveCount(0);
+    await expect(assetAmount(page, GLD)).toHaveCount(0);
   });
 });

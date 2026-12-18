@@ -119,6 +119,40 @@ export const matchFills = (a: SwapOrder, b: SwapOrder) => {
   return { fillA, fillB };
 };
 
+// The open orders on the other side of the order held by note `noteId`: each
+// offers what it asks for and asks for what it offers. `fills` are
+// `matchFills(order, counterpart)`, undefined for one at another price, which
+// the Match orders dialog doesn't offer. `openNotes` are the app state's
+// unconsumed notes (spec/dex-tutorial.md, "Matching").
+export const matchCounterparts = (
+  noteId: string,
+  openNotes: {
+    id: string;
+    standard?: StandardNote;
+    fungibleAssets: FungibleAsset[];
+  }[],
+) => {
+  const own = openNotes.find(({ id }) => id === noteId);
+  const order = own ? swapOrder(own) : undefined;
+  if (!order) {
+    return [];
+  }
+  return openNotes.flatMap((note) => {
+    const counterpart = note.id === noteId ? undefined : swapOrder(note);
+    return counterpart &&
+      counterpart.offeredFaucetId === order.requestedFaucetId &&
+      counterpart.requestedFaucetId === order.offeredFaucetId
+      ? [
+          {
+            noteId: note.id,
+            order: counterpart,
+            fills: matchFills(order, counterpart),
+          },
+        ]
+      : [];
+  });
+};
+
 // Who may act on an order. The script tells the creator from anyone else by
 // the consuming account: the creator's consume always takes the offered asset
 // back (a cancel), anyone else's fills the order (spec/dex-tutorial.md).

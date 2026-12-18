@@ -2,10 +2,14 @@ import {
   type MidenClient,
   AccountId as WasmAccountId,
   type ConsumableNoteRecord as WasmConsumableNoteRecordType,
+  Felt as WasmFelt,
+  NoteAndArgs as WasmNoteAndArgs,
+  NoteAndArgsArray as WasmNoteAndArgsArray,
   NoteType as WasmNoteType,
   TransactionFilter as WasmTransactionFilter,
   TransactionId as WasmTransactionId,
   type TransactionId as WasmTransactionIdType,
+  TransactionRequestBuilder as WasmTransactionRequestBuilder,
   type TransactionRequest as WasmTransactionRequestType,
   type TransactionResult as WasmTransactionResultType,
   Word as WasmWord,
@@ -251,6 +255,48 @@ const useTransactions = () => {
       amount,
       0n,
     );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // A match: the account consumes two orders in one transaction, each filled
+  // from the other's note (note args `[account_fill, note_fill, 0, 0]`, the
+  // account paying nothing), with the fills `matchFills` gives
+  // (spec/dex-tutorial.md, "Spike findings, 3"). The account is neither
+  // creator and needs none of the traded assets.
+  const newMatchOrdersTransactionRequest = async ({
+    accountId,
+    legs,
+  }: {
+    accountId: string;
+    legs: { noteId: string; fill: bigint }[];
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const notesAndArgs = [];
+    for (const { noteId, fill } of legs) {
+      const record = await client.getInputNote(noteId);
+      if (!record) {
+        throw new Error("This order isn't in the client's store.");
+      }
+      notesAndArgs.push(
+        new WasmNoteAndArgs(
+          record.toNote(),
+          WasmWord.newFromFelts([
+            new WasmFelt(0n),
+            new WasmFelt(fill),
+            new WasmFelt(0n),
+            new WasmFelt(0n),
+          ]),
+        ),
+      );
+    }
+    const transactionRequest = new WasmTransactionRequestBuilder()
+      .withInputNotes(new WasmNoteAndArgsArray(notesAndArgs))
+      .build();
     const transactionResult = await client.executeTransaction(
       WasmAccountId.fromHex(accountId),
       transactionRequest,
@@ -575,6 +621,7 @@ const useTransactions = () => {
     newSwapOrderTransactionRequest,
     newFillOrderTransactionRequest,
     newCancelOrderTransactionRequest,
+    newMatchOrdersTransactionRequest,
     newCustomTransactionRequest,
     readWord,
     submitNewTransaction,

@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import CreateTransactionConfigureForm from "@/components/transactions/create-transaction-dialog/create-transaction-configure-form";
 import CreateTransactionSelectForm from "@/components/transactions/create-transaction-dialog/create-transaction-select-form";
 import FillOrderForm from "@/components/transactions/create-transaction-dialog/fill-order-form";
+import MatchOrdersForm from "@/components/transactions/create-transaction-dialog/match-orders-form";
 import SwapOrderForm from "@/components/transactions/create-transaction-dialog/swap-order-form";
 import TransactionPreviewForm, {
   SubmitTransactionToastDescription,
@@ -31,10 +32,12 @@ import { trackEvent } from "@/lib/analytics";
 import type { AnalyticsOutcome } from "@/lib/analytics-events";
 import type { TransactionType } from "@/lib/types/transaction";
 
-// The analytics event of a swap order transaction (spec/dex-tutorial.md).
+// The analytics event of a swap order transaction (spec/dex-tutorial.md): a
+// match counts as a fill.
 const swapOrderEvents = {
   swap: "place_swap_order",
   fill: "fill_swap_order",
+  match: "fill_swap_order",
   cancel: "cancel_swap_order",
 } as const;
 
@@ -199,9 +202,24 @@ const CreateTransactionDialog = () => {
               />
             </div>
           )}
+        {(step === "configure" || step === "preview") &&
+          transactionType === "match" && (
+            <div hidden={step !== "configure"}>
+              <MatchOrdersForm
+                noteId={noteIds[0] ?? ""}
+                executingAccountId={executingAccountId}
+                setExecutingAccountId={setExecutingAccountId}
+                setTransactionRequest={setTransactionRequest}
+                setTransactionResult={setTransactionResult}
+                setLoading={setLoading}
+                setStep={setStep}
+              />
+            </div>
+          )}
         {step === "configure" &&
           transactionType !== "swap" &&
-          transactionType !== "fill" && (
+          transactionType !== "fill" &&
+          transactionType !== "match" && (
             <CreateTransactionConfigureForm
               transactionType={transactionType}
               targetAccountId={targetAccountId}
