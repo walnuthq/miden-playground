@@ -6,30 +6,69 @@ import {
 import { useMiden, useTransaction } from "@miden-sdk/react";
 import { useEffect, useSyncExternalStore } from "react";
 import useGlobalContext from "@/components/global-context/hook";
+// The accounts' names, shared with the tutorials that find them (SDK-free).
+import {
+  GLD_FAUCET,
+  MDN_FAUCET,
+  WALLET_A,
+  WALLET_B,
+  WALLET_C,
+} from "@/components/tutorials/swap-assets/orders";
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import { asMockClient, proveMockBlock } from "@/lib/mock-chain";
+import type { Account } from "@/lib/types/account";
+import type { TutorialId } from "@/lib/types/tutorial";
 import { trackWorkspaceWork } from "@/lib/utils/workspace-guard";
-import { wasmAccountToAccount } from "@/lib/web-client";
+import { isSwapOrderRecord, wasmAccountToAccount } from "@/lib/web-client";
 
 // The accounts a MockChain tutorial starts with, built by the Playground once
 // the tutorial's workspace is open: a mock chain is created empty, and a
 // tutorial's `starter` runs before the switch, without a client. Tutorial 1
 // gets its MDN Faucet here; tutorial 2 that faucet, a Wallet A holding
-// 1,000 MDN and an empty Wallet B.
+// 1,000 MDN and an empty Wallet B; tutorial 15 two faucets, MDN and GLD, a
+// Wallet A holding 1,000 MDN, a Wallet B holding 1,000 GLD and an empty,
+// committed Wallet C.
 //
 // A run is keyed by `tutorialRunId` and kept outside React: every step mounts
 // its own hook, and the setup has to outlive them. It's tracked as workspace
 // work, so a switch or a save waits for its end (lib/utils/workspace-guard.ts):
 // the store and the chain are never cut between two of its transactions.
 
-const MDN_FAUCET = "MDN Faucet";
-const WALLET_A = "Wallet A";
-const WALLET_B = "Wallet B";
-// 1,000 MDN, at the faucet's 6 decimals.
-const WALLET_A_FUNDS = 1000000000n;
-// The tutorials that also get the two wallets.
-const WALLET_TUTORIALS = ["transfer-assets-between-wallets"];
+type SetupFaucet = { name: string; symbol: string };
+type SetupWallet = {
+  name: string;
+  // Funded with 1,000 tokens of this faucet (a mint, then a consume).
+  funds?: string;
+  // Committed when created (an empty transaction), else off chain (nonce 0)
+  // until its first transaction.
+  committed: boolean;
+};
+type Setup = { faucets: SetupFaucet[]; wallets: SetupWallet[] };
+
+const MDN: SetupFaucet = { name: MDN_FAUCET, symbol: "MDN" };
+const GLD: SetupFaucet = { name: GLD_FAUCET, symbol: "GLD" };
+// 1,000 tokens, at the faucets' 6 decimals.
+const WALLET_FUNDS = 1000000000n;
+// Tutorial 1's, and any other tutorial's that calls the hook.
+const DEFAULT_SETUP: Setup = { faucets: [MDN], wallets: [] };
+const SETUPS: Partial<Record<TutorialId, Setup>> = {
+  "transfer-assets-between-wallets": {
+    faucets: [MDN],
+    wallets: [
+      { name: WALLET_A, funds: MDN_FAUCET, committed: true },
+      { name: WALLET_B, committed: false },
+    ],
+  },
+  "swap-assets": {
+    faucets: [MDN, GLD],
+    wallets: [
+      { name: WALLET_A, funds: MDN_FAUCET, committed: true },
+      { name: WALLET_B, funds: GLD_FAUCET, committed: true },
+      { name: WALLET_C, committed: true },
+    ],
+  },
+};
 
 // The runs being set up, and those whose setup failed, until retried. A run
 // that ended isn't kept: a setup interrupted by a reload, or resumed from a
@@ -72,12 +111,18 @@ const useTutorialSetup = () => {
   const hasFailed = useSyncExternalStore(subscribe, () =>
     failed.has(tutorialRunId),
   );
-  const withWallets = WALLET_TUTORIALS.includes(tutorialId);
-  const faucet = faucets.find(({ name }) => name === MDN_FAUCET);
-  const walletA = wallets.find(({ name }) => name === WALLET_A);
-  const walletB = wallets.find(({ name }) => name === WALLET_B);
+  const setup = SETUPS[tutorialId] ?? DEFAULT_SETUP;
+  // The setup's accounts the app state has, by name.
+  const listedFaucets = setup.faucets.map(({ name }) =>
+    faucets.find((faucet) => faucet.name === name),
+  );
+  const listedWallets = setup.wallets.map(({ name }) =>
+    wallets.find((wallet) => wallet.name === name),
+  );
   // The last account the setup creates: with it, the setup is over.
-  const ready = withWallets ? !!walletB : !!faucet;
+  const ready = !!(setup.wallets.length > 0
+    ? listedWallets.at(-1)
+    : listedFaucets.at(-1));
   // Not during the import that opens the workspace: the store is being
   // replaced, and the accounts are still the previous workspace's.
   const workspaceReady = nextState === null && networkId === "mmck" && !!client;
@@ -122,93 +167,122 @@ const useTutorialSetup = () => {
         );
         return new Set(records.map((record) => record.accountId().toString()));
       };
-      const aheadOfChain =
-        faucet || walletA ? await accountIdsAheadOfChain() : new Set<string>();
+      const aheadOfChain = [...listedFaucets, ...listedWallets].some(Boolean)
+        ? await accountIdsAheadOfChain()
+        : new Set<string>();
       // Unlists an account that can't be used: a new one takes its name.
-      const unlist = async (account: { id: string }) => {
+      const unlist = async (account: Account) => {
         await deleteAccount(account.id);
         return undefined;
       };
-      const usableFaucet =
-        faucet && aheadOfChain.has(faucet.id) ? await unlist(faucet) : faucet;
-      // `newFaucet` commits the faucet in a block of its own.
-      const mdnFaucet =
-        usableFaucet ??
-        (await newFaucet({
-          name: MDN_FAUCET,
-          storageMode: "public",
-          tokenSymbol: "MDN",
-          decimals: 6,
-          maxSupply: 100000000000000000n,
-        }));
-      if (!withWallets) {
+      // Each faucet: the listed one, or a new one in place of a missing or
+      // unusable one. `newFaucet` commits the faucet in a block of its own.
+      const setupFaucets = new Map<string, Account>();
+      const newFaucetNames = new Set<string>();
+      for (const [index, { name, symbol }] of setup.faucets.entries()) {
+        const listed = listedFaucets[index];
+        const usable =
+          listed && aheadOfChain.has(listed.id) ? await unlist(listed) : listed;
+        if (!usable) {
+          newFaucetNames.add(name);
+        }
+        setupFaucets.set(
+          name,
+          usable ??
+            (await newFaucet({
+              name,
+              storageMode: "public",
+              tokenSymbol: symbol,
+              decimals: 6,
+              maxSupply: 100000000000000000n,
+            })),
+        );
+      }
+      if (setup.wallets.length === 0) {
         return;
       }
       const mockClient = await asMockClient(client);
       if (!mockClient) {
         throw new Error("MidenClient not ready");
       }
-      // With a new faucet, a new Wallet A too: the old one may be listed a
-      // note of the lost mint.
-      const usableWalletA =
-        walletA && (!usableFaucet || aheadOfChain.has(walletA.id))
-          ? await unlist(walletA)
-          : walletA;
-      const fundedWallet =
-        usableWalletA ??
-        (await newWallet({ name: WALLET_A, storageMode: "public" }));
-      // A wasm object is consumed by the call it's passed to: one per call.
-      const walletId = () => WasmAccountId.fromHex(fundedWallet.id);
-      const faucetId = () => WasmAccountId.fromHex(mdnFaucet.id);
-      const storedWalletA = async () => {
-        const account = await client.getAccount(walletId());
-        if (!account) {
-          throw new Error("Account not found");
-        }
-        return account;
-      };
-      const consumable = async () =>
-        (await client.getConsumableNotes(walletId())).map((record) =>
-          record.inputNoteRecord().toNote(),
-        );
       // A block per transaction: nothing else produces one on a mock chain.
       const commit = async () => {
         await proveMockBlock(mockClient);
         await syncStore();
       };
-      if ((await storedWalletA()).vault().fungibleAssets().length === 0) {
-        if ((await consumable()).length === 0) {
+      // Gives `wallet` 1,000 tokens of `faucet`, unless its vault holds some
+      // already: a mint, unless a note is waiting (a mint whose consume was
+      // cut), then the consume. Read from the client's store.
+      const fund = async (wallet: Account, faucet: Account) => {
+        // A wasm object is consumed by the call it's passed to: one per call.
+        const walletId = () => WasmAccountId.fromHex(wallet.id);
+        const faucetId = () => WasmAccountId.fromHex(faucet.id);
+        const storedWallet = async () => {
+          const account = await client.getAccount(walletId());
+          if (!account) {
+            throw new Error("Account not found");
+          }
+          return account;
+        };
+        // Never a swap order: anyone's consume fills it (spec/dex-tutorial.md).
+        const consumable = async () =>
+          (await client.getConsumableNotes(walletId()))
+            .filter((record) => !isSwapOrderRecord(record.inputNoteRecord()))
+            .map((record) => record.inputNoteRecord().toNote());
+        if ((await storedWallet()).vault().fungibleAssets().length === 0) {
+          if ((await consumable()).length === 0) {
+            await execute({
+              accountId: faucetId(),
+              request: await client.newMintTransactionRequest(
+                walletId(),
+                faucetId(),
+                WasmNoteType.Public,
+                WALLET_FUNDS,
+              ),
+            });
+            await commit();
+          }
           await execute({
-            accountId: faucetId(),
-            request: await client.newMintTransactionRequest(
+            accountId: walletId(),
+            request: await client.newConsumeTransactionRequest(
+              await consumable(),
               walletId(),
-              faucetId(),
-              WasmNoteType.Public,
-              WALLET_A_FUNDS,
             ),
           });
           await commit();
         }
-        await execute({
-          accountId: walletId(),
-          request: await client.newConsumeTransactionRequest(
-            await consumable(),
-            walletId(),
-          ),
-        });
-        await commit();
+        // The wallet's record is the one of its creation: the next state sync
+        // would give it its tokens, up to 2.5 s after step 1 shows its link.
+        updateAccount(
+          wasmAccountToAccount({
+            wasmAccount: await storedWallet(),
+            name: wallet.name,
+            updatedAt: wallet.updatedAt,
+          }),
+        );
+      };
+      for (const [
+        index,
+        { name, funds, committed },
+      ] of setup.wallets.entries()) {
+        const listed = listedWallets[index];
+        // With a new faucet, a new wallet too: the old one may be listed a
+        // note of the lost mint.
+        const usable =
+          listed &&
+          (aheadOfChain.has(listed.id) ||
+            (funds !== undefined && newFaucetNames.has(funds)))
+            ? await unlist(listed)
+            : listed;
+        const wallet =
+          usable ??
+          (await newWallet({ name, storageMode: "public", fund: committed }));
+        const faucet =
+          funds === undefined ? undefined : setupFaucets.get(funds);
+        if (faucet) {
+          await fund(wallet, faucet);
+        }
       }
-      // Wallet A's record is the one of its creation: the next state sync
-      // would give it its tokens, up to 2.5 s after step 1 shows its link.
-      updateAccount(
-        wasmAccountToAccount({
-          wasmAccount: await storedWalletA(),
-          name: fundedWallet.name,
-          updatedAt: fundedWallet.updatedAt,
-        }),
-      );
-      // Off chain until its first transaction: its nonce is 0.
-      await newWallet({ name: WALLET_B, storageMode: "public", fund: false });
     };
     trackWorkspaceWork(run())
       .catch((error) => {
@@ -224,9 +298,9 @@ const useTutorialSetup = () => {
     ready,
     hasFailed,
     tutorialRunId,
-    withWallets,
-    faucet,
-    walletA,
+    setup,
+    listedFaucets,
+    listedWallets,
     sync,
     execute,
     newFaucet,

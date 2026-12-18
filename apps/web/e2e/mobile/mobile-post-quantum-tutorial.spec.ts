@@ -176,7 +176,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
       await bar.click();
     }
     await expect(
-      panel.root.getByRole("button", { name: "Back to tutorials list" }),
+      panel.root.getByRole("button", { name: "Next tutorial" }),
     ).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expect(panel.root.getByText("This tutorial left out:")).toBeVisible();
     await expectPanelFits(page);
