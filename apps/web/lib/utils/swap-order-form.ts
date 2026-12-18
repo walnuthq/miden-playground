@@ -4,7 +4,12 @@
 
 import { formatAmount, parseAmount } from "./asset.ts";
 import { executionError } from "./execution-error.ts";
-import { fillPayout, remainderOf, type SwapOrder } from "./swap-order.ts";
+import {
+  fillPayout,
+  type MatchFills,
+  remainderOf,
+  type SwapOrder,
+} from "./swap-order.ts";
 
 // A side of an order: its faucet and token.
 export type SwapToken = { faucetId: string; symbol: string; decimals: number };
@@ -172,7 +177,7 @@ export const matchSummary = ({
 }: {
   order: SwapOrder;
   counterpart: SwapOrder;
-  fills: { fillA: bigint; fillB: bigint };
+  fills: MatchFills;
   offered: SwapToken;
   requested: SwapToken;
   creatorName: (accountId: string) => string;
@@ -198,6 +203,22 @@ export const matchSummary = ({
     line(counterpart, fills.fillB, requested, offered),
   ];
 };
+
+// How the Match orders dialog names the other order: what it offers and asks,
+// and its creator ("25 GLD for 100 MDN · Wallet B"). `counterpart` offers
+// `offered` and asks for `requested`.
+export const counterpartLabel = ({
+  counterpart,
+  offered,
+  requested,
+  creatorName,
+}: {
+  counterpart: SwapOrder;
+  offered: SwapToken;
+  requested: SwapToken;
+  creatorName: (accountId: string) => string;
+}) =>
+  `${formatToken(counterpart.offeredAmount, offered)} for ${formatToken(counterpart.requestedAmount, requested)} · ${creatorName(counterpart.creatorId)}`;
 
 // The kernel's assertion that a transaction keeps every asset it touches
 // ("total number of assets in the account and all involved notes must stay

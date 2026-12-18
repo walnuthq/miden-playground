@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  counterpartLabel,
   FILL_BALANCE_ERROR,
   matchSummary,
   swapOrderFailure,
@@ -245,6 +246,26 @@ describe("matchSummary", () => {
         "Wallet A receives 10 GLD; 60 MDN for 15 GLD stays open.",
         "Wallet B receives 40 MDN; the order is filled.",
       ],
+    );
+  });
+});
+
+describe("counterpartLabel", () => {
+  test("what the other order offers and asks, and its creator", () => {
+    assert.equal(
+      counterpartLabel({
+        counterpart: {
+          ...order(1_000_000n, 4_000_000n),
+          offeredFaucetId: GLD,
+          requestedFaucetId: MDN,
+          offeredAmount: 25_500_000n,
+          requestedAmount: 102_000_000n,
+        },
+        offered: gld,
+        requested: mdn,
+        creatorName: () => "Wallet B",
+      }),
+      "25.5 GLD for 102 MDN · Wallet B",
     );
   });
 });

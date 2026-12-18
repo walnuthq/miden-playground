@@ -89,7 +89,12 @@ export const remainderOf = ({
 // same price: whatever one note pays out must be exactly what the other's
 // fill takes, or the transaction leaves assets with no owner and the kernel
 // refuses it (spec/dex-tutorial.md, "Matching").
-export const matchFills = (a: SwapOrder, b: SwapOrder) => {
+export type MatchFills = { fillA: bigint; fillB: bigint };
+
+export const matchFills = (
+  a: SwapOrder,
+  b: SwapOrder,
+): MatchFills | undefined => {
   if (
     a.offeredFaucetId !== b.requestedFaucetId ||
     a.requestedFaucetId !== b.offeredFaucetId ||
@@ -151,6 +156,33 @@ export const matchCounterparts = (
         ]
       : [];
   });
+};
+
+// What the note page's Match orders opens with: the first open order that
+// settles against the one held by `noteId` and a wallet (among `walletIds`)
+// that may execute the match, or undefined when there is none, and no button.
+export const firstMatch = (
+  noteId: string,
+  openNotes: Parameters<typeof matchCounterparts>[1],
+  walletIds: string[],
+) => {
+  const own = openNotes.find(({ id }) => id === noteId);
+  const ownOrder = own ? swapOrder(own) : undefined;
+  if (!ownOrder) {
+    return undefined;
+  }
+  for (const { noteId: counterpartNoteId, order, fills } of matchCounterparts(
+    noteId,
+    openNotes,
+  )) {
+    const executorId = fills
+      ? walletIds.find((id) => mayExecuteMatch(ownOrder, order, id))
+      : undefined;
+    if (executorId) {
+      return { counterpartNoteId, executorId };
+    }
+  }
+  return undefined;
 };
 
 // Who may act on an order. The script tells the creator from anyone else by

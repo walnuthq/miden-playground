@@ -11,9 +11,8 @@ import { trackEvent } from "@/lib/analytics";
 import type { InputNote } from "@/lib/types/note";
 import { noteConsumed } from "@/lib/utils/note";
 import {
-  matchCounterparts,
+  firstMatch,
   mayCancelOrder,
-  mayExecuteMatch,
   mayFillOrder,
   type SwapOrder,
 } from "@/lib/utils/swap-order";
@@ -22,9 +21,8 @@ import { swapOrderFailure } from "@/lib/utils/swap-order-form";
 // An order's actions on its note page (spec/dex-tutorial.md): Fill order when
 // a wallet other than the creator exists, Cancel order when the creator is an
 // account of the workspace, Match orders when another open order offers what
-// this one asks for and asks for what it offers (at any price: the dialog
-// says when none trades at this one's) and a wallet other than this order's
-// creator exists. On the MockChain only, where the Playground signs
+// this one asks for and asks for what it offers, at the same price, and a
+// wallet other than the two creators can execute the match. On the MockChain only, where the Playground signs
 // for every account, and while the note isn't consumed. Both open the Create
 // Transaction dialog: the fill at its configure step, the cancel at its
 // preview, the match at its configure step.
@@ -62,21 +60,11 @@ const SwapOrderButtons = ({
       ),
     ) ?? fillers[0];
   const creator = accounts.find(({ id }) => mayCancelOrder(order, id));
-  const counterparts = matchCounterparts(
+  const match = firstMatch(
     inputNote.id,
     inputNotes.filter((note) => !noteConsumed(note)),
+    wallets.map(({ id }) => id),
   );
-  // The executing account the dialog starts with: one that may execute the
-  // first match it offers, else any wallet but this order's creator.
-  const settling = counterparts.find(({ fills }) => fills);
-  const matcher =
-    counterparts.length > 0
-      ? ((settling &&
-          wallets.find(({ id }) =>
-            mayExecuteMatch(order, settling.order, id),
-          )) ??
-        fillers[0])
-      : undefined;
   return (
     <div className="flex flex-wrap gap-2">
       {filler && (
@@ -95,15 +83,16 @@ const SwapOrderButtons = ({
           <span className="sr-only lg:not-sr-only">Fill order</span>
         </Button>
       )}
-      {matcher && (
+      {match && (
         <Button
           variant="outline"
           onClick={() =>
             openCreateTransactionDialog({
-              accountId: matcher.id,
+              accountId: match.executorId,
               transactionType: "match",
               step: "configure",
-              noteIds: [inputNote.id],
+              // This order, then the other order the dialog starts with.
+              noteIds: [inputNote.id, match.counterpartNoteId],
             })
           }
         >

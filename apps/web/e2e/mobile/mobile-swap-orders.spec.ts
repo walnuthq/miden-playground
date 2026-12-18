@@ -19,8 +19,8 @@ import {
 } from "./layout";
 
 // spec/dex-tutorial.md, PRs B and C: the swap form, an order's note page, the
-// fill dialog and the match dialog fit a phone, down to 320 px. The order id (up to 20 digits) and the
-// creator's address are the long values.
+// fill dialog and the match dialog fit a phone, down to 320 px. The order id
+// (up to 20 digits) and the creator's address are the long values.
 test("mobile: swap orders fit the screen", async ({ page }) => {
   test.setTimeout(10 * 60_000);
   logBrowserErrors(page);

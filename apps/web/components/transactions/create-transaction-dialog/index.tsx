@@ -207,6 +207,7 @@ const CreateTransactionDialog = () => {
             <div hidden={step !== "configure"}>
               <MatchOrdersForm
                 noteId={noteIds[0] ?? ""}
+                counterpartNoteId={noteIds[1] ?? ""}
                 executingAccountId={executingAccountId}
                 setExecutingAccountId={setExecutingAccountId}
                 setTransactionRequest={setTransactionRequest}

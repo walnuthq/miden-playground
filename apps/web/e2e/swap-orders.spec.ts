@@ -326,16 +326,12 @@ test("swap orders: match two orders through a third wallet", async ({
       offers: "100 MDN",
       count: 2,
     });
-    const dialog = await openMatchForm(page);
-    await expect(dialog.getByRole("alert")).toHaveText(
-      "These orders don't trade at the same price.",
-    );
-    await expect(fieldButton(dialog, "Other order")).toBeDisabled();
-    await expect(dialog.getByTestId("match-orders-summary")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Preview" }).click();
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Fill order" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Match orders" }),
+    ).toHaveCount(0);
   });
 
   await test.step("equal orders: Wallet C matches them, neither creator is offered", async () => {

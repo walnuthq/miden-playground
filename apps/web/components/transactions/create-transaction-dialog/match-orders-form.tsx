@@ -23,14 +23,15 @@ import useTransactions from "@/hooks/use-transactions";
 import { trackEvent } from "@/lib/analytics";
 import type { CreateTransactionDialogStep } from "@/lib/types/transaction";
 import { formatAddress } from "@/lib/utils/account";
-import { formatAmount } from "@/lib/utils/asset";
 import { noteConsumed } from "@/lib/utils/note";
 import {
   matchCounterparts,
   mayExecuteMatch,
+  type SwapOrder,
   swapOrder,
 } from "@/lib/utils/swap-order";
 import {
+  counterpartLabel,
   matchSummary,
   swapOrderFailure,
   swapToken,
@@ -39,10 +40,12 @@ import { accountAddress } from "@/lib/web-client";
 
 // "Match orders": the configure step of the Create Transaction dialog for a
 // match of the order held by `noteId` against another open order on the other
-// side, at the same price (spec/dex-tutorial.md, "Matching"). The executing
-// account is any wallet but the two creators; it pays and receives nothing.
+// side, at the same price (spec/dex-tutorial.md, "Matching"), starting with
+// `counterpartNoteId`'s. The executing account is any wallet but the two
+// creators; it pays and receives nothing.
 const MatchOrdersForm = ({
   noteId,
+  counterpartNoteId: initialCounterpartNoteId,
   executingAccountId,
   setExecutingAccountId,
   setTransactionRequest,
@@ -51,6 +54,7 @@ const MatchOrdersForm = ({
   setStep,
 }: {
   noteId: string;
+  counterpartNoteId: string;
   executingAccountId: string;
   setExecutingAccountId: Dispatch<SetStateAction<string>>;
   setTransactionRequest: Dispatch<
@@ -66,7 +70,9 @@ const MatchOrdersForm = ({
   const { accounts, wallets } = useAccounts();
   const { inputNotes } = useNotes();
   const { newMatchOrdersTransactionRequest } = useTransactions();
-  const [counterpartNoteId, setCounterpartNoteId] = useState("");
+  const [counterpartNoteId, setCounterpartNoteId] = useState(
+    initialCounterpartNoteId,
+  );
   const openNotes = inputNotes.filter((note) => !noteConsumed(note));
   const inputNote = openNotes.find(({ id }) => id === noteId);
   const order = inputNote ? swapOrder(inputNote) : undefined;
@@ -92,9 +98,10 @@ const MatchOrdersForm = ({
   const counterparts = matchCounterparts(noteId, openNotes).flatMap(
     ({ fills, ...counterpart }) => (fills ? [{ ...counterpart, fills }] : []),
   );
-  const counterpart =
-    counterparts.find(({ noteId }) => noteId === counterpartNoteId) ??
-    counterparts[0];
+  // The picked order only: consumed meanwhile, it isn't swapped for another.
+  const counterpart = counterparts.find(
+    ({ noteId }) => noteId === counterpartNoteId,
+  );
   const executors = counterpart
     ? wallets.filter(({ id }) => mayExecuteMatch(order, counterpart.order, id))
     : [];
@@ -111,14 +118,15 @@ const MatchOrdersForm = ({
   const creatorName = (accountId: string) =>
     accounts.find(({ id }) => id === accountId)?.name ??
     formatAddress(accountAddress(accountId), networkId);
-  // "25 GLD for 100 MDN · Wallet B": what the other order offers and asks.
-  const counterpartLabel = ({
-    order: other,
-  }: {
-    order: NonNullable<typeof counterpart>["order"];
-  }) =>
+  // The other order offers this one's requested asset.
+  const label = ({ order: other }: { order: SwapOrder }) =>
     offered && requested
-      ? `${formatAmount({ amount: other.offeredAmount.toString(), decimals: requested.decimals })} ${requested.symbol} for ${formatAmount({ amount: other.requestedAmount.toString(), decimals: offered.decimals })} ${offered.symbol} · ${creatorName(other.creatorId)}`
+      ? counterpartLabel({
+          counterpart: other,
+          offered: requested,
+          requested: offered,
+          creatorName,
+        })
       : creatorName(other.creatorId);
   const summary =
     counterpart && offered && requested
@@ -132,7 +140,9 @@ const MatchOrdersForm = ({
         })
       : undefined;
   const error = !counterpart
-    ? "These orders don't trade at the same price."
+    ? counterparts.length === 0
+      ? "No open order trades against this one at the same price."
+      : "The other order is no longer open: pick another."
     : executors.length === 0
       ? "No wallet can execute this match: it must be neither creator."
       : undefined;
@@ -186,31 +196,17 @@ const MatchOrdersForm = ({
                 />
               }
             >
-              {counterpart ? counterpartLabel(counterpart) : "No orders found."}
+              {counterpart
+                ? label(counterpart)
+                : counterparts.length > 0
+                  ? "Select order"
+                  : "No orders found."}
               <ChevronsUpDown className="opacity-50" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-72 max-w-[calc(100vw-2rem)]">
               <DropdownMenuRadioGroup
                 value={counterpart?.noteId ?? ""}
-                onValueChange={(value: string) => {
-                  setCounterpartNoteId(value);
-                  const other = counterparts.find(
-                    ({ noteId }) => noteId === value,
-                  );
-                  // Keep the executing account if it may execute this one.
-                  const first = other
-                    ? wallets.find(({ id }) =>
-                        mayExecuteMatch(order, other.order, id),
-                      )
-                    : undefined;
-                  if (
-                    other &&
-                    first &&
-                    !mayExecuteMatch(order, other.order, executingAccountId)
-                  ) {
-                    setExecutingAccountId(first.id);
-                  }
-                }}
+                onValueChange={(value: string) => setCounterpartNoteId(value)}
               >
                 {counterparts.map((other) => (
                   <DropdownMenuRadioItem
@@ -218,7 +214,7 @@ const MatchOrdersForm = ({
                     key={other.noteId}
                     value={other.noteId}
                   >
-                    {counterpartLabel(other)}
+                    {label(other)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>

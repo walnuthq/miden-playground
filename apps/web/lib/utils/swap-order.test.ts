@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import type { SwapOrderNote } from "../types/note.ts";
 import {
   fillPayout,
+  firstMatch,
   matchCounterparts,
   matchFills,
   mayCancelOrder,
@@ -231,6 +232,23 @@ describe("matchCounterparts", () => {
         { id: "0xd", fungibleAssets: [{ faucetId: TKB, amount: "25" }] },
       ]),
       [],
+    );
+  });
+
+  test("firstMatch: the first order that settles and a wallet that may execute it", () => {
+    const CAROL = "0x3a2b3c4d5e6f70813a2b3c4d5e6f70";
+    const otherPrice = note("0xd", BOB, [TKB, "30"], [TKA, "100"]);
+    const equal = note("0xb", BOB, [TKB, "25"], [TKA, "100"]);
+    assert.deepEqual(
+      firstMatch(alice.id, [alice, otherPrice, equal], [ALICE, BOB, CAROL]),
+      { counterpartNoteId: "0xb", executorId: CAROL },
+    );
+    // Only the two creators: nobody may execute it.
+    assert.equal(firstMatch(alice.id, [alice, equal], [ALICE, BOB]), undefined);
+    // Only an order at another price: nothing to match.
+    assert.equal(
+      firstMatch(alice.id, [alice, otherPrice], [ALICE, BOB, CAROL]),
+      undefined,
     );
   });
 
