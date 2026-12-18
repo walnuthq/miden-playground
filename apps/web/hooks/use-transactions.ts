@@ -35,7 +35,10 @@ import type {
   TransactionType,
 } from "@/lib/types/transaction";
 import { privateNoteTarget } from "@/lib/utils/private-note-target";
-import { SWAP_ORDER_CONSUME_ERROR } from "@/lib/utils/swap-order";
+import {
+  SWAP_ORDER_CONSUME_ERROR,
+  SWAP_ORDER_GONE_ERROR,
+} from "@/lib/utils/swap-order";
 import {
   isSwapOrderRecord,
   outputNoteSummaries,
@@ -204,6 +207,11 @@ const useTransactions = () => {
     const record = await midenClient.getInputNote(noteId);
     if (!record) {
       throw new Error("This order isn't in the client's store.");
+    }
+    // Consumed meanwhile, by a transaction the notes list doesn't show yet
+    // (it follows a sync): the SDK's own error for it names no order.
+    if (record.isConsumed() || record.isProcessing()) {
+      throw new Error(SWAP_ORDER_GONE_ERROR);
     }
     return record.toNote();
   };

@@ -14,6 +14,7 @@ import {
   firstMatch,
   mayCancelOrder,
   mayFillOrder,
+  spentNoteIds,
   type SwapOrder,
 } from "@/lib/utils/swap-order";
 import { swapOrderFailure } from "@/lib/utils/swap-order-form";
@@ -40,6 +41,7 @@ const SwapOrderButtons = ({
     createTransactionDialogOpen,
     openCreateTransactionDialog,
     newCancelOrderTransactionRequest,
+    transactions,
   } = useTransactions();
   const [cancelling, setCancelling] = useState(false);
   useEffect(() => {
@@ -47,7 +49,14 @@ const SwapOrderButtons = ({
       setCancelling(false);
     }
   }, [createTransactionDialogOpen]);
-  if (networkId !== "mmck" || noteConsumed(inputNote)) {
+  // Consumed as the notes list says, or by a transaction it doesn't show
+  // yet.
+  const spent = spentNoteIds(transactions);
+  if (
+    networkId !== "mmck" ||
+    noteConsumed(inputNote) ||
+    spent.has(inputNote.id)
+  ) {
     return null;
   }
   const fillers = wallets.filter(({ id }) => mayFillOrder(order, id));
@@ -62,7 +71,7 @@ const SwapOrderButtons = ({
   const creator = accounts.find(({ id }) => mayCancelOrder(order, id));
   const match = firstMatch(
     inputNote.id,
-    inputNotes.filter((note) => !noteConsumed(note)),
+    inputNotes.filter((note) => !noteConsumed(note) && !spent.has(note.id)),
     wallets.map(({ id }) => id),
   );
   return (

@@ -447,3 +447,112 @@ test("swap orders: match two orders through a third wallet", async ({
     await expect(assetAmount(page, GLD)).toHaveCount(0);
   });
 });
+
+// Two remainders matched, after a reload and from a saved project; and an
+// order's actions go the moment it's consumed, not a sync later.
+test("swap orders: remainders matched after a reload and a saved project", async ({
+  page,
+}) => {
+  test.setTimeout(10 * 60_000);
+  logBrowserErrors(page);
+  await newMockChainSandbox(page);
+  await setUpSwapAccounts(page);
+
+  await test.step("a filled order offers nothing more, at once", async () => {
+    await placeOrder(page, {
+      account: "Wallet A",
+      offered: "MDN",
+      offeredAmount: "100",
+      requested: "GLD",
+      requestedAmount: "25",
+    });
+    await openOrderNote(page);
+    await fillOrder(page, {
+      account: "Wallet B",
+      amount: "10",
+      summary:
+        "You pay 10 GLD and receive 40 MDN; 60 MDN for 15 GLD stays open.",
+    });
+    // The notes list marks the note consumed a sync later (seconds): a
+    // click in between would act on a consumed order.
+    await expect(page.getByRole("button", { name: "Fill order" })).toBeHidden({
+      timeout: 1000,
+    });
+    await expect(page.getByRole("button", { name: "Cancel order" })).toBeHidden(
+      { timeout: 1000 },
+    );
+  });
+
+  await test.step("the other side, filled in part by Wallet A", async () => {
+    await placeOrder(page, {
+      account: "Wallet B",
+      offered: "GLD",
+      offeredAmount: "25",
+      requested: "MDN",
+      requestedAmount: "100",
+    });
+    await openOrderNoteOf(page, {
+      creator: "Wallet B",
+      offers: "25 GLD",
+      count: 2,
+    });
+    // Wallet A is the creator of the other order, not of this one.
+    await fillOrder(page, {
+      account: "Wallet A",
+      amount: "40",
+      summary:
+        "You pay 40 MDN and receive 10 GLD; 15 GLD for 60 MDN stays open.",
+    });
+    await expectBalances(page, "Wallet A", { [MDN]: "860", [GLD]: "10" });
+  });
+
+  await test.step("reloaded, saved, left and reopened: both remainders are open", async () => {
+    await page.reload();
+    await expect(networkBadge(page)).toContainText(/#\d+/, {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await clickProjectsItem(page, "Save");
+    const save = page.getByRole("dialog", { name: /^Save Project/ });
+    await save.getByLabel("Name").fill("Remainders");
+    await save.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Project saved.").last()).toBeVisible();
+    await newMockChainSandbox(page);
+    await clickProjectsItem(page, "Remainders MockChain");
+    await expect(switcher(page)).toContainText("Remainders", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+  });
+
+  await test.step("Wallet C matches the two remainders", async () => {
+    await openOrderNoteOf(page, {
+      creator: "Wallet A",
+      offers: "60 MDN",
+      count: 2,
+    });
+    await expect(page.getByRole("row", { name: /^Fill round/ })).toContainText(
+      "1",
+    );
+    await matchOrders(page, {
+      counterpart: "15 GLD for 60 MDN · Wallet B",
+      account: "Wallet C",
+      summary: [
+        "Wallet A receives 15 GLD; the order is filled.",
+        "Wallet B receives 60 MDN; the order is filled.",
+      ],
+      created: 2,
+    });
+    await expect(orderStatus(page)).toHaveText(/^Filled/, {
+      timeout: MOCK_TIMEOUT,
+    });
+  });
+
+  await test.step("each creator collects two paybacks; Wallet C holds nothing", async () => {
+    await consumeAllNotes(page, "Wallet A", 2);
+    await consumeAllNotes(page, "Wallet B", 2);
+    await expectBalances(page, "Wallet A", { [MDN]: "860", [GLD]: "35" });
+    await expectBalances(page, "Wallet B", { [MDN]: "140", [GLD]: "965" });
+    await openAccount(page, "Wallet C");
+    await expect(assetAmount(page, MDN)).toHaveCount(0);
+    await expect(assetAmount(page, GLD)).toHaveCount(0);
+  });
+});
