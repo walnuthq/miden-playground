@@ -168,6 +168,8 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   );
   const match = matchTransaction && {
     leftOpen: orderNotes(matchTransaction.outputNotes).length > 0,
+    // The notes it created: a payback per order, and a remainder if any.
+    created: matchTransaction.outputNotes.length,
   };
   return {
     walletA,

@@ -15,8 +15,9 @@ const Step8: TutorialStep = {
   Content: () => {
     const completed = useCompleted();
     const { pair, match } = useSwapAssets();
-    // Unequal orders at the same price leave the rest of one open.
-    const created = pair?.created ?? 2;
+    // Unequal orders at the same price leave the rest of one open. Once
+    // matched, the orders are gone: the match's own notes are counted.
+    const created = match?.created ?? pair?.created ?? 2;
     return (
       <>
         <p>

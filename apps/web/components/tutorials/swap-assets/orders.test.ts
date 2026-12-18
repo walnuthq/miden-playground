@@ -342,7 +342,8 @@ describe("swapAssets", () => {
       outputNotes: [payback("0x21", A, GLD, 25), payback("0x22", B, MDN, 100)],
     });
     const result = run([...earlier, placeA, placeB, match]);
-    assert.deepEqual(result.match, { leftOpen: false });
+    // What the step quotes once the orders are gone: the match's own notes.
+    assert.deepEqual(result.match, { leftOpen: false, created: 2 });
     // The orders are no longer open.
     assert.equal(result.pair, undefined);
   });
