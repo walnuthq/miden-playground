@@ -106,7 +106,7 @@ What each release and pass changed for this list. The detail of each fix is unde
 - **0.19.1 (2026-12-15)**, bumped the same day on `chore/miden-sdk-0.19.1`: `miden-client` 0.19.1, the protocol crates unchanged (0.19.0), so api-compile, the templates and the MASM syncs stand as they are (`pnpm templates:check` passes). No breaking change and no app change needed.
   - _Fixed for us:_ S17 (`getStatus()` answers in the browser on Testnet, Devnet and Mainnet, run 2026-12-15), which unblocks N6, and S2's `Endpoint.mainnet()`, now used by `wasmRpcClient` (`lib/web-client.ts`; `lib/constants.test.ts` holds it to `MAINNET_RPC_URL`).
   - _Not touching us:_ `notes.waitFor` (a `MidenClient` resource, R4; the React SDK's `useWaitForNotes` predates 0.19.1, and `waitForConsumableFeeNote` in `lib/miden-faucet.ts` keeps its own loop: it waits for a note carrying the fee asset, on the auto-sync, where the helper syncs on each check and counts any payment; not evaluated further); `transactions.insertPending` and `discardPending` (`insertPendingTransaction` and `discardPendingTransaction` on `WasmWebClient`): our Guardian proposals are executed by the playground's own client (`multisig.executeProposal`), not by Guardian; `compile.component` copying its slots (we call `AccountComponent.compile` and `fromPackage` with slots built per call); `hasProcedure` and `toPreparedSignature` borrowing their `Word` (we build one per call); the latest-call state of `useResendPrivateNotes`, `useImportNote`, `useExportNote`, `usePreview` and `useChainAnchor` (we use `resend`'s promise only, and none of the others); `useTransactionHistory`, `keystore.getAccountId`, the account-file imports and `fundAccount`'s amount check (not called); the adapter's `connect()` reading its current `network` (`MidenFiSignerProvider` already did, and A5's reconnect on a network switch stays).
-  - _Unchanged (read):_ the SDK's own `createMockClient` calls in `dist/st/index.js` (four arguments; `replaceMockChain` passes three, leaving out the store name, as before), the adapter's TypeScript `^5.0.0` peer (the override stays), the shipped skills' list. Still open upstream: `web-sdk#713` (R4), `#714` (PR1), `#715` (P1).
+  - _Unchanged (read):_ the SDK's own `createMockClient` calls in `dist/st/index.js` (four arguments; `replaceMockChain`, now `importMockStore`, passes three, leaving out the store name, as before), the adapter's TypeScript `^5.0.0` peer (the override stays), the shipped skills' list. Still open upstream: `web-sdk#713` (R4), `#714` (PR1), `#715` (P1).
   - _Bread:_ 1.19.4 (SDK 0.19.0) at the bump, 1.19.5 (SDK 0.19.1) the same day: every Bread spec passed on it, tutorial 4 on a rerun after Para's login failed.
 - **0.19.2 (2026-12-16)**, bumped on 2026-12-17 on `chore/miden-sdk-0.19.2`: `miden-client` 0.19.2, the protocol crates unchanged (0.19.0), so no MASM sync. No API change (the packages' typings differ in `insertPending`'s doc comment only, and the sibling packages in their versions only), no app change, and no finding fixed.
   - _Unchanged (checked):_ `pnpm templates:check` compiles all 16, the SDK's own `createMockClient` calls still take four arguments, the shipped skills are identical, and the adapter still peers on TypeScript `^5.0.0` (the override stays).
@@ -287,6 +287,14 @@ The rejection message is `server does not support any of the specified applicati
 
 Have the wasm `new_client_without_accept_header` set `accept: application/vnd.miden`, with no version or genesis. The code is the same on `v0.19.0` and `next`.
 ````
+
+### S18. `withSyncLock` is exported without typings, and `importStore` takes no lock
+
+- **Kind:** Gap. **Evidence:** read, and reproduced (2026-12-18). **Status:** Stands (read, 0.19.2). Not filed.
+- `dist/st/index.js` exports `withSyncLock` and the shipped `frontend-pitfalls` skill documents it, but no `.d.ts` declares it.
+- `importStore` takes no lock and must not run on a store in use, yet `useImportStore` offers it under a live provider whose auto-sync goes on. On a mock client, a sync during the import pairs the new store with the old chain and panics the worker (`ForestOutOfBounds`, `mock.rs:643`).
+- **Ours:** `importMockStore` (`lib/mock-chain.ts`) swaps both under `withSyncLock`, imported with a `@ts-expect-error` (`hooks/use-app-state.ts`).
+- **Ask:** declare `withSyncLock` in the typings, and either let `importStore` take the store lock or give `MockWasmWebClient` a way to import a store with its chain.
 
 ### To re-check before filing
 

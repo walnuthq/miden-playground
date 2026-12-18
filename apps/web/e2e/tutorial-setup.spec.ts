@@ -1,9 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+  clientPanics,
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
+  syncDuringImports,
+  syncsDuringImports,
+  watchImports,
 } from "./mock-chain";
 import { openSubmenu } from "./projects-menu";
 import { submitDialog } from "./settled";
@@ -291,6 +295,34 @@ test("a switch during a tutorial's setup waits for it", async ({ page }) => {
     await expectStep(page, 1);
     await expectTutorialWorks(page);
   });
+});
+
+// The store is imported first, then its chain replaces the client's: a sync
+// between the two read a store ahead of the chain, which panics the client.
+test("a sync while a tutorial is resumed doesn't crash the MockChain", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  const panics = clientPanics(page);
+  const panel = tutorialPanel(page);
+  await watchImports(page);
+  await startTutorial(page, TUTORIAL);
+  await expectMockChainBadge(page);
+  await expect(faucetRows(page)).toHaveCount(1, { timeout: MOCK_TIMEOUT });
+  await switchToTutorial(page, OTHER);
+  await expect(panel.root.getByText(OTHER)).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
+  await expectMockChainBadge(page);
+  await syncDuringImports(page);
+  await switchToTutorial(page, TUTORIAL);
+  await expect(panel.root.getByText(TUTORIAL)).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
+  await expectMockChainBadge(page);
+  expect(await syncsDuringImports(page)).toBeGreaterThan(0);
+  await expectTutorialWorks(page);
+  expect(panics).toEqual([]);
 });
 
 for (const [index, block] of TRANSFER_SAVES.entries()) {
