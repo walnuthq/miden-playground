@@ -152,15 +152,7 @@ export const clientGetConsumableNotes = async ({
     WasmAccountId.fromHex(accountId),
   );
   return consumableNotes.filter((consumableNote) => {
-    const order = isSwapOrderScriptRoot(
-      consumableNote
-        .inputNoteRecord()
-        .details()
-        .recipient()
-        .script()
-        .root()
-        .toHex(),
-    );
+    const order = isSwapOrderRecord(consumableNote.inputNoteRecord());
     if (order) {
       consumableNote.free();
     }
@@ -1040,19 +1032,25 @@ const standardNoteScriptRoots = () => {
 const isStandardNoteScriptRoot = (scriptRoot: string) =>
   Object.values(standardNoteScriptRoots()).includes(scriptRoot);
 
-// Whether a note is a swap order (PSWAP), by its script root: an order never
-// goes through a plain consume (spec/dex-tutorial.md, "The generic consume").
-export const isSwapOrderScriptRoot = (scriptRoot: string) =>
-  scriptRoot === standardNoteScriptRoots().pswap;
+// Whether a note record is a swap order (PSWAP), by its script root: an order
+// never goes through a plain consume (spec/dex-tutorial.md, "The generic
+// consume").
+export const isSwapOrderRecord = (record: WasmInputNoteRecordType) =>
+  record.details().recipient().script().root().toHex() ===
+  standardNoteScriptRoots().pswap;
 
 // A PSWAP note's storage, decoded by the SDK. The accessors' wasm objects are
 // freed here; the note itself is borrowed.
 const decodeSwapOrder = (note: WasmNote): StandardNote => {
   const pswap = WasmPswapNote.tryFromNote(note);
-  const creator = pswap.creatorAccountId();
-  const requested = pswap.requestedAsset();
-  const requestedFaucet = requested.faucetId();
+  const owned: { free: () => void }[] = [pswap];
   try {
+    const creator = pswap.creatorAccountId();
+    owned.push(creator);
+    const requested = pswap.requestedAsset();
+    owned.push(requested);
+    const requestedFaucet = requested.faucetId();
+    owned.push(requestedFaucet);
     return {
       kind: "pswap",
       creatorId: creator.toString(),
@@ -1064,10 +1062,9 @@ const decodeSwapOrder = (note: WasmNote): StandardNote => {
         pswap.paybackNoteType() === WasmNoteType.Private ? "private" : "public",
     };
   } finally {
-    requestedFaucet.free();
-    requested.free();
-    creator.free();
-    pswap.free();
+    for (const object of owned.reverse()) {
+      object.free();
+    }
   }
 };
 

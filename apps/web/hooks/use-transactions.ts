@@ -32,7 +32,7 @@ import type {
 import { privateNoteTarget } from "@/lib/utils/private-note-target";
 import { SWAP_ORDER_CONSUME_ERROR } from "@/lib/utils/swap-order";
 import {
-  isSwapOrderScriptRoot,
+  isSwapOrderRecord,
   outputNoteSummaries,
   procedureCallScript,
   wasmAccountToAccount,
@@ -146,13 +146,7 @@ const useTransactions = () => {
     );
     // An order never goes through a plain consume: anyone else's would fill
     // it in full, its creator's would cancel it (spec/dex-tutorial.md).
-    if (
-      records.some((record) =>
-        isSwapOrderScriptRoot(
-          record.details().recipient().script().root().toHex(),
-        ),
-      )
-    ) {
+    if (records.some(isSwapOrderRecord)) {
       throw new Error(SWAP_ORDER_CONSUME_ERROR);
     }
     const notes = records.map((inputNoteRecord) => inputNoteRecord.toNote());

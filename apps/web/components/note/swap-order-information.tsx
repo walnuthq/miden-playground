@@ -106,7 +106,7 @@ const SwapOrderInformation = ({
           data-testid="swap-order-status"
         >
           {swapOrderStatus(order, lineage, formatAsset)}
-          {lineage.tipNoteId !== inputNote.id && lineage.state === "open" && (
+          {lineage.tipNoteId !== inputNote.id && (
             <>
               {" "}
               (
@@ -114,7 +114,7 @@ const SwapOrderInformation = ({
                 className="text-primary font-medium underline underline-offset-4"
                 to={`/notes/${lineage.tipNoteId}`}
               >
-                current note
+                {lineage.state === "open" ? "current note" : "last note"}
               </Link>
               )
             </>
