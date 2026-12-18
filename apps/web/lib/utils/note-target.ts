@@ -3,8 +3,9 @@ import type { StandardNote } from "../types/note.ts";
 import { accountIdFromPrefixSuffix } from "./account.ts";
 
 // Who a P2ID or P2IDE note pays, as the SDK decoded it when the note entered
-// the app state (`standard`, lib/web-client.ts), or "" for any other note.
-// Read a note's target here, never from its storage.
+// the app state (`standard`, lib/web-client.ts), or "" for any other note: a
+// swap order (PSWAP) has none. Read a note's target here, never from its
+// storage.
 export const noteTargetId = ({
   standard,
   scriptRoot,
@@ -15,7 +16,7 @@ export const noteTargetId = ({
   storage: string[];
 }) => {
   if (standard) {
-    return standard.targetId;
+    return standard.kind === "pswap" ? "" : standard.targetId;
   }
   // The one place P2ID's storage layout stays written down
   // (`[target id suffix, target id prefix, salt, salt]`), added 2026-12-04

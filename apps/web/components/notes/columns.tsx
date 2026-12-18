@@ -18,7 +18,7 @@ import type { DataTableFeatures } from "@/lib/table";
 import { type InputNote, noteStates } from "@/lib/types/note";
 import { formatId } from "@/lib/utils";
 import { executionError } from "@/lib/utils/execution-error";
-import { noteConsumed } from "@/lib/utils/note";
+import { offersPlainConsume } from "@/lib/utils/note";
 import { accountAddress } from "@/lib/web-client";
 
 const InputNoteSenderCell = ({ inputNote }: { inputNote: InputNote }) => {
@@ -66,7 +66,7 @@ const InputNoteActionsCell = ({ inputNote }: { inputNote: InputNote }) => {
         <MoreVertical className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-auto" align="end">
-        {!noteConsumed(inputNote) &&
+        {offersPlainConsume(inputNote) &&
           targetAccount &&
           isAuthorized(targetAccount) && (
             <DropdownMenuItem

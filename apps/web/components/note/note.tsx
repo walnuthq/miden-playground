@@ -12,7 +12,7 @@ import CreateTransactionDialog from "@/components/transactions/create-transactio
 import useAccounts from "@/hooks/use-accounts";
 import useNotes from "@/hooks/use-notes";
 import type { Script } from "@/lib/types/script";
-import { noteConsumed } from "@/lib/utils/note";
+import { offersPlainConsume } from "@/lib/utils/note";
 
 const Note = ({
   id,
@@ -34,7 +34,9 @@ const Note = ({
     consumableNoteIds.includes(inputNote.id),
   );
   const showConsumeNoteButton =
-    !noteConsumed(inputNote) && targetAccount && isAuthorized(targetAccount);
+    offersPlainConsume(inputNote) &&
+    targetAccount &&
+    isAuthorized(targetAccount);
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
       <Tabs
