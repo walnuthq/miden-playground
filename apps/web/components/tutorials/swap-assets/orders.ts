@@ -5,7 +5,12 @@
 import type { InputNote } from "@/lib/types/note";
 import type { Transaction, TransactionNote } from "@/lib/types/transaction";
 import { noteTargetId } from "@/lib/utils/note-target";
-import { matchFills, type SwapOrder, swapOrder } from "@/lib/utils/swap-order";
+import {
+  matchFills,
+  type SwapOrder,
+  spentNoteIds,
+  swapOrder,
+} from "@/lib/utils/swap-order";
 
 // The names the tutorial's setup gives its wallets
 // (components/tutorials/use-tutorial-setup.ts).
@@ -54,9 +59,7 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   const aId = walletA?.id;
   // A note's consume is in the app state at once (the transaction that
   // consumed it); the notes list follows a sync later.
-  const consumedIds = new Set(
-    transactions.flatMap(({ inputNotes }) => inputNotes.map(({ id }) => id)),
-  );
+  const consumedIds = spentNoteIds(transactions);
   const listedNotes = new Map(inputNotes.map((note) => [note.id, note]));
   const open = ({ noteId }: OrderNote) => {
     const state = listedNotes.get(noteId)?.state ?? "";
