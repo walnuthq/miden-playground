@@ -79,7 +79,11 @@ const startOf = async ({ name, file, line }: Listed) => {
 };
 
 test("the quick run is every test that starts on the MockChain, and no other", async () => {
-  const [full, quick] = await Promise.all([listTests(false), listTests(true)]);
+  // One after the other: together on a cold cache of compiled specs, each
+  // process can drop a source map the other relies on, and the line it then
+  // gives for a test is the compiled file's.
+  const full = await listTests(false);
+  const quick = await listTests(true);
   const starts = new Set<string>();
   const onMockChain: string[] = [];
   for (const listed of full) {

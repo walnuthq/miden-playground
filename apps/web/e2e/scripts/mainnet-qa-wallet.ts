@@ -33,8 +33,8 @@ const FUNDING_TIMEOUT = 10 * 60_000;
 const log = (...args: unknown[]) =>
   console.info(new Date().toISOString().slice(11, 19), ...args);
 
-const launch = (userDataDir: string) =>
-  chromium.launchPersistentContext(userDataDir, {
+const launch = async (userDataDir: string) => {
+  const context = await chromium.launchPersistentContext(userDataDir, {
     channel: "chromium",
     headless: true,
     viewport: { width: 1280, height: 900 },
@@ -45,6 +45,11 @@ const launch = (userDataDir: string) =>
       "--window-size=1280,900",
     ],
   });
+  // The suite's navigationTimeout (playwright.config.ts), which doesn't reach a
+  // script run outside the runner: the library's own limit is 30 s.
+  context.setDefaultNavigationTimeout(60_000);
+  return context;
+};
 
 // Bread's full page, where it syncs and auto-consumes received notes.
 const openWalletPage = async (context: BrowserContext) => {
