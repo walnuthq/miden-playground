@@ -1,4 +1,5 @@
 import { test as base, type BrowserContext } from "@playwright/test";
+import { fullRunOnly } from "./quick";
 
 // The `test` every spec is built on, in place of Playwright's: directly for one
 // that starts on Testnet, through ./mock-chain-start.ts or ./bread.ts for the
@@ -21,7 +22,7 @@ export const PARA_HOSTS = /^https:\/\/(api|app)\.([\w-]+\.)?getpara\.com\//;
 const blockPara = (context: BrowserContext) =>
   context.route(PARA_HOSTS, (route) => route.abort());
 
-export const test = base.extend<{ usesPara: boolean; paraBlock: void }>({
+const everyTest = base.extend<{ usesPara: boolean; paraBlock: void }>({
   // `test.use({ usesPara: true })` in a spec that needs Para.
   usesPara: [false, { option: true }],
   // Takes `context`, whichever fixture made it: Bread's is a browser of its
@@ -43,3 +44,6 @@ export const test = base.extend<{ usesPara: boolean; paraBlock: void }>({
     { auto: true },
   ],
 });
+
+// Left out of the quick run. What extends it isn't: bread.ts says so again.
+export const test = fullRunOnly(everyTest);

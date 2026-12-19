@@ -10,6 +10,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { test as base } from "./base-test";
+import { fullRunOnly } from "./quick";
 import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -211,7 +212,7 @@ const unlock = async (context: BrowserContext, password: string) => {
   return walletPage;
 };
 
-export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
+const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
   // The profile the test's browser runs on: a fresh copy, deleted afterwards,
   // or the configured profile itself with BREAD_PROFILE_IN_PLACE=1.
   breadProfile: async ({ playwright }, use, testInfo) => {
@@ -452,5 +453,7 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     await use({ walletPage, connect, fund, disconnect, approve, approveAll });
   },
 });
+
+export const test = fullRunOnly(breadTest);
 
 export { expect };
