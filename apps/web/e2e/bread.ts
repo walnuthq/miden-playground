@@ -45,23 +45,33 @@ const POPUP_TIMEOUT = 60_000;
 // 2026-12-19 on a good connection, 19 fundings: 19 to 49 s in all, 30 s median):
 // 1. Bread asks the faucet for a note, from its full page: metadata, a proof
 //    of work it solves in a worker, then the token request (4 to 27 s after
-//    the click). It shows a refusal on the prompt as "Failed." with the
-//    faucet's text, within seconds: an HTTP error (a 4xx, a 503), an
-//    unreachable faucet, an unsolved challenge, or 60 s without an answer.
-//    A token request with no answer, or another 5xx, leaves the outcome
-//    unknown: the faucet may have minted, and Bread waits for the note.
-// 2. The note reaches the wallet (11 to 21 s after the faucet's answer):
-//    the prompt stops showing "Funding". Bread stops waiting 3 min after the
-//    faucet's answer, with "An earlier request may still arrive."
+//    the click). The prompt shows "Failed." with the reason within seconds
+//    when the faucet refuses (a 4xx, a 503) or can't be reached, when the
+//    challenge isn't solved, or when the whole request takes over 60 s.
+//    A token request that Bread gives up on (15 s without an answer) or that
+//    gets another 5xx leaves the outcome unknown: the faucet may have minted,
+//    and Bread keeps waiting for the note.
+// 2. The note reaches the wallet (11 to 21 s after the faucet's answer): the
+//    prompt stops showing "Funding". Bread stops waiting 3 min after the
+//    token request, with "An earlier request may still arrive."
 // 3. Bread consumes it by itself (4 to 12 s), and the balance shows.
-// Asking again isn't done here: Bread warns that it "could fund your wallet
-// twice", and a second note landing later would skew a balance check.
+// Nothing is asked again: once the token request is out, Bread warns that
+// asking again "could fund your wallet twice", and a second note landing later
+// would skew a balance check. A failure before it (metadata, proof of work)
+// could be asked again, but a faucet that fails these is down for longer than
+// a test.
 const FAUCET_TOKENS = /\/get_tokens\?/;
 const FUNDING = "Your funds will be available shortly";
 const UNRESOLVED = "An earlier request may still arrive.";
-// How long a note can still come after a token request that got no answer:
-// three times the slowest arrival measured.
-const NOTE_AFTER_NO_ANSWER = 60_000;
+// How long a note can still come after a token request that got no answer
+// (or a 5xx): the 15 s Bread gave the faucet again, plus three times the
+// slowest arrival measured.
+const NOTE_GRACE_AFTER_NO_ANSWER = 90_000;
+// Bread ends the wait of a request that never went out after 65 s.
+const REQUEST_SENT_WITHIN = 65_000;
+// How long the "Funding" prompt must stay away to count as gone: Bread hides
+// all its prompts while it reloads the balances.
+const FUNDING_GONE_FOR = 2_000;
 
 // The USDCX balance in the "Assets" list of Bread's home page (a row reading
 // "USDCX 1.50 USDCX 1.50 USD" since 1.18.0), or null while it isn't shown.
@@ -505,25 +515,27 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
 
     const fund: Bread["fund"] = async () => {
       const started = Date.now();
-      const elapsed = () => `${Math.round((Date.now() - started) / 1_000)} s`;
+      const fail = (why: string): never => {
+        const elapsed = Math.round((Date.now() - started) / 1_000);
+        throw new Error(
+          `Bread Wallet's funding failed after ${elapsed} s: ${why}`,
+        );
+      };
       // The faucet's answer to Bread's token request, from the full page.
       let tokens: { at: number; answer: string; minted: boolean } | undefined;
+      const answered = (answer: string, minted: boolean) => {
+        tokens = { at: Date.now(), answer, minted };
+      };
+      const answer = () => tokens?.answer ?? "none";
       const onResponse = (response: Response) => {
         if (FAUCET_TOKENS.test(response.url())) {
-          tokens = {
-            at: Date.now(),
-            answer: `HTTP ${response.status()}`,
-            minted: response.ok(),
-          };
+          answered(`HTTP ${response.status()}`, response.ok());
         }
       };
       const onRequestFailed = (request: Request) => {
-        if (FAUCET_TOKENS.test(request.url())) {
-          tokens = {
-            at: Date.now(),
-            answer: `no answer (${request.failure()?.errorText})`,
-            minted: false,
-          };
+        // A body that fails after its headers doesn't undo the mint.
+        if (FAUCET_TOKENS.test(request.url()) && !tokens?.minted) {
+          answered(`no answer (${request.failure()?.errorText})`, false);
         }
       };
       context.on("response", onResponse);
@@ -533,6 +545,7 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
         .getByRole("status")
         .filter({ hasText: /^Failed\. / })
         .first();
+      let fundingGoneAt: number | undefined;
       let arrivedAt: number | undefined;
       try {
         // A wallet without USDCX shows this prompt on its home page.
@@ -545,11 +558,6 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
           if (((await breadUsdcxBalance(walletPage)) ?? 0) > 0) {
             return;
           }
-          const fail = (why: string) => {
-            throw new Error(
-              `Bread Wallet's funding failed after ${elapsed()}: ${why}`,
-            );
-          };
           if (await failure.isVisible()) {
             const text = await failure.textContent().catch(() => null);
             fail(
@@ -558,25 +566,30 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
           }
           if (await walletPage.getByText(UNRESOLVED).first().isVisible()) {
             fail(
-              `the faucet's note never reached the wallet (faucet's answer: ${tokens?.answer ?? "none"}): Bread stopped waiting for it 3 min after that answer`,
+              `the faucet's note never reached the wallet (faucet's answer: ${answer()}), and Bread stopped waiting for it`,
             );
           }
           const now = Date.now();
           if (
             tokens &&
             !tokens.minted &&
-            now - tokens.at > NOTE_AFTER_NO_ANSWER
+            now - tokens.at > NOTE_GRACE_AFTER_NO_ANSWER
           ) {
             fail(
-              `the faucet's token request got ${tokens.answer}, and no note came in the ${NOTE_AFTER_NO_ANSWER / 1_000} s after it`,
+              `the faucet's token request got ${tokens.answer}, and no note came in the ${NOTE_GRACE_AFTER_NO_ANSWER / 1_000} s after it`,
             );
           }
-          if (arrivedAt === undefined && !(await funding.isVisible())) {
-            if (tokens?.minted) {
-              arrivedAt = now;
-            } else if (!tokens && now - started > 10_000) {
-              fail("Bread stopped waiting before its token request went out");
-            }
+          fundingGoneAt = (await funding.isVisible())
+            ? undefined
+            : (fundingGoneAt ?? now);
+          const fundingGone =
+            fundingGoneAt !== undefined &&
+            now - fundingGoneAt >= FUNDING_GONE_FOR;
+          if (arrivedAt === undefined && fundingGone && tokens?.minted) {
+            arrivedAt = now;
+          }
+          if (fundingGone && !tokens && now - started > REQUEST_SENT_WITHIN) {
+            fail("Bread stopped waiting before its token request went out");
           }
           if (
             arrivedAt !== undefined &&
@@ -588,7 +601,7 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
           }
           if (now - started > 2 * TRANSACTION_TIMEOUT) {
             fail(
-              `its USDCX balance stays empty (faucet's answer: ${tokens?.answer ?? "none"})`,
+              `its USDCX balance stays empty (faucet's answer: ${answer()})`,
             );
           }
           await walletPage.waitForTimeout(250);
