@@ -22,7 +22,7 @@ export const PARA_HOSTS = /^https:\/\/(api|app)\.([\w-]+\.)?getpara\.com\//;
 const blockPara = (context: BrowserContext) =>
   context.route(PARA_HOSTS, (route) => route.abort());
 
-const everyTest = base.extend<{ usesPara: boolean; paraBlock: void }>({
+const testnetTest = base.extend<{ usesPara: boolean; paraBlock: void }>({
   // `test.use({ usesPara: true })` in a spec that needs Para.
   usesPara: [false, { option: true }],
   // Takes `context`, whichever fixture made it: Bread's is a browser of its
@@ -45,5 +45,6 @@ const everyTest = base.extend<{ usesPara: boolean; paraBlock: void }>({
   ],
 });
 
-// Left out of the quick run. What extends it isn't: bread.ts says so again.
-export const test = fullRunOnly(everyTest);
+// Left out of the quick run. Extending it gives back an ordinary `test`, which
+// is in it: mock-chain-start.ts's is meant to be, bread.ts wraps its own.
+export const test = fullRunOnly(testnetTest);

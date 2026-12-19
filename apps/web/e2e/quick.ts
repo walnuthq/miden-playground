@@ -6,25 +6,33 @@ import type { TestType } from "@playwright/test";
 // mock-chain-start.ts doesn't.
 const QUICK_RUN = process.env.E2E_QUICK === "1";
 
-// In a quick run, a `test` that declares nothing: its tests aren't skipped but
-// absent, so they cost nothing and aren't listed. The rest of it still works,
-// as a file can hold both kinds: `test.step`, `test.describe`, `test.use`, and
-// `test.skip(condition)`, which has no title.
-export const fullRunOnly = <Args extends object, WorkerArgs extends object>(
-  test: TestType<Args, WorkerArgs>,
-): TestType<Args, WorkerArgs> => {
-  if (!QUICK_RUN) {
-    return test;
-  }
-  const declares = new Set<PropertyKey>(["only", "skip", "fixme", "fail"]);
-  return new Proxy(test, {
-    apply: () => undefined,
+const DECLARING_METHODS = new Set<PropertyKey>([
+  "only",
+  "skip",
+  "fixme",
+  "fail",
+]);
+
+// `fn`, which declares a test when it's given a title and a body, no longer
+// does. Called otherwise it works as before: `test.skip(condition)`.
+const withoutDeclaring = <Fn extends (...args: never[]) => unknown>(
+  fn: Fn,
+): Fn =>
+  new Proxy(fn, {
+    apply: (target, self, args: unknown[]) =>
+      typeof args[0] === "string" &&
+      args.some((arg) => typeof arg === "function")
+        ? undefined
+        : Reflect.apply(target, self, args),
     get: (target, key, receiver) => {
-      const value = Reflect.get(target, key, receiver);
-      return declares.has(key)
-        ? (...args: unknown[]) =>
-            typeof args[0] === "string" ? undefined : value(...args)
-        : value;
+      const value: unknown = Reflect.get(target, key, receiver);
+      return DECLARING_METHODS.has(key) ? withoutDeclaring(value as Fn) : value;
     },
   });
-};
+
+// In a quick run, a `test` that declares nothing: its tests aren't skipped but
+// absent, so they cost nothing and aren't listed. The rest of it still works, as
+// a file can hold both kinds: `test.step`, `test.describe`, `test.use`.
+export const fullRunOnly = <Args extends object, WorkerArgs extends object>(
+  test: TestType<Args, WorkerArgs>,
+): TestType<Args, WorkerArgs> => (QUICK_RUN ? withoutDeclaring(test) : test);

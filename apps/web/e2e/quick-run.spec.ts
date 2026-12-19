@@ -80,13 +80,20 @@ const startOf = async ({ name, file, line }: Listed) => {
 
 test("the quick run is every test that starts on the MockChain, and no other", async () => {
   const [full, quick] = await Promise.all([listTests(false), listTests(true)]);
+  const starts = new Set<string>();
   const onMockChain: string[] = [];
   for (const listed of full) {
-    if ((await startOf(listed)) === "mock-chain-start") {
+    const start = await startOf(listed);
+    starts.add(start);
+    if (start === "mock-chain-start") {
       onMockChain.push(listed.name);
     }
   }
-  expect(onMockChain.length).toBeGreaterThan(0);
-  expect(onMockChain.length).toBeLessThan(full.length);
+  // The full run has all three kinds.
+  expect([...starts].sort()).toEqual([
+    "base-test",
+    "bread",
+    "mock-chain-start",
+  ]);
   expect(quick.map(({ name }) => name).sort()).toEqual(onMockChain.sort());
 });
