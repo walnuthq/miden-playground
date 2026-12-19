@@ -12,8 +12,8 @@ import { pickAccount, selectOption } from "./tutorial";
 // happens to it next is only known by asking again. Its answers are replaced
 // here, as nothing makes it fail on demand.
 
-// Creates a note with Bread, whose `waitForTransaction` then reports `error`.
-const createNoteThatFails = async (page: Page, error: string) => {
+// Creates a note with Bread, whose `waitForTransaction` then answers `error`.
+const createNoteAnswered = async (page: Page, error: string) => {
   await page.evaluate((error) => {
     const { midenWallet } = window as unknown as {
       midenWallet: Record<string, unknown>;
@@ -53,7 +53,7 @@ test("a transaction that fails in Bread Wallet after its approval is reported", 
   // The transaction may have landed: the step's own signal says whether.
   await test.step("an unknown outcome doesn't fail the step", async () => {
     const title = "Bread Wallet couldn't confirm the transaction.";
-    await createNoteThatFails(page, "no confirmation in time");
+    await createNoteAnswered(page, "no confirmation in time");
     await expect(toast(page, title)).toContainText(
       "queued: no confirmation in time",
     );
@@ -62,10 +62,14 @@ test("a transaction that fails in Bread Wallet after its approval is reported", 
 
   await test.step("a transaction Bread didn't send fails it", async () => {
     const title = "Bread Wallet didn't send the transaction.";
-    await createNoteThatFails(page, "nothing was sent");
+    await createNoteAnswered(page, "nothing was sent");
     await expect(toast(page, title)).toContainText("queued: nothing was sent");
-    await expect(
-      settled(page, "the toast to be read", readBySettled(page, title)),
-    ).rejects.toThrow(ActionFailed);
+    const error = await settled(
+      page,
+      "the toast to be read",
+      readBySettled(page, title),
+    ).catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(ActionFailed);
+    expect((error as ActionFailed).message).toContain(title);
   });
 });

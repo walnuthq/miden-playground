@@ -201,11 +201,15 @@ export const openWhenReady = async (
     await page.goto(url);
     loaded = true;
     await ready({ timeout: CLIENT_READY_TIMEOUT });
-  } catch {
+  } catch (error) {
+    // Any failed load, not only one that timed out: a refused connection too.
+    const reason = (error instanceof Error ? error.message : String(error))
+      .split("\n")[0]
+      ?.slice(0, 200);
     console.info(
       loaded
         ? `[reload] The client isn't ready on ${url}`
-        : `[reload] The page didn't load: ${url}`,
+        : `[reload] The page didn't load: ${url} (${reason})`,
     );
     // A load given up may have left the previous page: open `url` again.
     await (loaded ? page.reload() : page.goto(url));

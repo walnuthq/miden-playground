@@ -11,17 +11,24 @@ test.use({ navigationTimeout: 5_000 });
 
 test("a page load that hangs is tried once more", async ({ page }) => {
   let documents = 0;
-  await page.route("**/accounts", async (route) => {
-    if (route.request().resourceType() !== "document") {
-      return route.continue();
+  let held = 0;
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const type = request.resourceType();
+    // The page's, not those of its frames (Para's portal).
+    if (type === "document" && request.frame() === page.mainFrame()) {
+      documents++;
     }
-    documents++;
-    // The first never gets an answer.
-    if (documents > 1) {
-      await route.continue();
+    // The first load's scripts never get an answer: the document arrives, but
+    // its `load` event never fires.
+    if (documents === 1 && type === "script") {
+      held++;
+      return;
     }
+    await route.fallback();
   });
   await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
   await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE);
+  expect(held).toBeGreaterThan(0);
   expect(documents).toBe(2);
 });
