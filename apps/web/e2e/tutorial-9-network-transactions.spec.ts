@@ -1,6 +1,7 @@
 import { expect, test } from "./bread";
 import { waitForEditorText } from "./editor";
 import { componentRow, invoke } from "./example";
+import { submitDialog } from "./settled";
 import {
   logBrowserErrors,
   nextStep,
@@ -16,12 +17,12 @@ import {
 // MASM sources: run apps/api next to the web app, with api-compile.
 //
 // The network note is created by a new Bread Wallet (see ./bread.ts), funded
-// from its "Fund your wallet" prompt first to pay the fees. The network
-// transaction builder then consumes it, which can take a while.
+// from its "Fund your wallet" prompt during the first steps to pay the fees.
+// The network transaction builder then consumes it, which can take a while.
 test("tutorial 9: network transactions", async ({ page, bread }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
-  await bread.fund();
+  const funded = bread.fund();
   await startTutorial(page, "Network transactions");
   await expect(page).toHaveURL(/\/accounts$/);
 
@@ -52,8 +53,7 @@ test("tutorial 9: network transactions", async ({ page, bread }) => {
     // The counter's map slot, empty: the count under key 1 reads as 0.
     await expect(dialog.getByText("counter_account::count_map")).toBeVisible();
     await expect(dialog.getByPlaceholder("Key")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await nextStep(page);
   });
 
@@ -75,6 +75,7 @@ test("tutorial 9: network transactions", async ({ page, bread }) => {
   });
 
   await test.step("4. create the network note", async () => {
+    await funded;
     await bread.connect(page);
     await panel.openLink("notes page", /\/notes$/);
     await page.getByRole("button", { name: "Add note" }).click();

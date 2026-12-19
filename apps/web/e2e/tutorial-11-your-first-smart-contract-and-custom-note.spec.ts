@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./bread";
-import { COMPILED } from "./editor";
+import { compileAndWait } from "./editor";
 import { atPhoneWidth, expectWithinDialog } from "./mobile/layout";
+import { settled, submitDialog } from "./settled";
 import { storeRecordCounts } from "./store";
 import {
   logBrowserErrors,
@@ -13,9 +14,9 @@ import {
   tutorialPanel,
 } from "./tutorial";
 
-// The increment note is created by a new Bread Wallet (see ./bread.ts),
-// funded from its "Fund your wallet" prompt first, then consumed by the
-// counter contract (No Auth, so without signing). Compiling scripts goes
+// The increment note is created by a new Bread Wallet (see ./bread.ts), funded
+// from its "Fund your wallet" prompt during the first steps, then consumed by
+// the counter contract (No Auth, so without signing). Compiling scripts goes
 // through apps/api: run it along with the dev server.
 const createScript = async (
   page: Page,
@@ -35,10 +36,7 @@ const compile = async (page: Page) => {
   // From the Explorer tab, where step 4 has users read the code (the console, with
   // the Compile button, shows on every tab).
   await page.getByRole("tab", { name: "Explorer" }).click();
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await compileAndWait(page);
 };
 
 test("tutorial 11: your first smart contract and custom note", async ({
@@ -47,7 +45,7 @@ test("tutorial 11: your first smart contract and custom note", async ({
 }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
-  await bread.fund();
+  const funded = bread.fund();
   await startTutorial(page, "Your first smart contract and custom note");
   await expect(page).toHaveURL(/\/scripts$/);
 
@@ -105,12 +103,12 @@ test("tutorial 11: your first smart contract and custom note", async ({
     // counter starts at 0.
     await expect(dialog.getByText("counter_account::count_map")).toBeVisible();
     await expect(dialog.getByPlaceholder("Key")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await submitDialog(dialog, "Deploy", { repeatable: true });
     await nextStep(page);
   });
 
   await test.step("6. create the increment note", async () => {
+    await funded;
     await bread.connect(page);
     await panel.openLink("notes page", /\/notes$/);
     const dialog = page.getByRole("dialog").filter({ hasText: "Create Note" });
@@ -196,8 +194,8 @@ test("tutorial 11: your first smart contract and custom note", async ({
       .getByRole("dialog")
       .filter({ hasText: /consume transaction/i });
     const submit = dialog.getByRole("button", { name: "Submit" });
-    await expect(submit).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-    await submit.click();
+    await settled(page, "the preview", () => submit.isVisible());
+    await submitDialog(dialog, "Submit");
     await expect(noteRow).toHaveCount(0, { timeout: TRANSACTION_TIMEOUT });
     await nextStep(page);
   });

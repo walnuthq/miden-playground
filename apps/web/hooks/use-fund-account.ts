@@ -24,6 +24,7 @@ import {
   startMainnetFunding,
   workspaceLeft,
 } from "@/lib/utils/workspace-guard";
+import { reportWalletFailure } from "@/lib/wallet-transaction";
 
 // Testnet commits a block every few seconds; leave room for a slow one.
 const TRANSACTION_COMMIT_TIMEOUT = 60_000;
@@ -34,7 +35,11 @@ const useFundAccount = () => {
   const { client, sync } = useMiden();
   const { execute } = useTransaction();
   const { waitForCommit } = useWaitForCommit();
-  const { address: breadWalletAddress, requestSend } = useWallet();
+  const {
+    address: breadWalletAddress,
+    requestSend,
+    waitForTransaction,
+  } = useWallet();
   // Mainnet has no faucet: Bread Wallet sends the account its fee asset.
   // Partner Mainnet only creates the accounts on its allowlist (registered
   // with an invite code) and network accounts, so check before Bread pays.
@@ -60,12 +65,12 @@ const useFundAccount = () => {
         "Partner Mainnet only creates invited accounts: use your Bread Wallet account, or deploy a network account.",
       );
     }
-    if (!breadWalletAddress || !requestSend) {
+    if (!breadWalletAddress || !requestSend || !waitForTransaction) {
       throw new Error("Connect Bread Wallet to fund the account on Mainnet");
     }
     const feeFaucetId = await client.feeFaucetId();
     refuseIfLeft();
-    await requestSend(
+    const txId = await requestSend(
       new SendTransaction(
         breadWalletAddress,
         normalizeAccountId(account.id().toString()),
@@ -74,6 +79,7 @@ const useFundAccount = () => {
         MAINNET_FUNDING_AMOUNT,
       ),
     );
+    reportWalletFailure(waitForTransaction(txId));
     refuseIfLeft();
     return waitForConsumableFeeNote({
       client,

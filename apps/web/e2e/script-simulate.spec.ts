@@ -1,11 +1,20 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { COMPILED, createCounterScript, replaceInEditor } from "./editor";
-import { launchExample } from "./example";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test as testnetTest } from "./base-test";
+import { compileAndWait, createCounterScript, replaceInEditor } from "./editor";
 import {
-  logBrowserErrors,
-  selectOption,
-  TRANSACTION_TIMEOUT,
-} from "./tutorial";
+  deployCounter,
+  importAccount,
+  TESTNET_COUNTER_ADDRESS,
+} from "./example";
+import {
+  createWallet,
+  MOCK_CHAIN_STORE,
+  MOCK_SUBMIT,
+  newMockChainSandbox,
+} from "./mock-chain";
+import { test } from "./mock-chain-start";
+import { CLIENT_READY_TIMEOUT, openWhenReady } from "./settled";
+import { logBrowserErrors, selectOption } from "./tutorial";
 
 // The counter template's map (apps/api/templates/counter-account.masm), and
 // its description in the template's storage schema.
@@ -24,11 +33,6 @@ const COUNT_SLOT = "count_reader::count";
 // (`SANDBOX_FOREIGN_ACCOUNT_REASON` in lib/simulation/blocked.ts).
 const SANDBOX_REASON =
   "A simulated foreign call can only reach the simulated accounts: sandbox accounts aren't on the simulation's chain.";
-
-// The tutorials' counter contract (`TESTNET_COUNTER_CONTRACT_ADDRESS` in
-// lib/constants.ts, which reads Vite's env and so can't be imported here).
-const OTHER_ACCOUNT_ADDRESS =
-  "mtst1azefsm04uzhwuytxgt8syk3xgyv59pyr_qr7qqq9wr6w";
 
 // A public basic wallet on Testnet: the faucet's funding account
 // (`TESTNET_FAUCET_FUNDER_ACCOUNT_ID` in lib/constants.ts). It's busy: a page
@@ -219,12 +223,12 @@ const simulationStores = (page: Page) =>
       .filter((name) => name.startsWith("mock_simulation_db")),
   );
 
-// How many records the network store's account tables hold.
-const networkStoreAccounts = (page: Page) =>
+// How many records the account tables of the MockChain's store hold.
+const sandboxStoreAccounts = (page: Page) =>
   page.evaluate(
-    () =>
+    (store) =>
       new Promise<number>((resolve, reject) => {
-        const open = indexedDB.open("MidenClientDB_mtst");
+        const open = indexedDB.open(store);
         open.onerror = () => reject(open.error);
         open.onsuccess = async () => {
           const db = open.result;
@@ -249,6 +253,7 @@ const networkStoreAccounts = (page: Page) =>
           resolve(counts.reduce((sum, count) => sum + count, 0));
         };
       }),
+    MOCK_CHAIN_STORE,
   );
 
 test("script: simulate an account component", async ({ page }) => {
@@ -265,10 +270,7 @@ test("script: simulate an account component", async ({ page }) => {
   });
 
   await test.step("compiling shows the log, then the tab is ready", async () => {
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     await expect(invoke(page, "get_count")).toBeEnabled();
     await expect(procedureRow(page, "get_count")).toContainText("Read-only");
@@ -367,11 +369,11 @@ test("script: simulate an account component", async ({ page }) => {
 
   await test.step("simulated accounts stay out of the network's store", async () => {
     expect(await clientStores(page)).toEqual([
-      "MidenClientDB_mtst",
+      MOCK_CHAIN_STORE,
       "mock_simulation_db_*",
     ]);
     // No account was added to the sandbox's store: it never had one.
-    expect(await networkStoreAccounts(page)).toBe(0);
+    expect(await sandboxStoreAccounts(page)).toBe(0);
   });
 
   await test.step("an edit blocks the runs until the next compile", async () => {
@@ -511,7 +513,8 @@ test("script: simulate an account component", async ({ page }) => {
 // Each page simulates on a store of its own (lib/simulation/simulation-stores.ts):
 // a shared one would be deleted under the first tab's client when the second
 // tab creates its own, and the first tab's runs would fail until a reload.
-test("script: two tabs simulate at once", async ({ page, context }) => {
+// On Testnet: the MockChain sandbox runs in one tab at a time.
+testnetTest("script: two tabs simulate at once", async ({ page, context }) => {
   logBrowserErrors(page);
   const increment = async (tab: Page) => {
     await invoke(tab, "increment_count").click();
@@ -523,10 +526,7 @@ test("script: two tabs simulate at once", async ({ page, context }) => {
     await dialog.getByRole("button", { name: "Close" }).first().click();
   };
   await createCounterScript(page);
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await compileAndWait(page);
   await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
   await increment(page);
 
@@ -552,7 +552,7 @@ test("script: two tabs simulate at once", async ({ page, context }) => {
   });
 });
 
-test("script: simulate a foreign call", async ({ page }) => {
+testnetTest("script: simulate a foreign call", async ({ page }) => {
   logBrowserErrors(page);
 
   await test.step("the counter, as the template ships it", async () => {
@@ -621,7 +621,7 @@ test("script: simulate a foreign call", async ({ page }) => {
     // A sandbox account is out of the mock chain's reach: `copy_count` makes
     // a foreign call (`callsForeign`), so its account argument lists the
     // sandbox's accounts disabled, saying why.
-    await importAccount(page, "Other Counter", OTHER_ACCOUNT_ADDRESS);
+    await importAccount(page, "Other Counter", TESTNET_COUNTER_ADDRESS);
     await page.getByRole("link", { name: "count-reader" }).first().click();
     await expect(page).toHaveURL(/\/scripts\//);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
@@ -680,10 +680,7 @@ test("script: simulate a foreign call", async ({ page }) => {
       .click();
     await expect(page).toHaveURL(/\/scripts$/);
     await createExampleScript(page, "p2id-note", "Note Script", "P2ID Note");
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     // The first run makes the mock client's faucet.
     await receiveSimulatedAsset(page);
     // The crash, as in the step above (the Count Reader's package still has
@@ -753,6 +750,10 @@ test("script: simulate a foreign call", async ({ page }) => {
     // The workspace's counter, which adds 1. The imported Other Counter runs
     // the same code (a MASM procedure's root doesn't depend on its package's
     // name), so it's a target too and nothing is preselected.
+    expect(await targetOptions(page)).toEqual([
+      "Other Counter",
+      "Simulated account",
+    ]);
     await selectTarget(page, "Simulated account");
     const dialog = await simulateOnThrowaway(page, "counter-script");
     await expect(afterValue(dialog)).toHaveText(shownFelt(1));
@@ -795,13 +796,16 @@ const createExampleScript = async (
   type: string,
   example: string,
 ) => {
-  // Not again on the page: after an import, a page load waits for its sync.
-  if (!page.url().endsWith("/scripts")) {
-    await page.goto("/scripts");
-  }
   const button = page.getByRole("button", { name: "Create new script" });
   // The app shell shows it disabled until the client is ready.
-  await expect(button).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  const ready = (options: { timeout: number }) =>
+    expect(button).toBeEnabled(options);
+  // Not again on the page: after an import, a page load waits for its sync.
+  if (page.url().endsWith("/scripts")) {
+    await ready({ timeout: CLIENT_READY_TIMEOUT });
+  } else {
+    await openWhenReady(page, "/scripts", ready);
+  }
   await button.click();
   const create = page.getByRole("dialog").filter({ hasText: "Create Script" });
   await create.getByLabel("Name").fill(name);
@@ -1140,17 +1144,6 @@ const targetOptions = async (page: Page) => {
   return names.map((name) => name.trim()).sort();
 };
 
-const importAccount = async (page: Page, name: string, address: string) => {
-  await page.goto("/accounts");
-  await page.getByRole("button", { name: "Create new account" }).click();
-  await page.getByRole("menuitem", { name: "Import account" }).click();
-  const dialog = page.getByRole("dialog", { name: "Import Account" });
-  await dialog.getByLabel("Name").fill(name);
-  await dialog.getByLabel("Address").fill(address);
-  await dialog.getByRole("button", { name: "Import" }).click();
-  await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
-};
-
 // A block of the simulated account's storage: one per dependency.
 const simulatedComponent = (page: Page, name: string) =>
   editorConsole(page).getByRole("region", {
@@ -1255,15 +1248,13 @@ const simulate = async (page: Page, script: string) => {
   return dialog;
 };
 
-// On the Counter Contract example's packages.
+// On the Counter Contract example's packages, which a MockChain sandbox has.
 test("script: simulate a note and a transaction script", async ({ page }) => {
   logBrowserErrors(page);
 
-  await test.step("launch the counter contract example", async () => {
-    await launchExample(page, {
-      title: "Counter Contract",
-      accountName: "Counter Contract",
-    });
+  await test.step("deploy a counter in a sandbox", async () => {
+    await newMockChainSandbox(page);
+    await deployCounter(page, { submit: MOCK_SUBMIT });
   });
 
   await test.step("the note runs as if the counter consumed it", async () => {
@@ -1291,7 +1282,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("a sandbox target never starts the mock client", async () => {
-    expect(await clientStores(page)).toEqual(["MidenClientDB_mtst"]);
+    expect(await clientStores(page)).toEqual([MOCK_CHAIN_STORE]);
   });
 
   await test.step("an invalid argument blocks the run", async () => {
@@ -1306,7 +1297,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("the note runs on the simulated account", async () => {
-    const storeBefore = await networkStoreAccounts(page);
+    const storeBefore = await sandboxStoreAccounts(page);
     await editorConsole(page).getByLabel("Note argument").fill("");
     await selectTarget(page, "Simulated account");
     // A throwaway account holding the note's `counter-account` dependency,
@@ -1334,12 +1325,12 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
         )
         .first(),
     ).toBeVisible();
-    // The simulated account isn't in the network's store.
+    // The simulated account isn't in the sandbox's store.
     expect(await clientStores(page)).toEqual([
-      "MidenClientDB_mtst",
+      MOCK_CHAIN_STORE,
       "mock_simulation_db_*",
     ]);
-    expect(await networkStoreAccounts(page)).toBe(storeBefore);
+    expect(await sandboxStoreAccounts(page)).toBe(storeBefore);
     // The same note with the simulated asset, which it doesn't take either.
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     await addAsset(page, "Note", "SIM", "100");
@@ -1372,10 +1363,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     await selectOption(page, "Dependency", "counter-account");
     await dependency.getByRole("button", { name: "Add", exact: true }).click();
     await expect(dependency).toBeHidden();
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     await selectTarget(page, "Counter Contract");
     await editorConsole(page).getByLabel("Script argument").fill("7");
@@ -1394,15 +1382,18 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     await dialog.getByRole("button", { name: "Close" }).first().click();
   });
 
-  await test.step("import a second account", async () => {
-    // The tutorials' counter contract: another account a note can target.
-    await importAccount(page, "Other Counter", OTHER_ACCOUNT_ADDRESS);
+  await test.step("deploy a second account", async () => {
+    // Another account a note can target.
+    await page.goto("/accounts");
+    await deployCounter(page, {
+      accountName: "Other Counter",
+      submit: MOCK_SUBMIT,
+    });
   });
 
   await test.step("only the accounts with the procedures are targets", async () => {
-    // The tutorials' counter was deployed from the same `counter-account`
-    // package as the example (lib/constants.ts): same procedure roots, so it
-    // can run the counter's note and script.
+    // Both run the same `counter-account` package: same procedure roots, so
+    // both can run the counter's note and script.
     for (const script of ["increment-note", "counter-script"]) {
       await page.getByRole("link", { name: script }).first().click();
       await expect(page).toHaveURL(/\/scripts\//);
@@ -1426,10 +1417,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     await selectOption(page, "Example", "P2ID Note");
     await create.getByRole("button", { name: "Create" }).click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-z_-]+$/);
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     // One account field, named as the note's storage names it: no raw felts.
     const field = editorConsole(page)
@@ -1451,7 +1439,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("the simulated account is the P2ID note's target", async () => {
-    const storeBefore = await networkStoreAccounts(page);
+    const storeBefore = await sandboxStoreAccounts(page);
     // The template calls the standard basic wallet's `receive_asset` by its
     // root, which the simulated account has: with no dependency, it holds
     // the basic wallet only.
@@ -1493,11 +1481,11 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
         .getByText(/assert/i)
         .last(),
     ).toBeVisible();
-    expect(await networkStoreAccounts(page)).toBe(storeBefore);
+    expect(await sandboxStoreAccounts(page)).toBe(storeBefore);
   });
 
   await test.step("a note's assets land in the seeded vault", async () => {
-    const storeBefore = await networkStoreAccounts(page);
+    const storeBefore = await sandboxStoreAccounts(page);
     // The failed run above showed the log.
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     const field = editorConsole(page)
@@ -1536,11 +1524,11 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
         )
         .last(),
     ).toBeVisible();
-    expect(await networkStoreAccounts(page)).toBe(storeBefore);
+    expect(await sandboxStoreAccounts(page)).toBe(storeBefore);
   });
 
   await test.step("nothing was submitted", async () => {
-    // The example's deployment is the sandbox's only account, at count 0.
+    // The note's and the script's target is still at count 0.
     await page.goto("/accounts");
     await page
       .getByRole("cell", { name: "Counter Contract", exact: true })
@@ -1633,29 +1621,46 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
     ).toHaveCount(2);
   });
 
-  // Lists the tutorials' counter as a target, after the note no longer calls
-  // its target.
-  await test.step("a plain wallet can't run the counter's scripts", async () => {
-    await importAccount(page, "Plain Wallet", WALLET_ACCOUNT_ID);
-    // Through the sidebar: a page load would wait for the wallet's sync. It
-    // has neither `get_count` nor `increment_count`. The note no longer
-    // calls its target since the step above: every account is its target.
-    for (const script of ["counter-script"]) {
-      await page.getByRole("link", { name: script }).first().click();
-      await expect(page).toHaveURL(/\/scripts\//);
-      await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
-      expect(await targetOptions(page)).toEqual([
-        "Counter Contract",
-        "Other Counter",
-        "Simulated account",
-      ]);
-    }
-  });
-
-  // Every account is the note's target, the wallet included: listed, but its
-  // key isn't in the Playground, so it can't be picked.
-  await test.step("a wallet without its key can't be a target", async () => {
+  await test.step("a plain wallet can't run the counter's script", async () => {
+    await page.goto("/accounts");
+    await createWallet(page, "Plain Wallet");
+    // It has neither `get_count` nor `increment_count`.
+    await page.getByRole("link", { name: "counter-script" }).first().click();
+    await expect(page).toHaveURL(/\/scripts\//);
+    await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+    expect(await targetOptions(page)).toEqual([
+      "Counter Contract",
+      "Other Counter",
+      "Simulated account",
+    ]);
+    // The note no longer calls its target since the step above: every
+    // account is its target, the wallet included.
     await page.getByRole("link", { name: "increment-note" }).first().click();
+    await expect(page).toHaveURL(/\/scripts\//);
+    await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+    expect(await targetOptions(page)).toEqual([
+      "Counter Contract",
+      "Other Counter",
+      "Plain Wallet",
+      "Simulated account",
+    ]);
+  });
+});
+
+// An imported wallet is listed, but its key isn't in the Playground, so it
+// can't be picked. On Testnet: the MockChain imports no account, and holds the
+// key of each wallet it creates.
+testnetTest(
+  "script: a wallet without its key can't be a target",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    // The blank note calls no procedure: every account is its target.
+    await createExampleScript(page, "any-target", "Note Script", "None");
+    await compileAndWait(page);
+    await importAccount(page, "Other Counter", TESTNET_COUNTER_ADDRESS);
+    await importAccount(page, "Plain Wallet", WALLET_ACCOUNT_ID);
+    // Through the sidebar: a page load would wait for the wallet's sync.
+    await page.getByRole("link", { name: "any-target" }).first().click();
     await expect(page).toHaveURL(/\/scripts\//);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
     await targetDropdown(page).click();
@@ -1663,24 +1668,18 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
       page.getByRole("menuitemradio", { name: "Plain Wallet", exact: true }),
     ).toBeDisabled();
     await expect(
-      page.getByRole("menuitemradio", {
-        name: "Counter Contract",
-        exact: true,
-      }),
+      page.getByRole("menuitemradio", { name: "Other Counter", exact: true }),
     ).toBeEnabled();
     await expect(
       page.getByText("the Playground doesn't hold their key"),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menuitemradio")).toHaveCount(0);
-  });
-});
+  },
+);
 
 // Compiles the open script, then shows its Simulate tab again.
 const compileScript = async (page: Page) => {
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await compileAndWait(page);
   await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
 };
