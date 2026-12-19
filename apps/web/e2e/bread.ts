@@ -13,7 +13,11 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { test as base } from "./base-test";
-import { breadUsdcxBalance, dropCachedWorker } from "./bread-wallet";
+import {
+  breadUsdcxBalance,
+  dropCachedWorker,
+  unlockWallet,
+} from "./bread-wallet";
 import { fullRunOnly } from "./quick";
 import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
@@ -229,11 +233,7 @@ const onboard = async (context: BrowserContext) => {
 // unlock first closes without handling its request.
 const unlock = async (context: BrowserContext, password: string) => {
   const walletPage = await openWalletPage(context);
-  await walletPage.locator("input[type=password]").fill(password);
-  await walletPage.getByRole("button", { name: "Unlock" }).click();
-  await expect(walletPage.getByText("Wallet balance")).toBeVisible({
-    timeout: POPUP_TIMEOUT,
-  });
+  await unlockWallet(walletPage, password);
   return walletPage;
 };
 

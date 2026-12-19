@@ -21,6 +21,15 @@ export const dropCachedWorker = (userDataDir: string) =>
     force: true,
   });
 
+// Unlocks the wallet on Bread's full page, once Bread has drawn its form: it can
+// take several seconds, more so when its worker starts for the first time.
+export const unlockWallet = async (walletPage: Page, password: string) => {
+  const timeout = 60_000;
+  await walletPage.locator("input[type=password]").fill(password, { timeout });
+  await walletPage.getByRole("button", { name: "Unlock" }).click({ timeout });
+  await walletPage.getByText("Wallet balance").waitFor({ timeout });
+};
+
 // The USDCX balance in the "Assets" list of Bread's home page (a row reading
 // "USDCX 1.50 USDCX 1.50 USD" since 1.18.0), or null while it isn't shown.
 export const breadUsdcxBalance = async (walletPage: Page) => {
