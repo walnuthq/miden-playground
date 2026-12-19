@@ -14,9 +14,9 @@ import {
   tutorialPanel,
 } from "./tutorial";
 
-// The increment note is created by a new Bread Wallet (see ./bread.ts),
-// funded from its "Fund your wallet" prompt first, then consumed by the
-// counter contract (No Auth, so without signing). Compiling scripts goes
+// The increment note is created by a new Bread Wallet (see ./bread.ts), funded
+// from its "Fund your wallet" prompt during the first steps, then consumed by
+// the counter contract (No Auth, so without signing). Compiling scripts goes
 // through apps/api: run it along with the dev server.
 const createScript = async (
   page: Page,
@@ -45,7 +45,7 @@ test("tutorial 11: your first smart contract and custom note", async ({
 }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
-  await bread.fund();
+  const funded = bread.fund();
   await startTutorial(page, "Your first smart contract and custom note");
   await expect(page).toHaveURL(/\/scripts$/);
 
@@ -108,6 +108,7 @@ test("tutorial 11: your first smart contract and custom note", async ({
   });
 
   await test.step("6. create the increment note", async () => {
+    await funded;
     await bread.connect(page);
     await panel.openLink("notes page", /\/notes$/);
     const dialog = page.getByRole("dialog").filter({ hasText: "Create Note" });
