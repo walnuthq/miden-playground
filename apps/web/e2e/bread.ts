@@ -8,6 +8,9 @@ import {
   type BrowserType,
   expect,
   type Page,
+  type Request,
+  type Response,
+  type TestInfo,
 } from "@playwright/test";
 import { test as base } from "./base-test";
 import { fullRunOnly } from "./quick";
@@ -36,6 +39,29 @@ import { TRANSACTION_TIMEOUT } from "./tutorial";
 //   same wherever the repo lives.
 
 const POPUP_TIMEOUT = 60_000;
+
+// Funding from Bread's "Fund your wallet" prompt (`bread.fund`) goes in three
+// stages, each with a signal of its own (Bread 1.19.5; times measured on
+// 2026-12-19 on a good connection, 19 fundings: 19 to 49 s in all, 30 s median):
+// 1. Bread asks the faucet for a note, from its full page: metadata, a proof
+//    of work it solves in a worker, then the token request (4 to 27 s after
+//    the click). It shows a refusal on the prompt as "Failed." with the
+//    faucet's text, within seconds: an HTTP error (a 4xx, a 503), an
+//    unreachable faucet, an unsolved challenge, or 60 s without an answer.
+//    A token request with no answer, or another 5xx, leaves the outcome
+//    unknown: the faucet may have minted, and Bread waits for the note.
+// 2. The note reaches the wallet (11 to 21 s after the faucet's answer):
+//    the prompt stops showing "Funding". Bread stops waiting 3 min after the
+//    faucet's answer, with "An earlier request may still arrive."
+// 3. Bread consumes it by itself (4 to 12 s), and the balance shows.
+// Asking again isn't done here: Bread warns that it "could fund your wallet
+// twice", and a second note landing later would skew a balance check.
+const FAUCET_TOKENS = /\/get_tokens\?/;
+const FUNDING = "Your funds will be available shortly";
+const UNRESOLVED = "An earlier request may still arrive.";
+// How long a note can still come after a token request that got no answer:
+// three times the slowest arrival measured.
+const NOTE_AFTER_NO_ANSWER = 60_000;
 
 // The USDCX balance in the "Assets" list of Bread's home page (a row reading
 // "USDCX 1.50 USDCX 1.50 USD" since 1.18.0), or null while it isn't shown.
@@ -212,6 +238,43 @@ const unlock = async (context: BrowserContext, password: string) => {
   return walletPage;
 };
 
+// Runs `body`, then `cleanup` whatever happened. When `body` failed, its
+// error is the one thrown: a cleanup that fails too is only logged.
+const withCleanup = async <T>(
+  body: () => Promise<T>,
+  cleanup: () => Promise<unknown>,
+): Promise<T> => {
+  let result: T;
+  try {
+    result = await body();
+  } catch (error) {
+    await cleanup().catch((cleanupError: unknown) =>
+      console.warn("[bread] cleanup failed too:", cleanupError),
+    );
+    throw error;
+  }
+  await cleanup();
+  return result;
+};
+
+// Deletes a test's profile copy. After a failed test, a failed removal is only
+// logged: the test's own error is the one to read.
+const removeProfile = async (userDataDir: string, testInfo: TestInfo) => {
+  try {
+    await rm(userDataDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    });
+  } catch (error) {
+    if (testInfo.status === testInfo.expectedStatus) {
+      throw error;
+    }
+    console.warn(`[bread] ${userDataDir} wasn't deleted:`, error);
+  }
+};
+
 const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
   // The profile the test's browser runs on: a fresh copy, deleted afterwards,
   // or the configured profile itself with BREAD_PROFILE_IN_PLACE=1.
@@ -227,31 +290,37 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       return;
     }
     const userDataDir = await mkdtemp(path.join(tmpdir(), "bread-profile-"));
-    try {
-      if (profile) {
-        await cp(profile.dir, userDataDir, {
-          recursive: true,
-          // Chromium's lock files would make the copy look in use.
-          filter: (source) => !path.basename(source).startsWith("Singleton"),
-        });
-        await use({ userDataDir, password: profile.password });
-      } else {
-        // Dapp requests made in the browser session that onboarded the
-        // wallet are never answered: onboard in a browser of its own, and
-        // run the test in the next one.
-        const context = await launch(
-          playwright.chromium,
-          userDataDir,
-          extensionDir,
-          {},
-        );
-        const password = await onboard(context);
-        await context.close();
-        await use({ userDataDir, password });
-      }
-    } finally {
-      await rm(userDataDir, { recursive: true, force: true });
-    }
+    await withCleanup(
+      async () => {
+        if (profile) {
+          await cp(profile.dir, userDataDir, {
+            recursive: true,
+            // Chromium's lock files would make the copy look in use.
+            filter: (source) => !path.basename(source).startsWith("Singleton"),
+          });
+          await use({ userDataDir, password: profile.password });
+        } else {
+          // Dapp requests made in the browser session that onboarded the
+          // wallet are never answered: onboard in a browser of its own, and
+          // run the test in the next one.
+          const context = await launch(
+            playwright.chromium,
+            userDataDir,
+            extensionDir,
+            {},
+          );
+          // Closed even when onboarding fails: the running browser would
+          // keep writing to the profile, and its removal fail.
+          const password = await withCleanup(
+            () => onboard(context),
+            () => context.close(),
+          );
+          await use({ userDataDir, password });
+        }
+      },
+      // Chromium can release the profile's files a moment after it exits.
+      () => removeProfile(userDataDir, testInfo),
+    );
   },
   context: async ({ playwright, baseURL, viewport, breadProfile }, use) => {
     const context = await launch(
@@ -435,19 +504,99 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     };
 
     const fund: Bread["fund"] = async () => {
-      // A wallet without USDCX shows this prompt on its home page: Bread then
-      // requests tokens from the faucet and consumes the note by itself.
-      await walletPage
-        .getByRole("button", { name: /^Fund your wallet/ })
-        .click();
-      // Wait for a positive balance, not just for "0.00" to go away: while
-      // Bread loads (or fails to load) the balance, the row shows no amount.
-      await expect
-        .poll(async () => ((await breadUsdcxBalance(walletPage)) ?? 0) > 0, {
-          message: "Bread's USDCX balance stays empty",
-          timeout: 2 * TRANSACTION_TIMEOUT,
-        })
-        .toBe(true);
+      const started = Date.now();
+      const elapsed = () => `${Math.round((Date.now() - started) / 1_000)} s`;
+      // The faucet's answer to Bread's token request, from the full page.
+      let tokens: { at: number; answer: string; minted: boolean } | undefined;
+      const onResponse = (response: Response) => {
+        if (FAUCET_TOKENS.test(response.url())) {
+          tokens = {
+            at: Date.now(),
+            answer: `HTTP ${response.status()}`,
+            minted: response.ok(),
+          };
+        }
+      };
+      const onRequestFailed = (request: Request) => {
+        if (FAUCET_TOKENS.test(request.url())) {
+          tokens = {
+            at: Date.now(),
+            answer: `no answer (${request.failure()?.errorText})`,
+            minted: false,
+          };
+        }
+      };
+      context.on("response", onResponse);
+      context.on("requestfailed", onRequestFailed);
+      const funding = walletPage.getByText(FUNDING).first();
+      const failure = walletPage
+        .getByRole("status")
+        .filter({ hasText: /^Failed\. / })
+        .first();
+      let arrivedAt: number | undefined;
+      try {
+        // A wallet without USDCX shows this prompt on its home page.
+        await walletPage
+          .getByRole("button", { name: /^Fund your wallet/ })
+          .click();
+        for (;;) {
+          // A positive balance, not just "0.00" gone: while Bread loads (or
+          // fails to load) the balance, the row shows no amount.
+          if (((await breadUsdcxBalance(walletPage)) ?? 0) > 0) {
+            return;
+          }
+          const fail = (why: string) => {
+            throw new Error(
+              `Bread Wallet's funding failed after ${elapsed()}: ${why}`,
+            );
+          };
+          if (await failure.isVisible()) {
+            const text = await failure.textContent().catch(() => null);
+            fail(
+              `Bread's request to the faucet failed: ${text?.replace(/^Failed\. /, "")}`,
+            );
+          }
+          if (await walletPage.getByText(UNRESOLVED).first().isVisible()) {
+            fail(
+              `the faucet's note never reached the wallet (faucet's answer: ${tokens?.answer ?? "none"}): Bread stopped waiting for it 3 min after that answer`,
+            );
+          }
+          const now = Date.now();
+          if (
+            tokens &&
+            !tokens.minted &&
+            now - tokens.at > NOTE_AFTER_NO_ANSWER
+          ) {
+            fail(
+              `the faucet's token request got ${tokens.answer}, and no note came in the ${NOTE_AFTER_NO_ANSWER / 1_000} s after it`,
+            );
+          }
+          if (arrivedAt === undefined && !(await funding.isVisible())) {
+            if (tokens?.minted) {
+              arrivedAt = now;
+            } else if (!tokens && now - started > 10_000) {
+              fail("Bread stopped waiting before its token request went out");
+            }
+          }
+          if (
+            arrivedAt !== undefined &&
+            now - arrivedAt > TRANSACTION_TIMEOUT
+          ) {
+            fail(
+              `the faucet's note reached the wallet, but Bread didn't add it to its balance in the ${TRANSACTION_TIMEOUT / 60_000} min after it`,
+            );
+          }
+          if (now - started > 2 * TRANSACTION_TIMEOUT) {
+            fail(
+              `its USDCX balance stays empty (faucet's answer: ${tokens?.answer ?? "none"})`,
+            );
+          }
+          await walletPage.waitForTimeout(250);
+        }
+      } finally {
+        context.off("response", onResponse);
+        context.off("requestfailed", onRequestFailed);
+      }
     };
 
     const disconnect: Bread["disconnect"] = async (page) => {

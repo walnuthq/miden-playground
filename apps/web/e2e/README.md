@@ -19,7 +19,7 @@ Playwright tests for the tutorials, the examples, the script editor (`script-*.s
 | `PARA_EMAIL`                          | No       | Para test account for tutorial 4 (default `playground-e2e@test.getpara.com`).                                                                                                                                   |
 | `PLAYWRIGHT_BASE_URL`                 | No       | Deployment to test (default `http://localhost:3000`).                                                                                                                                                           |
 
-**Specs using Bread Wallet are skipped, not failed, when Bread Wallet isn't installed.** A run that reports `skipped` didn't test anything. These specs are tutorials 3, 4, 8, 9 and 11, the Miden Bank example and `wallet-failure.spec.ts`.
+**Specs using Bread Wallet are skipped, not failed, when Bread Wallet isn't installed.** A run that reports `skipped` didn't test anything. These specs are tutorials 3, 4, 8, 9 and 11, the Miden Bank example, `wallet-failure.spec.ts` and `bread-funding.spec.ts`.
 
 Para test accounts only exist in Para's BETA environment (local dev), so tutorial 4 is also skipped against production.
 
@@ -96,6 +96,7 @@ What is never retried in place:
 - **A bare timeout**: the transaction may have landed, and a second one would double it.
 - **A failure after the transaction was sent to the node** (`SubmitProvenTx`): the app shows the same error when only the answer, or the sync that follows, was lost. Deploys are the exception (`repeatable: true`), as each makes a new account.
 - **What a wallet approves** (Bread, Para), guardian proposals and the faucet's Mint buttons: each attempt is a new request, and the first may have landed. They fail at once. The Miden Bank spec is the exception: it creates its note again when the app reports that Bread sent nothing (`act`'s `retryIf`). Bread proves and submits after its approval, and the app shows an error toast when that fails (`wallet-failure.spec.ts`): wait with `settled` on the same page, since a page load loses the toast.
+- **Bread's funding** (`bread.fund`): asking the faucet again could fund the wallet twice. It fails as soon as Bread shows the faucet's refusal, a minute after a token request that got no answer, or when Bread stops waiting for the note; `bread.ts` has the stages and their times, and `bread-funding.spec.ts` covers a refusal.
 - **The MockChain** (`MOCK_SUBMIT`) and compiles: nothing there depends on testnet, so a failure isn't transient.
 
 A test that provokes a failure on purpose does it with its own waits, not these helpers. `step-retry.spec.ts` covers the retry itself, by aborting requests to the prover and the node.
