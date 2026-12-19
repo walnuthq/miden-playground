@@ -49,11 +49,13 @@ const BALANCES = "bank_account::balances";
 const TRANSPORT = /transport\.miden\.io/;
 const SEND = /\/SendNote/;
 
-// The bank's consumable notes, once committed.
-const bankNotes = (page: Page) =>
+// The bank's consumable notes made with `script`, once committed. Not all its
+// notes: the bank is public, and anyone on testnet can send it one.
+const bankNotes = (page: Page, script: string) =>
   page
     .getByRole("row")
-    .filter({ has: page.getByRole("button", { name: "Open menu" }) });
+    .filter({ has: page.getByRole("button", { name: "Open menu" }) })
+    .filter({ has: page.getByRole("link", { name: script, exact: true }) });
 
 // The app's toast when Bread says that nothing was sent: creating the note
 // again can't make two.
@@ -96,14 +98,18 @@ const createBankNote = (
         .click();
       await expect(page).toHaveURL(bankUrl);
     },
-    async () => (await bankNotes(page).count()) === 1,
+    async () => (await bankNotes(page, script).count()) === 1,
     { retryIf: (error) => error.includes(NOTHING_SENT) },
   );
 
 // The dialog reads the account's consumable notes once, as it opens: the
 // page can list a note before the client finds it consumable. Open it again
 // until the note is offered.
-const consumeOnlyNote = async (page: Page) => {
+const consumeNote = async (page: Page, script: string) => {
+  // Its short ID, which the dialog's options end with.
+  const id = await bankNotes(page, script)
+    .getByRole("button", { name: /^0x/ })
+    .innerText();
   await expect(async () => {
     const open = page
       .getByRole("dialog")
@@ -115,7 +121,10 @@ const consumeOnlyNote = async (page: Page) => {
     }
     const dialog = await newTransaction(page, "consume");
     await dialog.getByRole("combobox").click();
-    await page.getByRole("option").first().click({ timeout: 10_000 });
+    await page
+      .getByRole("option")
+      .filter({ hasText: id })
+      .click({ timeout: 10_000 });
     await expect(dialog.getByRole("combobox")).toHaveText("1 note selected");
   }).toPass({ timeout: TRANSACTION_TIMEOUT });
   await submit(page);
@@ -162,8 +171,8 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
   });
 
   await test.step("consume the deposit note with the bank", async () => {
-    await consumeOnlyNote(page);
-    await expect(bankNotes(page)).toHaveCount(0, {
+    await consumeNote(page, "deposit-note");
+    await expect(bankNotes(page, "deposit-note")).toHaveCount(0, {
       timeout: TRANSACTION_TIMEOUT,
     });
     // Balances are in base units: USDCX has 6 decimals.
@@ -213,8 +222,8 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
           SEND.test(route.request().url()) ? route.abort() : route.continue(),
         );
       }
-      await consumeOnlyNote(page);
-      await expect(bankNotes(page)).toHaveCount(0, {
+      await consumeNote(page, "withdraw-request-note");
+      await expect(bankNotes(page, "withdraw-request-note")).toHaveCount(0, {
         timeout: TRANSACTION_TIMEOUT,
       });
       await expectStorageSlot(page, BALANCES, balances);
