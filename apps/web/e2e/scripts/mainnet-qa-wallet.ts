@@ -20,6 +20,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type BrowserContext, chromium, type Page } from "@playwright/test";
+import { breadUsdcxBalance, dropCachedWorker } from "../bread-wallet.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 const EXTENSION_DIR = path.join(ROOT, ".bread-wallet/extension");
@@ -34,6 +35,7 @@ const log = (...args: unknown[]) =>
   console.info(new Date().toISOString().slice(11, 19), ...args);
 
 const launch = async (userDataDir: string) => {
+  await dropCachedWorker(userDataDir);
   const context = await chromium.launchPersistentContext(userDataDir, {
     channel: "chromium",
     headless: true,
@@ -81,17 +83,6 @@ const unlock = async (page: Page, password: string) => {
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" });
 
-// The USDCX balance on Bread's home page, or null while it isn't shown.
-const usdcxBalance = async (page: Page) => {
-  const text = await page
-    .getByRole("group", { name: "Assets" })
-    .getByRole("button", { name: /^USDCX / })
-    .textContent({ timeout: 5_000 })
-    .catch(() => null);
-  const amount = text?.match(/USDCX\s*([\d,]*\.?\d+)\s*USDCX/)?.[1];
-  return amount === undefined ? null : Number(amount.replaceAll(",", ""));
-};
-
 const waitForBalance = async (
   page: Page,
   done: (balance: number) => boolean,
@@ -100,7 +91,7 @@ const waitForBalance = async (
   const deadline = Date.now() + timeout;
   let balance: number | null = null;
   while (Date.now() < deadline) {
-    balance = await usdcxBalance(page);
+    balance = await breadUsdcxBalance(page);
     if (balance !== null && done(balance)) {
       return balance;
     }

@@ -1,5 +1,6 @@
 import type { Page, Response } from "@playwright/test";
-import { breadUsdcxBalance, expect, test } from "./bread";
+import { expect, test } from "./bread";
+import { breadUsdcxBalance } from "./bread-wallet";
 import { componentRow, invoke } from "./example";
 import { openWhenReady, settled } from "./settled";
 import {
