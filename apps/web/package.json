@@ -25,6 +25,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
+    "@fontsource/inter": "5.3.1",
     "@getpara/evm-wallet-connectors": "3.32.0",
     "@getpara/react-sdk-lite": "3.32.0",
     "@getpara/web-sdk": "3.32.0",

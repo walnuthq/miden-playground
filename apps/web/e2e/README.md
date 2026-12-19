@@ -51,7 +51,7 @@ It doesn't cover:
 
 The full run is still needed before merging a change to any of these, to what every transaction goes through, to the app's start, or to the version of the SDK or Bread Wallet.
 
-It isn't offline. It needs the web app and the API, local or those of `PLAYWRIGHT_BASE_URL`: scripts compile on the API, and a new MockChain sandbox gets its counter packages from it. The editor's loader and stylesheet come from a CDN, and the fonts from Google Fonts: an outage can hang a page load. One test (`para-start.spec.ts`) waits for Para to answer.
+It isn't offline. It needs the web app and the API, local or those of `PLAYWRIGHT_BASE_URL`: scripts compile on the API, and a new MockChain sandbox gets its counter packages from it. The editor's loader and stylesheet come from a CDN: an outage fails the tests that open it. One test (`para-start.spec.ts`) waits for Para to answer.
 
 ## Where a test starts
 
