@@ -16,6 +16,7 @@ import useScripts from "@/hooks/use-scripts";
 import { verifyNoteFromPackageId } from "@/lib/api";
 import type { NetworkId } from "@/lib/types/network";
 import type { InputNote, NoteType } from "@/lib/types/note";
+import { reportWalletFailure } from "@/lib/wallet-transaction";
 import {
   clientCreateNoteFromScript,
   clientGetNotesById,
@@ -68,7 +69,7 @@ const useNotes = () => {
   const { client } = useMiden();
   const { accounts, isParaWallet } = useAccounts();
   const { scripts } = useScripts();
-  const { requestTransaction } = useWallet();
+  const { requestTransaction, waitForTransaction } = useWallet();
   const { submitWithPara } = useParaTransaction();
   const addNote = (inputNote: InputNote) =>
     dispatch({ type: "ADD_NOTE", payload: { inputNote } });
@@ -132,7 +133,7 @@ const useNotes = () => {
       scripts,
     });
     // console.log(note.script().root());
-    // Verified once submitted: the verification service imports the note
+    // Verified once committed: the verification service imports the note
     // from the node. Read its ID now: the note array below takes the note.
     const noteId = note.id().toString();
     const verifyNote = () => {
@@ -154,8 +155,8 @@ const useNotes = () => {
         transactionRequestBuilder.withFeeConversionSalt(randomWord());
     }
     const transactionRequest = transactionRequestBuilder.build();
-    // Resolves to whether the transaction was submitted: Para reports a
-    // rejected signature as null, Bread Wallet throws.
+    // Resolves to whether the transaction was submitted, or queued by Bread
+    // Wallet: Para reports a rejected signature as null, Bread throws.
     if (isParaWallet(senderAccount)) {
       const submitted = !!(await submitWithPara(transactionRequest));
       if (submitted) {
@@ -163,7 +164,7 @@ const useNotes = () => {
       }
       return submitted;
     }
-    if (!requestTransaction) {
+    if (!requestTransaction || !waitForTransaction) {
       return false;
     }
     const customTransaction = new CustomTransaction(
@@ -176,6 +177,7 @@ const useNotes = () => {
       payload: customTransaction,
     });
     console.info({ txId });
+    reportWalletFailure(waitForTransaction(txId));
     verifyNote();
     return true;
   };

@@ -181,9 +181,12 @@ test("script: a script's source is MASM", async ({ page }) => {
     const pageWidth = () =>
       page.evaluate(() => document.documentElement.scrollWidth);
     const width = await pageWidth();
+    // The editor's pane, not its `.view-lines`, which are taller: when a first
+    // try finds the page still moving, Playwright scrolls to their bottom, and
+    // a position near their top is then never on screen.
     await page
       .getByRole("tabpanel")
-      .locator(".monaco-editor .view-lines")
+      .locator(".monaco-editor .editor-scrollable")
       .click({ position: { x: 100, y: 5 } });
     await page.keyboard.type("abcdef", { delay: 100 });
     await expect(

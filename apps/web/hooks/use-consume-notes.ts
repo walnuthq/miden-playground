@@ -12,6 +12,7 @@ import type { Account } from "@/lib/types/account";
 import type { InputNote } from "@/lib/types/note";
 import { fromBase64 } from "@/lib/utils";
 import { toSafeNumber } from "@/lib/utils/safe-amount";
+import { reportWalletFailure } from "@/lib/wallet-transaction";
 
 const useConsumeNotes = () => {
   const { client } = useMiden();
@@ -65,6 +66,7 @@ const useConsumeNotes = () => {
         );
         const txId = await adapter.requestConsume(transaction);
         console.info({ txId });
+        reportWalletFailure(adapter.waitForTransaction(txId));
       }
     } else if (account.multisig) {
       const multisig = await loadMultisig(account.id);
