@@ -16,12 +16,16 @@ export default defineConfig({
   // files run in parallel. What they do share can't collide within a run:
   // tutorial 6's count check tolerates other increments.
   //
-  // 6 is what the machine takes, not a service's limit: no test that stays off
-  // Para (e2e/base-test.ts) adds to its rate limit, and the local API never
-  // answered 429, even at 8. Full suite on 12 cores, 2026-12-19: 11.8 min at 4
-  // workers, 9 at 6, 9.7 to 10 at 8, where each test runs slower and one of two
-  // runs had failures the others don't (a click on an editor still scrolling, a
-  // note that never showed up). Production takes 6 too: 11.2 min, none flaky.
+  // Only tutorial 4 and a test of para-start.spec.ts reach Para
+  // (e2e/base-test.ts), whose rate limit held this at 4. The limit is now most
+  // likely the machine. Full suite on 12 cores, 2026-12-19, with no 429 from the
+  // local API in any run:
+  //   4 workers: 11.8 min, load 9.
+  //   6 workers: 9 min twice, load 17, the median test 1.13x as long as at 4.
+  //   8 workers: 9.7 and 10 min, load 25 to 35, the median test 1.5 to 1.7x. One
+  //     of the two runs had two flaky tests of a kind not seen at 4 or 6: a click
+  //     that landed off screen, a note not listed within 3 minutes.
+  //   6 workers against production: 11.2 min, none flaky.
   fullyParallel: false,
   workers: 6,
   forbidOnly: !!process.env.CI,

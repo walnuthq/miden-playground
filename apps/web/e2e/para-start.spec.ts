@@ -36,7 +36,7 @@ test("a test that doesn't use Para can't reach it", async ({
   await openSynced(page, "/", MOCK_CHAIN_BADGE);
   expect(await answering(page)).toEqual([]);
 
-  // Nor can a second browser the test opens itself.
+  // Nor can a second browser context the test opens itself.
   const context = await browser.newContext();
   const other = await context.newPage();
   await openSynced(other, "/", MOCK_CHAIN_BADGE);
