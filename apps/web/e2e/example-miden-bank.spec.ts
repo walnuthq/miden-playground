@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
-import { type Bread, breadUsdcxBalance, expect, test } from "./bread";
+import { type Bread, expect, test } from "./bread";
+import { breadUsdcxBalance } from "./bread-wallet";
 import { componentRow, launchExample } from "./example";
 import { act, settled, submitDialog } from "./settled";
 import {

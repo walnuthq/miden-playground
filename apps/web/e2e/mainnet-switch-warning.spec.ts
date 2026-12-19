@@ -73,7 +73,7 @@ test("mainnet: switching during a funding warns first", async ({
     }
     await dialog.getByLabel("Name").fill("Never funded");
     await selectOption(page, "Auth Component", "Network Account");
-    await selectOption(page, "Account Component", "Counter Contract");
+    await selectOption(page, "Account Component", "counter-account");
     await dialog.getByPlaceholder("Select allowed note-scripts…").click();
     await page.getByRole("option", { name: "increment-note" }).click();
     await dialog.locator("#name").click();
@@ -86,14 +86,14 @@ test("mainnet: switching during a funding warns first", async ({
   await test.step("staying keeps the sandbox, and its page", async () => {
     await page.bringToFront();
     await page.getByRole("link", { name: "Scripts" }).first().click();
-    const url = page.url();
+    await expect(page).toHaveURL(/\/scripts$/);
     await switcher(page).click();
     await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
     await expect(warning(page)).toBeVisible();
     await warning(page).getByRole("button", { name: "Stay here" }).click();
     await expect(warning(page)).toBeHidden();
     await expect(page.getByText(/^Mainnet \|/)).toBeVisible();
-    expect(page.url()).toBe(url);
+    await expect(page).toHaveURL(/\/scripts$/);
   });
 
   await test.step("the home page's cards warn too", async () => {

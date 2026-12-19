@@ -13,6 +13,11 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { test as base } from "./base-test";
+import {
+  breadUsdcxBalance,
+  dropCachedWorker,
+  unlockWallet,
+} from "./bread-wallet";
 import { fullRunOnly } from "./quick";
 import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
@@ -72,21 +77,6 @@ const REQUEST_SENT_WITHIN = 65_000;
 // How long the "Funding" prompt must stay away to count as gone: Bread hides
 // all its prompts while it reloads the balances.
 const FUNDING_GONE_FOR = 2_000;
-
-// The USDCX balance in the "Assets" list of Bread's home page (a row reading
-// "USDCX 1.50 USDCX 1.50 USD" since 1.18.0), or null while it isn't shown.
-export const breadUsdcxBalance = async (walletPage: Page) => {
-  const text = await walletPage
-    .getByRole("main")
-    // innerText, not textContent: rendered text keeps the fields of a row apart.
-    .innerText({ timeout: 1_000 })
-    .catch(() => null);
-  const amount = text
-    ?.split(/\bAssets\b/)
-    .at(-1)
-    ?.match(/USDCX\s+(\d[\d,]*(?:\.\d+)?)\s+USDCX/)?.[1];
-  return amount ? Number(amount.replaceAll(",", "")) : null;
-};
 
 const isConfirmPopup = (page: Page) => page.url().includes("/confirm.html");
 
@@ -243,11 +233,7 @@ const onboard = async (context: BrowserContext) => {
 // unlock first closes without handling its request.
 const unlock = async (context: BrowserContext, password: string) => {
   const walletPage = await openWalletPage(context);
-  await walletPage.locator("input[type=password]").fill(password);
-  await walletPage.getByRole("button", { name: "Unlock" }).click();
-  await expect(walletPage.getByText("Wallet balance")).toBeVisible({
-    timeout: POPUP_TIMEOUT,
-  });
+  await unlockWallet(walletPage, password);
   return walletPage;
 };
 
@@ -299,6 +285,7 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     );
     const { extensionDir, profile } = config!;
     if (profile?.inPlace) {
+      await dropCachedWorker(profile.dir);
       await use({ userDataDir: profile.dir, password: profile.password });
       return;
     }
@@ -311,6 +298,7 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
             // Chromium's lock files would make the copy look in use.
             filter: (source) => !path.basename(source).startsWith("Singleton"),
           });
+          await dropCachedWorker(userDataDir);
           await use({ userDataDir, password: profile.password });
         } else {
           // Dapp requests made in the browser session that onboarded the
@@ -463,34 +451,51 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       await page.waitForFunction(() => "midenWallet" in window, null, {
         timeout: POPUP_TIMEOUT,
       });
-      const popupPromise = context
-        .waitForEvent("page", { predicate: isConfirmPopup, timeout: 15_000 })
-        .catch(() => null);
       // The Playground reconnects a remembered wallet on load: its prompt can
-      // be open already.
-      const openPopup = context.pages().find(isConfirmPopup);
-      if (!openPopup) {
+      // be open already, or open at any time.
+      let popup = context.pages().find(isConfirmPopup);
+      const onPage = (opened: Page) => {
+        if (isConfirmPopup(opened)) {
+          popup ??= opened;
+        }
+      };
+      context.on("page", onPage);
+      try {
         const selectWallet = page.getByRole("button", {
           name: "Select Wallet",
         });
-        // A menu when several wallets are offered (e.g. Bread and Para).
-        const hasMenu =
-          (await selectWallet.getAttribute("aria-haspopup")) === "menu";
-        await selectWallet.click();
-        if (hasMenu) {
-          await page.getByRole("menuitem", { name: "Bread Wallet" }).click();
-        }
+        // "Select Wallet" goes away for good when the Playground reconnects
+        // by itself, which can happen between any two of these: short waits,
+        // and a look at the connection before each attempt.
+        const timeout = 1_000;
+        await expect(async () => {
+          if (popup || (await connected.isVisible())) {
+            return;
+          }
+          // A menu when several wallets are offered (e.g. Bread and Para).
+          const hasMenu =
+            (await selectWallet.getAttribute("aria-haspopup", { timeout })) ===
+            "menu";
+          await selectWallet.click({ timeout });
+          if (hasMenu) {
+            await page
+              .getByRole("menuitem", { name: "Bread Wallet" })
+              .click({ timeout });
+          }
+        }).toPass({ timeout: POPUP_TIMEOUT, intervals: [250] });
+        // An already authorized site is connected without a popup.
+        await expect
+          .poll(
+            async () => popup !== undefined || (await connected.isVisible()),
+            {
+              message: "Bread neither connected nor asked to",
+              timeout: POPUP_TIMEOUT,
+            },
+          )
+          .toBe(true);
+      } finally {
+        context.off("page", onPage);
       }
-      // An already authorized site is connected without a popup.
-      const popup =
-        openPopup ??
-        (await Promise.race([
-          popupPromise,
-          connected
-            .waitFor({ timeout: 15_000 })
-            .then(() => null)
-            .catch(() => null),
-        ]));
       if (popup) {
         // "I understand the risk" is often unchecked, and Connect then fails.
         // It's a visually hidden input under a custom box: click it directly.
