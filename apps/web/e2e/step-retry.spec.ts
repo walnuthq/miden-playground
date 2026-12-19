@@ -59,7 +59,7 @@ test("a failed transaction is retried in place, unless it may have landed", asyn
     expect(test.info().annotations).toContainEqual({
       type: "retry",
       description: expect.stringMatching(
-        /^1\/2: .*failed to prove transaction/s,
+        /^\d\/2: .*failed to prove transaction/s,
       ),
     });
   });

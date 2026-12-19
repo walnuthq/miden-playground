@@ -79,6 +79,8 @@ test("Para's errors aren't logged for a test that can't reach it", async ({
 test.describe("with Para", () => {
   test.use({ usesPara: true });
 
+  // Stubbed, unlike elsewhere: the SDK logs the same error for an answer that
+  // gives no reason, and here it has to be one Para isn't refused for.
   test("Para's errors are logged", async ({ page }) => {
     await page.route(PARA_HOSTS, (route) => route.fulfill({ status: 500 }));
     expect(await printedParaErrors(page)).not.toEqual([]);

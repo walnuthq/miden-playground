@@ -88,9 +88,13 @@ export const settled = async (
   }
 };
 
-// Says in the log that a step was recovered, and in the HTML and JSON reports
-// as an annotation of the test, where a run that passed still shows it.
-const recovered = (type: "retry" | "reload", what: string, count?: string) => {
+// Says that something is tried again, in the log and, as an annotation of the
+// test, in the HTML and JSON reports, where a run that passed still shows it.
+const recordRetry = (
+  type: "retry" | "reload",
+  what: string,
+  count?: string,
+) => {
   console.info(`[${count ? `${type} ${count}` : type}] ${what}`);
   test.info().annotations.push({
     type,
@@ -156,7 +160,7 @@ export const act = async (
             `${error.message} (not retried: the transaction may have landed)`,
           );
         }
-        recovered(
+        recordRetry(
           "retry",
           error.message.slice(0, 300),
           `${attempt + 1}/${retries}`,
@@ -218,7 +222,7 @@ export const openWhenReady = async (
     const reason = (error instanceof Error ? error.message : String(error))
       .split("\n")[0]
       ?.slice(0, 200);
-    recovered(
+    recordRetry(
       "reload",
       loaded
         ? `The client isn't ready on ${url}`

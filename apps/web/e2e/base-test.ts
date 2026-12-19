@@ -16,16 +16,18 @@ import { fullRunOnly } from "./quick";
 // answered.
 export const PARA_HOSTS = /^https:\/\/(api|app)\.([\w-]+\.)?getpara\.com\//;
 
+// The contexts `blockPara` was given.
+const withoutPara = new WeakSet<BrowserContext>();
+
 // Refused, not stubbed: the app starts without Para, whose SDK tries again in
 // the background and shows nothing. An empty answer reads as an invalid API
 // key, and the SDK then never renders the page.
-const withoutPara = new WeakSet<BrowserContext>();
 const blockPara = (context: BrowserContext) => {
   withoutPara.add(context);
   return context.route(PARA_HOSTS, (route) => route.abort());
 };
 
-// Whether Para is refused in `context`: its errors there say nothing else.
+// Whether Para is refused in `context`: a Para error there says only that.
 export const refusesPara = (context: BrowserContext) =>
   withoutPara.has(context);
 
