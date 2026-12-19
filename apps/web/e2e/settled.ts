@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // Waits that end as soon as the app has settled, either way: a transient
 // failure then costs the seconds testnet took to report it, not the whole
@@ -88,6 +88,16 @@ export const settled = async (
   }
 };
 
+// Says in the log that a step was recovered, and in the HTML and JSON reports
+// as an annotation of the test, where a run that passed still shows it.
+const recovered = (type: "retry" | "reload", what: string, count?: string) => {
+  console.info(`[${count ? `${type} ${count}` : type}] ${what}`);
+  test.info().annotations.push({
+    type,
+    description: count ? `${count}: ${what}` : what,
+  });
+};
+
 export type ActOptions = {
   timeout?: number;
   // 0: fail at once, for what can't be repeated (a MockChain failure isn't
@@ -146,8 +156,10 @@ export const act = async (
             `${error.message} (not retried: the transaction may have landed)`,
           );
         }
-        console.info(
-          `[retry ${attempt + 1}/${retries}] ${error.message.slice(0, 300)}`,
+        recovered(
+          "retry",
+          error.message.slice(0, 300),
+          `${attempt + 1}/${retries}`,
         );
         // A hovered toast never goes away, and could cover the button.
         await page.mouse.move(0, 0);
@@ -206,10 +218,11 @@ export const openWhenReady = async (
     const reason = (error instanceof Error ? error.message : String(error))
       .split("\n")[0]
       ?.slice(0, 200);
-    console.info(
+    recovered(
+      "reload",
       loaded
-        ? `[reload] The client isn't ready on ${url}`
-        : `[reload] The page didn't load: ${url} (${reason})`,
+        ? `The client isn't ready on ${url}`
+        : `The page didn't load: ${url} (${reason})`,
     );
     // A load given up may have left the previous page: open `url` again.
     await (loaded ? page.reload() : page.goto(url));

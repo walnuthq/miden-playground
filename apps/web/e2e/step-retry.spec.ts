@@ -55,6 +55,13 @@ test("a failed transaction is retried in place, unless it may have landed", asyn
     await prover.stop();
     await page.getByRole("tab", { name: "Components" }).click();
     await expectCount(page, 0);
+    // In the reports too, not only in the log. Testnet can add its own.
+    expect(test.info().annotations).toContainEqual({
+      type: "retry",
+      description: expect.stringMatching(
+        /^1\/2: .*failed to prove transaction/s,
+      ),
+    });
   });
 
   await test.step("an Invoke whose first proof fails lands once", async () => {

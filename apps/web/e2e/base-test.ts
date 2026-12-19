@@ -19,8 +19,15 @@ export const PARA_HOSTS = /^https:\/\/(api|app)\.([\w-]+\.)?getpara\.com\//;
 // Refused, not stubbed: the app starts without Para, whose SDK tries again in
 // the background and shows nothing. An empty answer reads as an invalid API
 // key, and the SDK then never renders the page.
-const blockPara = (context: BrowserContext) =>
-  context.route(PARA_HOSTS, (route) => route.abort());
+const withoutPara = new WeakSet<BrowserContext>();
+const blockPara = (context: BrowserContext) => {
+  withoutPara.add(context);
+  return context.route(PARA_HOSTS, (route) => route.abort());
+};
+
+// Whether Para is refused in `context`: its errors there say nothing else.
+export const refusesPara = (context: BrowserContext) =>
+  withoutPara.has(context);
 
 const testnetTest = base.extend<{ usesPara: boolean; paraBlock: void }>({
   // `test.use({ usesPara: true })` in a spec that needs Para.
