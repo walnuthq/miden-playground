@@ -7,6 +7,11 @@ import { RouterProvider } from "react-router/dom";
 // itself only comes with the lazy root layout.
 import "@getpara/react-sdk-lite/styles.css";
 import "@miden-sdk/miden-wallet-adapter/styles.css";
+// The adapter's font: `noGoogleFonts` (vite.config.ts) drops its stylesheet's
+// import of it from Google Fonts.
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./index.css";

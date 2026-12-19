@@ -2,7 +2,10 @@ import {
   type Account as WasmAccount,
   Address as WasmAddress,
   type InputNoteRecord as WasmInputNoteRecord,
+  importStore as wasmImportStore,
   type TransactionRecord as WasmTransactionRecord,
+  // @ts-expect-error -- exported, but missing from the SDK's typings (0.19.2).
+  withSyncLock,
 } from "@miden-sdk/miden-sdk";
 import { type Asset, useWallet } from "@miden-sdk/miden-wallet-adapter";
 import {
@@ -20,8 +23,8 @@ import { midenFaucetAccountId, P2ID_NOTE_CODE } from "@/lib/constants";
 import { exampleMeta } from "@/lib/examples/meta";
 import {
   asMockClient,
+  importMockStore,
   type MockChainDump,
-  replaceMockChain,
 } from "@/lib/mock-chain";
 import type { Account } from "@/lib/types/account";
 import type { NetworkId } from "@/lib/types/network";
@@ -247,7 +250,7 @@ const syncTransactions = ({
 const useAppState = () => {
   const { networkId, switchNetwork } = useNetwork();
   const paraWallet = useParaWallet();
-  const { client, sync } = useMiden();
+  const { client, sync, runExclusive } = useMiden();
   const { importStore } = useImportStore();
   const { lastSyncTime } = useSyncState();
   // const { client: paraMidenClient } = useParaMiden();
@@ -412,16 +415,25 @@ const useAppState = () => {
     store: string | null,
     mockChain: MockChainDump | null,
   ) => {
-    await importStore(storeDump(store), storeName(networkId), {
-      skipSync: true,
-    });
+    const name = storeName(networkId);
     const mockClient = await asMockClient(client);
-    if (mockClient) {
-      // The import replaced the store under the mock client, whose chain is in
-      // its memory: it gets the chain a saved store was synced with, or a new
-      // one for a store that starts empty, which writes its genesis there.
-      await replaceMockChain(mockClient, mockChain);
+    if (!mockClient) {
+      await importStore(storeDump(store), name, { skipSync: true });
+      return;
     }
+    // The import replaces the store under the mock client, whose chain is in
+    // its memory: both are swapped at once as far as a sync can tell.
+    // `runExclusive` is what `useImportStore` runs in, taken before the lock:
+    // its holder may be waiting for a sync that waits for the lock.
+    await runExclusive(() =>
+      importMockStore({
+        client: mockClient,
+        importStore: () => wasmImportStore(name, storeDump(store)),
+        resetStore: () => wasmImportStore(name, storeDump(null)),
+        dump: mockChain,
+        underSyncLock: (swap) => withSyncLock(name, "importMockStore", swap),
+      }),
+    );
   };
   const popState = async () => {
     if (!nextState) {

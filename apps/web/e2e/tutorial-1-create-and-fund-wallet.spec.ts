@@ -1,9 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   logBrowserErrors,
@@ -22,7 +25,7 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
   const panel = tutorialPanel(page);
   await startTutorial(page, "Create and fund a wallet");
   await expect(page).toHaveURL(/\/accounts$/);
-  // The switch to the MockChain is over: the page is the tutorial's.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   // The Playground creates the tutorial's faucet when it opens.
   await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible({
@@ -39,8 +42,7 @@ test("tutorial 1: create and fund a wallet", async ({ page }) => {
     await expect(
       dialog.getByRole("switch", { name: /Storage mode/ }),
     ).toBeChecked();
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Create", MOCK_SUBMIT);
     const walletRow = page.getByRole("row", { name: /Wallet A/ });
     await expect(walletRow).toContainText("Public");
     await nextStep(page, { timeout: MOCK_TIMEOUT });

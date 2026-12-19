@@ -1,12 +1,18 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  type ConsoleMessage,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
+import { PARA_HOSTS, refusesPara } from "./base-test";
+import { openWhenReady, settled, TRANSACTION_TIMEOUT } from "./settled";
 
-// Testnet transactions are executed, proven (remotely) and submitted from the
-// browser, so they take from a few seconds to a couple of minutes.
+// Most specs take it from here, with the helpers below.
+export { TRANSACTION_TIMEOUT };
+
 // A guardian wallet's signer key as the Playground copies it: a serialized
 // Falcon key in hex (lib/utils/signer-key.ts).
 export const SIGNER_KEY_PATTERN = /^[0-9a-f]{2564}$/;
-
-export const TRANSACTION_TIMEOUT = 3 * 60_000;
 
 // Helpers for driving the tutorial side panel.
 export const tutorialPanel = (page: Page) => {
@@ -34,9 +40,13 @@ export const tutorialPanel = (page: Page) => {
         .locator("a")
         .filter({ hasText: new RegExp(`^${name}$`) })
         .first();
-      await expect(link).toHaveAttribute("href", href, {
-        timeout: TRANSACTION_TIMEOUT,
-      });
+      await settled(
+        page,
+        `the step's "${name}" link`,
+        async () =>
+          (await link.count()) > 0 &&
+          href.test((await link.getAttribute("href")) ?? ""),
+      );
       await link.click();
       await expect(page).toHaveURL(href);
       // React Router updates the URL before it renders the new page: wait for
@@ -51,13 +61,26 @@ export const tutorialPanel = (page: Page) => {
   };
 };
 
-export const startTutorial = async (page: Page, title: string) => {
-  await page.goto("/");
-  // The Playground syncs with testnet before rendering, which can be slow.
+// Opens the home page with every tutorial's card.
+export const showAllTutorials = async (page: Page) => {
   const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
   // The app shell shows it disabled until the client is ready.
-  await expect(showAll).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await openWhenReady(page, "/", (options) =>
+    expect(showAll).toBeEnabled(options),
+  );
   await showAll.click();
+};
+
+// A tutorial's card on the home page, all tutorials shown.
+export const tutorialCard = async (page: Page, title: string) => {
+  await showAllTutorials(page);
+  return page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByText(title, { exact: true }) });
+};
+
+export const startTutorial = async (page: Page, title: string) => {
+  await showAllTutorials(page);
   const card: Locator = page
     .locator("div")
     .filter({ has: page.getByText(title, { exact: true }) })
@@ -73,22 +96,42 @@ export const expectStep = async (page: Page, step: number) =>
   });
 
 // Waits for the current step to be completed, then moves to the next one.
+// Fails at once if the app reports that the step's action failed.
 export const nextStep = async (
   page: Page,
   { timeout = TRANSACTION_TIMEOUT }: { timeout?: number } = {},
 ) => {
   const { step, nextStepButton } = tutorialPanel(page);
   const current = Number((await step.textContent())?.match(/Step (\d+)/)?.[1]);
-  await expect(nextStepButton).toBeEnabled({ timeout });
+  await settled(
+    page,
+    `step ${current} of the tutorial to be completed`,
+    // Not its visibility: a phone's closed panel hides it.
+    async () =>
+      (await nextStepButton.count()) === 1 &&
+      (await nextStepButton.isEnabled({ timeout: 1_000 })),
+    { timeout },
+  );
   await nextStepButton.click();
   await expectStep(page, current + 1);
 };
+
+// What a page shows of Para being refused (e2e/base-test.ts), which would bury
+// the rest: the refused requests, as Chromium reports them (WebKit says
+// nothing), about 30 per page load, and the error Para's SDK logs for a call
+// that failed without a reason, with its stack. Only where Para is refused: in
+// a test that uses it, either is a real failure.
+const isParaRefusal = (page: Page, message: ConsoleMessage) =>
+  refusesPara(page.context()) &&
+  ((message.text() === "Failed to load resource: net::ERR_FAILED" &&
+    PARA_HOSTS.test(message.location().url)) ||
+    /^ParaApiError: Unknown error(\n|$)/.test(message.text()));
 
 // Surfaces browser errors and error toasts in the test output, so a failure
 // caused by the app (or testnet) is visible without opening the trace.
 export const logBrowserErrors = (page: Page) => {
   page.on("console", (message) => {
-    if (message.type() === "error") {
+    if (message.type() === "error" && !isParaRefusal(page, message)) {
       console.log(`[browser error] ${message.text().slice(0, 500)}`);
     }
   });

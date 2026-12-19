@@ -45,7 +45,7 @@ const blockHeaders = {
 } as const;
 
 // A mock chain has its own genesis, with its own validator key: the client
-// writes it to the store when it is given the chain (`replaceMockChain`,
+// writes it to the store when it is given the chain (`importMockStore`,
 // `lib/mock-chain.ts`). Seeded with another chain's, the first sync fails.
 const startingBlockHeaders = (networkId: NetworkId) =>
   networkId === "mmck" ? [] : [blockHeaders[networkId]];

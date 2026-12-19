@@ -70,13 +70,15 @@ type MockClient = MockWasmWebClient & {
   usesMockChain?: () => boolean | Promise<boolean>;
   worker?: Worker | null;
   // The wasm client under the JS wrapper.
-  getWasmWebClient: () => Promise<{
-    createMockClient: (
-      seed: Uint8Array | null,
-      chain: Uint8Array | null,
-      transport: Uint8Array | null,
-    ) => Promise<unknown>;
-  }>;
+  getWasmWebClient: () => Promise<
+    Serializable & {
+      createMockClient: (
+        seed: Uint8Array | null,
+        chain: Uint8Array | null,
+        transport: Uint8Array | null,
+      ) => Promise<unknown>;
+    }
+  >;
 };
 
 // The client as a mock client, or null when it runs on a real network.
@@ -117,23 +119,60 @@ export const proveMockBlock = async (
   await saveMockChain(client, storage);
 };
 
-// Replaces the live client's chain in place: a new one when `dump` is null.
-// For a store import, which replaces the store under the client: a store and
-// a chain that disagree fail every sync. A new chain writes its genesis to the
-// store. `createMockClient` on the wasm client is an internal of the SDK,
-// which its worker calls the same way on every sync.
-export const replaceMockChain = async (
-  client: MockWasmWebClient,
-  dump: MockChainDump | null,
-  storage: MockChainStorage = mockChainStorage,
-) => {
+// Imports a store under the live client and replaces its chain in place, with
+// the one the store was synced with, or a new one when `dump` is null, which
+// writes its genesis to the store. `createMockClient` on the wasm client is an
+// internal of the SDK, which its own worker calls on every sync.
+//
+// `underSyncLock` holds the lock the SDK's syncs take, so each runs before the
+// swap or after it: one in between reads a store ahead of its chain, which
+// panics the client (`ForestOutOfBounds`). For the same reason a failed import
+// leaves an empty store and a new chain (`resetStore`) before it releases the
+// lock, whatever the caller does next.
+//
+// Nothing under the lock may go through the client's call queue, which a sync
+// waiting for the lock holds: the chain is read from the wasm client. It's
+// saved there too, right after the store: a reload between the two would load
+// the new store with the old chain. The two are separate databases, so that
+// window is short, not closed.
+export const importMockStore = async ({
+  client,
+  importStore,
+  resetStore,
+  dump,
+  underSyncLock,
+  storage = mockChainStorage,
+}: {
+  client: MockWasmWebClient;
+  importStore: () => Promise<unknown>;
+  resetStore: () => Promise<unknown>;
+  dump: MockChainDump | null;
+  underSyncLock: (swap: () => Promise<void>) => Promise<void>;
+  storage?: MockChainStorage;
+}) => {
   const wasmWebClient = await (client as MockClient).getWasmWebClient();
-  await wasmWebClient.createMockClient(
-    null,
-    dump?.chain ?? null,
-    dump?.transport ?? null,
-  );
-  await saveMockChain(client, storage);
+  const replaceChain = async (chain: MockChainDump | null) => {
+    await wasmWebClient.createMockClient(
+      null,
+      chain?.chain ?? null,
+      chain?.transport ?? null,
+    );
+    await saveMockChain(wasmWebClient, storage);
+  };
+  await underSyncLock(async () => {
+    try {
+      await importStore();
+      await replaceChain(dump);
+    } catch (error) {
+      try {
+        await resetStore();
+        await replaceChain(null);
+      } catch (resetError) {
+        console.error("ERROR: importMockStore reset", resetError);
+      }
+      throw error;
+    }
+  });
 };
 
 // One tab at a time runs the MockChain sandbox: the chain is in the memory of

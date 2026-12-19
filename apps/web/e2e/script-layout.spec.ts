@@ -1,10 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
-  COMPILED,
+  compileAndWait,
   createCounterScript,
   replaceInEditor,
   waitForEditorText,
 } from "./editor";
+import { test } from "./mock-chain-start";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // The source editor's height on screen, a few px while the console is maximized
@@ -55,11 +56,8 @@ test("script: editor and console layout", async ({ page }) => {
   await test.step("minimize, then compile opens the console", async () => {
     await page.getByRole("button", { name: "Minimize console" }).click();
     await expect.poll(() => consoleHeight(page)).toBeLessThan(COLLAPSED_HEIGHT);
-    await page.getByRole("button", { name: "Compile" }).click();
+    await compileAndWait(page);
     await expect.poll(() => consoleHeight(page)).toBeGreaterThan(100);
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
   });
 
   await test.step("a dragged size is remembered", async () => {

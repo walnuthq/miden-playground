@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
-  COMPILED,
+  compileAndWait,
   createCounterScript,
   replaceInEditor,
   scriptHeader,
 } from "./editor";
+import { test } from "./mock-chain-start";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 test("script: name, dirty state and status in the header", async ({ page }) => {
@@ -52,10 +53,7 @@ test("script: name, dirty state and status in the header", async ({ page }) => {
   await test.step("a successful compile", async () => {
     await replaceInEditor(page, "    bogus_instruction\n", "");
     await expect(header.dirty).toBeVisible();
-    await compile();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await expect(header.status).toHaveText("Compiled");
     await expect(header.dirty).toHaveCount(0);
   });
