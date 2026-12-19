@@ -1,11 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   expectMockChainBadge,
   leaveAndResume,
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { expectTestnetBadge } from "./projects-menu";
+import { test } from "./mock-chain-start";
 import {
   changeKeyButton,
   changeSigningKey,
@@ -55,12 +55,12 @@ const openUpgradeToScript = async (page: Page) => {
 
 test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
   page,
+  realNetworks,
 }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, TITLE);
-  // The tutorial starts from Testnet: the switch to its chain is over once
-  // the badge names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/accounts$/);
 
@@ -202,9 +202,11 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
   });
 
   await test.step("the end: back to the home page, on Testnet", async () => {
-    await back.click();
+    // As far as the request to its node, refused here:
+    // `resume-tutorial.spec.ts` covers a Testnet sandbox reached from a
+    // MockChain tutorial.
+    await realNetworks.leaveForTestnet(page, () => back.click());
     await expect(page).toHaveURL(/\/$/);
-    await expectTestnetBadge(page);
     await expect(panel.root).toBeHidden();
   });
 });

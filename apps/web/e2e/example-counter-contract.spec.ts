@@ -1,12 +1,16 @@
-import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, replaceInEditor } from "./editor";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./base-test";
+import { compileAndWait, replaceInEditor } from "./editor";
 import {
   componentRow,
   invoke,
   invokeAndSubmit,
   launchExample,
   previewDialog,
+  previewed,
 } from "./example";
+import { clickProjectsItem, saveProjectAs, switcher } from "./projects-menu";
+import { settled, submitDialog } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // Each launch deploys a new counter contract (No Auth, so the Playground
@@ -56,9 +60,10 @@ test("example: counter contract", async ({ page }) => {
     const dialog = previewDialog(page, "increment_count");
     // The preview shows the counter's storage change before anything is
     // submitted.
-    await expect(
+    await previewed(
+      dialog,
       dialog.getByRole("cell", { name: "count_map", exact: true }),
-    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    );
     await expect(dialog.getByRole("button", { name: "Submit" })).toBeEnabled();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
@@ -95,10 +100,7 @@ test("example: counter contract", async ({ page }) => {
       .click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await replaceInEditor(page, "add.1", "add.5");
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await page.goto(accountUrl);
     await page.getByRole("tab", { name: "Components" }).click();
     await expect(
@@ -132,14 +134,17 @@ test("example: counter contract", async ({ page }) => {
     await page.getByRole("tab", { name: "Information" }).click();
     await page.getByRole("button", { name: "Upgrade", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
-    await expect(
-      dialog.getByText("The new code declares the account's storage slots."),
-    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await settled(page, "the new code to be built", () =>
+      dialog
+        .getByText("The new code declares the account's storage slots.")
+        .isVisible(),
+    );
     await dialog.getByRole("button", { name: "Preview" }).click();
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
-    await expect(upgrade).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+    await settled(page, "the upgrade's preview", () =>
+      upgrade.isEnabled({ timeout: 1_000 }),
+    );
+    await submitDialog(dialog, "Upgrade");
     await expect(async () => {
       expect(await codeCommitment()).not.toBe(before);
     }).toPass({ timeout: TRANSACTION_TIMEOUT });
@@ -155,5 +160,39 @@ test("example: counter contract", async ({ page }) => {
     await expectCount(page, 1);
     await invokeAndSubmit(page, "increment_count");
     await expectCount(page, 6);
+  });
+
+  // Here rather than in projects.spec.ts, whose examples are left before their
+  // account is deployed: this one is deployed and has transactions.
+  await test.step("saved and left, the example opens again with its account", async () => {
+    const nonceBefore = await nonce(page);
+    const account = page.getByRole("row", { name: /Counter Contract/ });
+    await saveProjectAs(page, {
+      item: "Save",
+      proposed: "Counter Contract",
+      name: "My deployed counter",
+    });
+    await switcher(page).click();
+    await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
+    await expect(switcher(page)).toContainText("Testnet sandbox", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expect(page.getByRole("row", { name: /USDCx Faucet/ })).toBeVisible();
+    await expect(account).toHaveCount(0);
+
+    await clickProjectsItem(page, "My deployed counter Testnet");
+    await expect(switcher(page)).toContainText("My deployed counter", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await account.getByRole("cell", { name: "Counter Contract" }).click();
+    // The same account, not one deployed again: its address is the URL's path.
+    await expect(page).toHaveURL(
+      (url) => url.pathname === new URL(accountUrl).pathname,
+    );
+    expect(await nonce(page)).toBe(nonceBefore);
+    await expectCount(page, 6);
+    // Its store came back too, not only the list: the account still transacts.
+    await invokeAndSubmit(page, "increment_count");
+    await expectCount(page, 11);
   });
 });

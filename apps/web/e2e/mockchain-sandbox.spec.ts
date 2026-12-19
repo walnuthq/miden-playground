@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, createCounterScript, replaceInEditor } from "./editor";
+import { expect, type Page } from "@playwright/test";
+import { test as testnetTest } from "./base-test";
+import { compileAndWait, createCounterScript, replaceInEditor } from "./editor";
 import {
   componentRow,
   invoke,
@@ -8,13 +9,21 @@ import {
   submitPreview,
 } from "./example";
 import {
-  expectMockChainBadge,
+  clientPanics,
+  createWallet,
+  expectNewMockChainSandbox,
   MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
   newMockChainSandbox,
+  syncDuringImports,
+  syncsDuringImports,
+  watchImports,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
+import { openWhenReady, submitDialog } from "./settled";
 import {
   changeKeyButton,
   changeSigningKey,
@@ -49,18 +58,6 @@ const mdnAmount = (page: Page) =>
     .getByRole("cell")
     .last();
 
-const createWallet = async (page: Page, name: string) => {
-  await page.getByRole("button", { name: "Create new account" }).click();
-  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
-  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText(
-    "Public",
-  );
-};
-
 // The titles of the components the account's Components tab lists.
 const expectComponents = async (page: Page, titles: string[]) => {
   await page.getByRole("tab", { name: "Components" }).click();
@@ -80,8 +77,7 @@ const previewAndSubmit = async (page: Page, dialogName: RegExp) => {
   await expect(dialog.getByText("will be created as a result")).toBeVisible({
     timeout: MOCK_TIMEOUT,
   });
-  await dialog.getByRole("button", { name: "Submit" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Submit", MOCK_SUBMIT);
 };
 
 test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
@@ -99,8 +95,7 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
       .getByRole("menuitem", { name: "Create new fungible faucet" })
       .click();
     const dialog = page.getByRole("dialog", { name: "Create Fungible Faucet" });
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Create", MOCK_SUBMIT);
     await openAccount(page, "Wallet A");
     // The empty transaction that puts it on chain.
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
@@ -142,8 +137,7 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
     await expect(dialog.getByText(/1 note will be consumed/)).toBeVisible({
       timeout: MOCK_TIMEOUT,
     });
-    await dialog.getByRole("button", { name: "Submit" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Submit", MOCK_SUBMIT);
     await expect(mdnAmount(page)).toHaveText("1,000", {
       timeout: MOCK_TIMEOUT,
     });
@@ -173,8 +167,7 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
     await expect(consume.getByRole("button", { name: "Submit" })).toBeVisible({
       timeout: MOCK_TIMEOUT,
     });
-    await consume.getByRole("button", { name: "Submit" }).click();
-    await expect(consume).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(consume, "Submit", MOCK_SUBMIT);
     await expect(mdnAmount(page)).toHaveText("250", { timeout: MOCK_TIMEOUT });
   });
 
@@ -222,8 +215,7 @@ test("MockChain sandbox: an upgradable ECDSA wallet signs its transactions", asy
       .getByRole("menuitem", { name: "Create new fungible faucet" })
       .click();
     const faucet = page.getByRole("dialog", { name: "Create Fungible Faucet" });
-    await faucet.getByRole("button", { name: "Create" }).click();
-    await expect(faucet).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(faucet, "Create", MOCK_SUBMIT);
     await openAccount(page, "Faucet A");
     await page.getByRole("button", { name: "Create new transaction" }).click();
     await page.getByRole("menuitem", { name: "New mint transaction" }).click();
@@ -241,8 +233,7 @@ test("MockChain sandbox: an upgradable ECDSA wallet signs its transactions", asy
     await expect(consume.getByText(/1 note will be consumed/)).toBeVisible({
       timeout: MOCK_TIMEOUT,
     });
-    await consume.getByRole("button", { name: "Submit" }).click();
-    await expect(consume).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(consume, "Submit", MOCK_SUBMIT);
     await expect(mdnAmount(page)).toHaveText("1,000", {
       timeout: MOCK_TIMEOUT,
     });
@@ -341,8 +332,7 @@ test("MockChain sandbox: deploy a counter and increment it", async ({
   await expect(page.getByRole("option", { name: "No Auth" })).toBeVisible();
   await expect(page.getByRole("option", { name: /Network/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await dialog.getByRole("button", { name: "Deploy" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Deploy", MOCK_SUBMIT);
 
   await openAccount(page, "Mock Counter");
   await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
@@ -364,7 +354,7 @@ test("MockChain sandbox: deploy a counter and increment it", async ({
   await expect(
     preview.getByText("has no authentication", { exact: false }),
   ).toHaveCount(0);
-  await submitPreview(page, "increment_count");
+  await submitPreview(page, "increment_count", MOCK_SUBMIT);
   await expect(async () => {
     const count = await invoke(page, "get_count");
     await expect(count).toHaveText(/^get_count\s*1\s*Invoke$/, {
@@ -412,8 +402,7 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
     await expect(upgradable).not.toBeChecked();
     await upgradable.click();
     await expect(upgradable).toBeChecked();
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Deploy", MOCK_SUBMIT);
     await openAccount(page, "Upgradable Counter");
     await page.getByRole("tab", { name: "Components" }).click();
     // The Upgrade Manager is listed, with no Invoke on `upgrade`.
@@ -424,7 +413,7 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
       componentRow(page, "upgrade").getByRole("button", { name: "Invoke" }),
     ).toHaveCount(0);
     await expectCount(page, 0);
-    await invokeAndSubmit(page, "increment_count");
+    await invokeAndSubmit(page, "increment_count", MOCK_SUBMIT);
     await expectCount(page, 1);
   });
 
@@ -439,10 +428,7 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
       .click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await replaceInEditor(page, "add.1", "add.5");
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
   });
 
   await test.step("the account runs an older build", async () => {
@@ -480,8 +466,7 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
     await dialog.getByRole("button", { name: "Preview" }).click();
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
     await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Upgrade", MOCK_SUBMIT);
   });
 
   await test.step("same account and count, new code", async () => {
@@ -496,7 +481,7 @@ test("MockChain sandbox: upgrade a counter to a new build", async ({
       timeout: MOCK_TIMEOUT,
     });
     await expectCount(page, 1);
-    await invokeAndSubmit(page, "increment_count");
+    await invokeAndSubmit(page, "increment_count", MOCK_SUBMIT);
     await expectCount(page, 6);
   });
 });
@@ -623,10 +608,7 @@ test("MockChain sandbox: upgrade a wallet's authentication component", async ({
       "dup exec.signature::assert_supported_scheme",
       "dup exec.signature::assert_supported_scheme push.0 drop",
     );
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await openAccount(page, "ECDSA Wallet");
     await expect(
       page.getByText("This account runs an older build of", { exact: false }),
@@ -818,14 +800,14 @@ test("MockChain sandbox: change a wallet's signing key", async ({ page }) => {
 // The home page's card starts one too.
 test("MockChain sandbox: the home card starts a sandbox", async ({ page }) => {
   logBrowserErrors(page);
-  await page.goto("/");
   const create = page.getByRole("button", {
     name: "Create new MockChain sandbox",
   });
-  await expect(create).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await openWhenReady(page, "/", (options) =>
+    expect(create).toBeEnabled(options),
+  );
   await create.click();
-  await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-  await expectMockChainBadge(page);
+  await expectNewMockChainSandbox(page);
   await createWallet(page, "Wallet A");
   await openAccount(page, "Wallet A");
 });
@@ -919,6 +901,8 @@ test("MockChain sandbox: a project whose chain can't be loaded falls back to a n
   page,
 }) => {
   logBrowserErrors(page);
+  const panics = clientPanics(page);
+  await watchImports(page);
   await newMockChainSandbox(page);
   await createWallet(page, "Wallet A");
   await clickProjectsItem(page, "Save");
@@ -929,10 +913,13 @@ test("MockChain sandbox: a project whose chain can't be loaded falls back to a n
   await corruptProjectChain(page, "Mock broken");
   await newMockChainSandbox(page);
 
+  // A sync waiting while the import fails finds a store and a chain that agree.
+  await syncDuringImports(page);
   await clickProjectsItem(page, "Mock broken MockChain");
   await expect(page.getByText("The project couldn't be restored.")).toBeVisible(
     { timeout: MOCK_TIMEOUT },
   );
+  expect(await syncsDuringImports(page)).toBeGreaterThan(0);
   await expect(switcher(page)).toContainText("MockChain sandbox");
   await expect(page.getByRole("row", { name: /Wallet/ })).toHaveCount(0);
   // The new sandbox's store and chain agree.
@@ -941,6 +928,7 @@ test("MockChain sandbox: a project whose chain can't be loaded falls back to a n
   await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/, {
     timeout: MOCK_TIMEOUT,
   });
+  expect(panics).toEqual([]);
 });
 
 // Two tabs would each run a chain of their own over the one store.
@@ -1069,8 +1057,7 @@ test("MockChain sandbox: the Simulate tab runs on simulated and sandbox accounts
   const deploy = page.getByRole("dialog").filter({ hasText: "Deploy Account" });
   await deploy.getByLabel("Name").fill("Mock Counter");
   await selectOption(page, "Account Component", "counter-account");
-  await deploy.getByRole("button", { name: "Deploy" }).click();
-  await expect(deploy).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(deploy, "Deploy", MOCK_SUBMIT);
 
   await test.step("an account component's procedures run on the simulated account", async () => {
     await openScript(page, "counter-account");
@@ -1128,40 +1115,42 @@ test("MockChain sandbox: the Simulate tab runs on simulated and sandbox accounts
   });
 });
 
-// The Simulate tab's client outlives a switch to the sandbox, on its own
-// store. (Two tabs can't be on two networks: a switch stops the other tabs,
-// `multi-tab-workspace.spec.ts`. Two tabs simulating on one workspace are
-// `script-simulate.spec.ts`'s.)
-test("MockChain sandbox: a tab that simulated starts one", async ({ page }) => {
-  logBrowserErrors(page);
-  await createCounterScript(page);
-  await page.getByRole("button", { name: "Compile" }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
-  await simulateInvoke(page, "get_count").click();
-  await expect(simulatedCount(page)).toHaveText("0", {
-    timeout: MOCK_TIMEOUT,
-  });
-
-  await test.step("the sandbox leaves its simulations running", async () => {
-    // Without a reload: the simulation's client is still alive.
-    await switcher(page).click();
-    await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
-    await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-    // A new chain.
-    await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#0$/, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
-    await expectSandboxTransacts(page, "Wallet C");
-    // The sandbox's own counter package, still without a reload.
-    await page.getByRole("link", { name: "Scripts" }).first().click();
-    await page.getByRole("link", { name: "counter-account" }).first().click();
-    await expect(page).toHaveURL(/\/scripts\//);
+// The Simulate tab's client outlives a switch from another network to the
+// sandbox, on its own store: it starts on Testnet. (Two tabs can't be on two
+// networks: a switch stops the other tabs, `multi-tab-workspace.spec.ts`. Two
+// tabs simulating on one workspace are `script-simulate.spec.ts`'s.)
+testnetTest(
+  "MockChain sandbox: a tab that simulated starts one",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    await createCounterScript(page);
+    await compileAndWait(page);
     await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
-    await simulateIncrement(page);
-    await page.goto("/accounts");
-    await expectSandboxTransacts(page, "Wallet D");
-  });
-});
+    await simulateInvoke(page, "get_count").click();
+    await expect(simulatedCount(page)).toHaveText("0", {
+      timeout: MOCK_TIMEOUT,
+    });
+
+    await test.step("the sandbox leaves its simulations running", async () => {
+      // Without a reload: the simulation's client is still alive.
+      await switcher(page).click();
+      await page
+        .getByRole("menuitem", { name: "New MockChain sandbox" })
+        .click();
+      await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
+      // A new chain.
+      await expect(networkBadge(page)).toContainText(/MockChain\s*\|\s*#0$/, {
+        timeout: TRANSACTION_TIMEOUT,
+      });
+      await expectSandboxTransacts(page, "Wallet C");
+      // The sandbox's own counter package, still without a reload.
+      await page.getByRole("link", { name: "Scripts" }).first().click();
+      await page.getByRole("link", { name: "counter-account" }).first().click();
+      await expect(page).toHaveURL(/\/scripts\//);
+      await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
+      await simulateIncrement(page);
+      await page.goto("/accounts");
+      await expectSandboxTransacts(page, "Wallet D");
+    });
+  },
+);

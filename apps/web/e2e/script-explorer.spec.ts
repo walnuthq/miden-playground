@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { replaceInEditor, scriptHeader, waitForEditorText } from "./editor";
+import { test } from "./mock-chain-start";
 import {
   logBrowserErrors,
   selectOption,

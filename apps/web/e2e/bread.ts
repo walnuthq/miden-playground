@@ -6,10 +6,20 @@ import path from "node:path";
 import {
   type BrowserContext,
   type BrowserType,
-  test as base,
   expect,
   type Page,
+  type Request,
+  type Response,
+  type TestInfo,
 } from "@playwright/test";
+import { test as base } from "./base-test";
+import {
+  breadUsdcxBalance,
+  dropCachedWorker,
+  unlockWallet,
+} from "./bread-wallet";
+import { fullRunOnly } from "./quick";
+import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 
 // Bread Wallet (Miden's browser extension) for tutorials that sign with a
@@ -35,20 +45,38 @@ import { TRANSACTION_TIMEOUT } from "./tutorial";
 
 const POPUP_TIMEOUT = 60_000;
 
-// The USDCX balance in the "Assets" list of Bread's home page (a row reading
-// "USDCX 1.50 USDCX 1.50 USD" since 1.18.0), or null while it isn't shown.
-export const breadUsdcxBalance = async (walletPage: Page) => {
-  const text = await walletPage
-    .getByRole("main")
-    // innerText, not textContent: rendered text keeps the fields of a row apart.
-    .innerText({ timeout: 1_000 })
-    .catch(() => null);
-  const amount = text
-    ?.split(/\bAssets\b/)
-    .at(-1)
-    ?.match(/USDCX\s+(\d[\d,]*(?:\.\d+)?)\s+USDCX/)?.[1];
-  return amount ? Number(amount.replaceAll(",", "")) : null;
-};
+// Funding from Bread's "Fund your wallet" prompt (`bread.fund`) goes in three
+// stages, each with a signal of its own (Bread 1.19.5; times measured on
+// 2026-12-19 on a good connection, 19 fundings: 19 to 49 s in all, 30 s median):
+// 1. Bread asks the faucet for a note, from its full page: metadata, a proof
+//    of work it solves in a worker, then the token request (4 to 27 s after
+//    the click). The prompt shows "Failed." with the reason within seconds
+//    when the faucet refuses (a 4xx, a 503) or can't be reached, when the
+//    challenge isn't solved, or when the whole request takes over 60 s.
+//    A token request that Bread gives up on (15 s without an answer) or that
+//    gets another 5xx leaves the outcome unknown: the faucet may have minted,
+//    and Bread keeps waiting for the note.
+// 2. The note reaches the wallet (11 to 21 s after the faucet's answer): the
+//    prompt stops showing "Funding". Bread stops waiting 3 min after the
+//    token request, with "An earlier request may still arrive."
+// 3. Bread consumes it by itself (4 to 12 s), and the balance shows.
+// Nothing is asked again: once the token request is out, Bread warns that
+// asking again "could fund your wallet twice", and a second note landing later
+// would skew a balance check. A failure before it (metadata, proof of work)
+// could be asked again, but a faucet that fails these is down for longer than
+// a test.
+const FAUCET_TOKENS = /\/get_tokens\?/;
+const FUNDING = "Your funds will be available shortly";
+const UNRESOLVED = "An earlier request may still arrive.";
+// How long a note can still come after a token request that got no answer
+// (or a 5xx): the 15 s Bread gave the faucet again, plus three times the
+// slowest arrival measured.
+const NOTE_GRACE_AFTER_NO_ANSWER = 90_000;
+// Bread ends the wait of a request that never went out after 65 s.
+const REQUEST_SENT_WITHIN = 65_000;
+// How long the "Funding" prompt must stay away to count as gone: Bread hides
+// all its prompts while it reloads the balances.
+const FUNDING_GONE_FOR = 2_000;
 
 const isConfirmPopup = (page: Page) => page.url().includes("/confirm.html");
 
@@ -61,7 +89,10 @@ export type Bread = {
   // authorized.
   connect: (page: Page) => Promise<void>;
   // Funds the wallet with USDCX from Bread's "Fund your wallet" prompt, for
-  // tutorials that expect a wallet funded in earlier tutorials.
+  // tutorials that expect a wallet funded in earlier tutorials. It takes about
+  // 30 s, on Bread's own page: start it, open the app and do the steps that
+  // need no wallet, then await it before `connect`. Only that await reports a
+  // failure. A funding still running when the test ends is stopped.
   fund: () => Promise<void>;
   // Disconnects Bread from the Playground (its wallet stays imported).
   disconnect: (page: Page) => Promise<void>;
@@ -202,15 +233,48 @@ const onboard = async (context: BrowserContext) => {
 // unlock first closes without handling its request.
 const unlock = async (context: BrowserContext, password: string) => {
   const walletPage = await openWalletPage(context);
-  await walletPage.locator("input[type=password]").fill(password);
-  await walletPage.getByRole("button", { name: "Unlock" }).click();
-  await expect(walletPage.getByText("Wallet balance")).toBeVisible({
-    timeout: POPUP_TIMEOUT,
-  });
+  await unlockWallet(walletPage, password);
   return walletPage;
 };
 
-export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
+// Runs `body`, then `cleanup` whatever happened. When `body` failed, its
+// error is the one thrown: a cleanup that fails too is only logged.
+const withCleanup = async <T>(
+  body: () => Promise<T>,
+  cleanup: () => Promise<unknown>,
+): Promise<T> => {
+  let result: T;
+  try {
+    result = await body();
+  } catch (error) {
+    await cleanup().catch((cleanupError: unknown) =>
+      console.warn("[bread] cleanup failed too:", cleanupError),
+    );
+    throw error;
+  }
+  await cleanup();
+  return result;
+};
+
+// Deletes a test's profile copy. After a failed test, a failed removal is only
+// logged: the test's own error is the one to read.
+const removeProfile = async (userDataDir: string, testInfo: TestInfo) => {
+  try {
+    await rm(userDataDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    });
+  } catch (error) {
+    if (testInfo.status === testInfo.expectedStatus) {
+      throw error;
+    }
+    console.warn(`[bread] ${userDataDir} wasn't deleted:`, error);
+  }
+};
+
+const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
   // The profile the test's browser runs on: a fresh copy, deleted afterwards,
   // or the configured profile itself with BREAD_PROFILE_IN_PLACE=1.
   breadProfile: async ({ playwright }, use, testInfo) => {
@@ -221,35 +285,43 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     );
     const { extensionDir, profile } = config!;
     if (profile?.inPlace) {
+      await dropCachedWorker(profile.dir);
       await use({ userDataDir: profile.dir, password: profile.password });
       return;
     }
     const userDataDir = await mkdtemp(path.join(tmpdir(), "bread-profile-"));
-    try {
-      if (profile) {
-        await cp(profile.dir, userDataDir, {
-          recursive: true,
-          // Chromium's lock files would make the copy look in use.
-          filter: (source) => !path.basename(source).startsWith("Singleton"),
-        });
-        await use({ userDataDir, password: profile.password });
-      } else {
-        // Dapp requests made in the browser session that onboarded the
-        // wallet are never answered: onboard in a browser of its own, and
-        // run the test in the next one.
-        const context = await launch(
-          playwright.chromium,
-          userDataDir,
-          extensionDir,
-          {},
-        );
-        const password = await onboard(context);
-        await context.close();
-        await use({ userDataDir, password });
-      }
-    } finally {
-      await rm(userDataDir, { recursive: true, force: true });
-    }
+    await withCleanup(
+      async () => {
+        if (profile) {
+          await cp(profile.dir, userDataDir, {
+            recursive: true,
+            // Chromium's lock files would make the copy look in use.
+            filter: (source) => !path.basename(source).startsWith("Singleton"),
+          });
+          await dropCachedWorker(userDataDir);
+          await use({ userDataDir, password: profile.password });
+        } else {
+          // Dapp requests made in the browser session that onboarded the
+          // wallet are never answered: onboard in a browser of its own, and
+          // run the test in the next one.
+          const context = await launch(
+            playwright.chromium,
+            userDataDir,
+            extensionDir,
+            {},
+          );
+          // Closed even when onboarding fails: the running browser would
+          // keep writing to the profile, and its removal fail.
+          const password = await withCleanup(
+            () => onboard(context),
+            () => context.close(),
+          );
+          await use({ userDataDir, password });
+        }
+      },
+      // Chromium can release the profile's files a moment after it exits.
+      () => removeProfile(userDataDir, testInfo),
+    );
   },
   context: async ({ playwright, baseURL, viewport, breadProfile }, use) => {
     const context = await launch(
@@ -266,7 +338,7 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     const blank = context.pages().find((page) => page.url() === "about:blank");
     await use(blank ?? (await context.newPage()));
   },
-  bread: async ({ context, breadProfile }, use) => {
+  bread: async ({ context, page, breadProfile }, use) => {
     const walletPage = await unlock(context, breadProfile.password);
 
     // Clicks the popup's approve button and returns the popup text.
@@ -303,12 +375,27 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       action,
       { button = "Confirm", timeout = POPUP_TIMEOUT } = {},
     ) => {
-      const popupPromise = context.waitForEvent("page", {
-        predicate: isConfirmPopup,
-        timeout,
-      });
-      await action();
-      return confirmPopup(await popupPromise, button, timeout);
+      let popup: Page | undefined;
+      const onPage = (opened: Page) => {
+        if (isConfirmPopup(opened)) {
+          popup ??= opened;
+        }
+      };
+      context.on("page", onPage);
+      try {
+        // A wallet's request isn't repeated here: Bread submits the
+        // transaction itself, after its approval.
+        await act(
+          page,
+          "Bread's popup to open",
+          action,
+          async () => popup !== undefined,
+          { timeout, retries: 0 },
+        );
+      } finally {
+        context.off("page", onPage);
+      }
+      return confirmPopup(popup!, button, timeout);
     };
 
     const approveAll: Bread["approveAll"] = async (action, until) => {
@@ -364,34 +451,51 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       await page.waitForFunction(() => "midenWallet" in window, null, {
         timeout: POPUP_TIMEOUT,
       });
-      const popupPromise = context
-        .waitForEvent("page", { predicate: isConfirmPopup, timeout: 15_000 })
-        .catch(() => null);
       // The Playground reconnects a remembered wallet on load: its prompt can
-      // be open already.
-      const openPopup = context.pages().find(isConfirmPopup);
-      if (!openPopup) {
+      // be open already, or open at any time.
+      let popup = context.pages().find(isConfirmPopup);
+      const onPage = (opened: Page) => {
+        if (isConfirmPopup(opened)) {
+          popup ??= opened;
+        }
+      };
+      context.on("page", onPage);
+      try {
         const selectWallet = page.getByRole("button", {
           name: "Select Wallet",
         });
-        // A menu when several wallets are offered (e.g. Bread and Para).
-        const hasMenu =
-          (await selectWallet.getAttribute("aria-haspopup")) === "menu";
-        await selectWallet.click();
-        if (hasMenu) {
-          await page.getByRole("menuitem", { name: "Bread Wallet" }).click();
-        }
+        // "Select Wallet" goes away for good when the Playground reconnects
+        // by itself, which can happen between any two of these: short waits,
+        // and a look at the connection before each attempt.
+        const timeout = 1_000;
+        await expect(async () => {
+          if (popup || (await connected.isVisible())) {
+            return;
+          }
+          // A menu when several wallets are offered (e.g. Bread and Para).
+          const hasMenu =
+            (await selectWallet.getAttribute("aria-haspopup", { timeout })) ===
+            "menu";
+          await selectWallet.click({ timeout });
+          if (hasMenu) {
+            await page
+              .getByRole("menuitem", { name: "Bread Wallet" })
+              .click({ timeout });
+          }
+        }).toPass({ timeout: POPUP_TIMEOUT, intervals: [250] });
+        // An already authorized site is connected without a popup.
+        await expect
+          .poll(
+            async () => popup !== undefined || (await connected.isVisible()),
+            {
+              message: "Bread neither connected nor asked to",
+              timeout: POPUP_TIMEOUT,
+            },
+          )
+          .toBe(true);
+      } finally {
+        context.off("page", onPage);
       }
-      // An already authorized site is connected without a popup.
-      const popup =
-        openPopup ??
-        (await Promise.race([
-          popupPromise,
-          connected
-            .waitFor({ timeout: 15_000 })
-            .then(() => null)
-            .catch(() => null),
-        ]));
       if (popup) {
         // "I understand the risk" is often unchecked, and Connect then fails.
         // It's a visually hidden input under a custom box: click it directly.
@@ -404,25 +508,132 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
         await popup
           .getByRole("button", { name: "Connect", exact: true })
           .click();
-        await popup.waitForEvent("close", { timeout: POPUP_TIMEOUT });
+        // Bread can leave its popup open once connected, on its home page: wait
+        // for either, then close it, as in `confirmPopup`.
+        await Promise.race([
+          popup.waitForEvent("close", { timeout: POPUP_TIMEOUT }),
+          connected.waitFor({ timeout: POPUP_TIMEOUT }),
+        ]);
+        if (!popup.isClosed()) {
+          await popup.close();
+        }
       }
       await expect(connected).toBeVisible({ timeout: POPUP_TIMEOUT });
     };
 
-    const fund: Bread["fund"] = async () => {
-      // A wallet without USDCX shows this prompt on its home page: Bread then
-      // requests tokens from the faucet and consumes the note by itself.
-      await walletPage
-        .getByRole("button", { name: /^Fund your wallet/ })
-        .click();
-      // Wait for a positive balance, not just for "0.00" to go away: while
-      // Bread loads (or fails to load) the balance, the row shows no amount.
-      await expect
-        .poll(async () => ((await breadUsdcxBalance(walletPage)) ?? 0) > 0, {
-          message: "Bread's USDCX balance stays empty",
-          timeout: 2 * TRANSACTION_TIMEOUT,
-        })
-        .toBe(true);
+    const runFunding = async () => {
+      const started = Date.now();
+      const fail = (why: string): never => {
+        const elapsed = Math.round((Date.now() - started) / 1_000);
+        throw new Error(
+          `Bread Wallet's funding failed after ${elapsed} s: ${why}`,
+        );
+      };
+      // The faucet's answer to Bread's token request, from the full page.
+      let tokens: { at: number; answer: string; minted: boolean } | undefined;
+      const answered = (answer: string, minted: boolean) => {
+        tokens = { at: Date.now(), answer, minted };
+      };
+      const answer = () => tokens?.answer ?? "none";
+      const onResponse = (response: Response) => {
+        if (FAUCET_TOKENS.test(response.url())) {
+          answered(`HTTP ${response.status()}`, response.ok());
+        }
+      };
+      const onRequestFailed = (request: Request) => {
+        // A body that fails after its headers doesn't undo the mint.
+        if (FAUCET_TOKENS.test(request.url()) && !tokens?.minted) {
+          answered(`no answer (${request.failure()?.errorText})`, false);
+        }
+      };
+      // Bread's page alone: the app asks the same faucet for each account it
+      // deploys on testnet, maybe at the same time.
+      walletPage.on("response", onResponse);
+      walletPage.on("requestfailed", onRequestFailed);
+      const funding = walletPage.getByText(FUNDING).first();
+      const failure = walletPage
+        .getByRole("status")
+        .filter({ hasText: /^Failed\. / })
+        .first();
+      let fundingGoneAt: number | undefined;
+      let arrivedAt: number | undefined;
+      try {
+        // A wallet without USDCX shows this prompt on its home page.
+        await walletPage
+          .getByRole("button", { name: /^Fund your wallet/ })
+          .click();
+        for (;;) {
+          // A positive balance, not just "0.00" gone: while Bread loads (or
+          // fails to load) the balance, the row shows no amount.
+          if (((await breadUsdcxBalance(walletPage)) ?? 0) > 0) {
+            return;
+          }
+          if (await failure.isVisible()) {
+            const text = await failure.textContent().catch(() => null);
+            fail(
+              `Bread's request to the faucet failed: ${text?.replace(/^Failed\. /, "")}`,
+            );
+          }
+          if (await walletPage.getByText(UNRESOLVED).first().isVisible()) {
+            fail(
+              `the faucet's note never reached the wallet (faucet's answer: ${answer()}), and Bread stopped waiting for it`,
+            );
+          }
+          const now = Date.now();
+          if (
+            tokens &&
+            !tokens.minted &&
+            now - tokens.at > NOTE_GRACE_AFTER_NO_ANSWER
+          ) {
+            fail(
+              `the faucet's token request got ${tokens.answer}, and no note came in the ${NOTE_GRACE_AFTER_NO_ANSWER / 1_000} s after it`,
+            );
+          }
+          fundingGoneAt = (await funding.isVisible())
+            ? undefined
+            : (fundingGoneAt ?? now);
+          const fundingGone =
+            fundingGoneAt !== undefined &&
+            now - fundingGoneAt >= FUNDING_GONE_FOR;
+          if (arrivedAt === undefined && fundingGone && tokens?.minted) {
+            arrivedAt = now;
+          }
+          if (fundingGone && !tokens && now - started > REQUEST_SENT_WITHIN) {
+            fail("Bread stopped waiting before its token request went out");
+          }
+          if (
+            arrivedAt !== undefined &&
+            now - arrivedAt > TRANSACTION_TIMEOUT
+          ) {
+            fail(
+              `the faucet's note reached the wallet, but Bread didn't add it to its balance in the ${TRANSACTION_TIMEOUT / 60_000} min after it`,
+            );
+          }
+          if (now - started > 2 * TRANSACTION_TIMEOUT) {
+            fail(
+              `its USDCX balance stays empty (faucet's answer: ${answer()})`,
+            );
+          }
+          await walletPage.waitForTimeout(250);
+        }
+      } finally {
+        walletPage.off("response", onResponse);
+        walletPage.off("requestfailed", onRequestFailed);
+      }
+    };
+
+    // The funding in progress, until it ends.
+    let running: Promise<void> | undefined;
+    const fund: Bread["fund"] = () => {
+      const funding = runFunding();
+      // It can fail before the test awaits it, which would otherwise be an
+      // unhandled rejection: the test's await still throws.
+      running = funding
+        .catch(() => {})
+        .finally(() => {
+          running = undefined;
+        });
+      return funding;
     };
 
     const disconnect: Bread["disconnect"] = async (page) => {
@@ -434,7 +645,16 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     };
 
     await use({ walletPage, connect, fund, disconnect, approve, approveAll });
+
+    // The test ended before its funding, on a failure of its own: closing
+    // Bread's page ends whatever the funding is waiting for.
+    if (running) {
+      await walletPage.close();
+      await running;
+    }
   },
 });
+
+export const test = fullRunOnly(breadTest);
 
 export { expect };

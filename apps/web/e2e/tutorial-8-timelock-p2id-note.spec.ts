@@ -1,5 +1,5 @@
 import { expect, test } from "./bread";
-import { COMPILED, replaceInEditor, scriptHeader } from "./editor";
+import { compileAndWait, replaceInEditor, scriptHeader } from "./editor";
 import { atPhoneWidth, expectWithinDialog } from "./mobile/layout";
 import {
   logBrowserErrors,
@@ -101,10 +101,7 @@ test("tutorial 8: timelock P2ID note", async ({ page, bread }) => {
     // The step isn't done by the edits alone: the script must compile.
     await expect(scriptHeader(page).status).toHaveText("Draft");
     await expect(panel.nextStepButton).toBeDisabled();
-    await page.getByRole("button", { name: "Compile" }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await expect(scriptHeader(page).status).toHaveText("Compiled");
     // Moving on creates the Test Wallet, the note's target account, a
     // standard wallet.

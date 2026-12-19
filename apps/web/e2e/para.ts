@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./bread";
+import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 
 // Para Wallet, logged in with a Para test account: in Para's BETA environment
@@ -83,11 +84,17 @@ export const para = (page: Page) => {
     action: () => Promise<unknown>,
     { timeout = TRANSACTION_TIMEOUT }: { timeout?: number } = {},
   ) => {
-    await action();
     const modal = page.locator("#para-signing-modal");
-    await modal.getByRole("button", { name: "Yes", exact: true }).click({
-      timeout,
-    });
+    const yes = modal.getByRole("button", { name: "Yes", exact: true });
+    // Not retried: each attempt is a new request to sign.
+    await act(
+      page,
+      "Para's signing modal to open",
+      action,
+      () => yes.isVisible(),
+      { timeout, retries: 0 },
+    );
+    await yes.click();
     await expect(modal).toBeHidden();
   };
 

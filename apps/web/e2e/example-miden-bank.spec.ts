@@ -1,6 +1,8 @@
-import type { Page } from "@playwright/test";
-import { breadUsdcxBalance, expect, test } from "./bread";
+import type { Locator, Page } from "@playwright/test";
+import { type Bread, expect, test } from "./bread";
+import { breadUsdcxBalance } from "./bread-wallet";
 import { componentRow, launchExample } from "./example";
+import { act, settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   pickAccount,
@@ -9,8 +11,8 @@ import {
 } from "./tutorial";
 
 // The deposit note is created by a new Bread Wallet (see ./bread.ts), funded
-// from its "Fund your wallet" prompt first, then consumed by the bank (No
-// Auth, so without signing).
+// from its "Fund your wallet" prompt while the bank is deployed, then consumed
+// by the bank (No Auth, so without signing).
 const newTransaction = async (page: Page, type: "consume" | "custom") => {
   await page.getByRole("button", { name: "Create new transaction" }).click();
   await page.getByRole("menuitem", { name: `New ${type} transaction` }).click();
@@ -23,9 +25,8 @@ const submit = async (page: Page) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Preview" }).click();
   const submitButton = dialog.getByRole("button", { name: "Submit" });
-  await expect(submitButton).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-  await submitButton.click();
-  await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+  await settled(page, "the preview", () => submitButton.isVisible());
+  await submitDialog(dialog, "Submit");
 };
 
 // Storage slots are shown once the account is synced: open the Components
@@ -49,16 +50,78 @@ const BALANCES = "bank_account::balances";
 const TRANSPORT = /transport\.miden\.io/;
 const SEND = /\/SendNote/;
 
-// The bank's consumable notes, once committed.
-const bankNotes = (page: Page) =>
+// The bank's consumable notes made with `script`, once committed. Not all its
+// notes: the bank is public, and anyone on testnet can send it one.
+const bankNotes = (page: Page, script: string) =>
   page
     .getByRole("row")
-    .filter({ has: page.getByRole("button", { name: "Open menu" }) });
+    .filter({ has: page.getByRole("button", { name: "Open menu" }) })
+    .filter({ has: page.getByRole("link", { name: script, exact: true }) });
+
+// The USDCX in the bank's vault, on its Information tab.
+const bankVault = async (page: Page) =>
+  Number(
+    await page
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell", { name: "USDCX", exact: true }) })
+      .getByRole("cell")
+      .last()
+      .innerText(),
+  );
+
+// The app's toast when Bread says that nothing was sent: creating the note
+// again can't make two.
+const NOTHING_SENT = "Bread Wallet didn't send the transaction.";
+
+// Creates a note for the bank with Bread, whose dialog `fill` completes, and
+// waits on the bank's page until it's listed. Bread proves and submits after
+// its approval, so it can still fail then, which the app reports with a toast.
+const createBankNote = (
+  page: Page,
+  bread: Bread,
+  bankUrl: string,
+  script: string,
+  fill: (dialog: Locator) => Promise<void>,
+) =>
+  act(
+    page,
+    "the note to reach the bank",
+    async () => {
+      await page.goto("/notes");
+      await page.getByRole("button", { name: "Add note" }).click();
+      await page.getByRole("menuitem", { name: "Create note" }).click();
+      const dialog = page
+        .getByRole("dialog")
+        .filter({ hasText: "Create Note" });
+      await pickAccount(dialog, "Bank Account");
+      await selectOption(page, "Script", script);
+      await fill(dialog);
+      const request = await bread.approve(
+        () =>
+          dialog.getByRole("button", { name: "Create", exact: true }).click(),
+        { timeout: TRANSACTION_TIMEOUT },
+      );
+      expect(request).toContain("Confirm Transaction");
+      await settled(page, "the note to be created", () => dialog.isHidden());
+      // From the sidebar: a page load would lose the toast.
+      await page
+        .locator(`a[href="${new URL(bankUrl).pathname}"]`)
+        .first()
+        .click();
+      await expect(page).toHaveURL(bankUrl);
+    },
+    async () => (await bankNotes(page, script).count()) === 1,
+    { retryIf: (error) => error.includes(NOTHING_SENT) },
+  );
 
 // The dialog reads the account's consumable notes once, as it opens: the
 // page can list a note before the client finds it consumable. Open it again
-// until the note is offered.
-const consumeOnlyNote = async (page: Page) => {
+// until the note is offered. Ends once the note is no longer listed.
+const consumeNote = async (page: Page, script: string) => {
+  // Its short ID, which the dialog's options end with.
+  const id = await bankNotes(page, script)
+    .getByRole("button", { name: /^0x/ })
+    .innerText();
   await expect(async () => {
     const open = page
       .getByRole("dialog")
@@ -70,16 +133,23 @@ const consumeOnlyNote = async (page: Page) => {
     }
     const dialog = await newTransaction(page, "consume");
     await dialog.getByRole("combobox").click();
-    await page.getByRole("option").first().click({ timeout: 10_000 });
+    await page
+      .getByRole("option")
+      .filter({ hasText: id })
+      .click({ timeout: 10_000 });
     await expect(dialog.getByRole("combobox")).toHaveText("1 note selected");
   }).toPass({ timeout: TRANSACTION_TIMEOUT });
   await submit(page);
+  await expect(bankNotes(page, script)).toHaveCount(0, {
+    timeout: TRANSACTION_TIMEOUT,
+  });
 };
 
 test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
   logBrowserErrors(page);
-  await bread.fund();
+  const funded = bread.fund();
   let bankUrl = "";
+  let ownFunds = 0;
 
   await test.step("launch the example", async () => {
     await launchExample(page, {
@@ -98,37 +168,30 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
     await selectOption(page, "Transaction script", "init-tx-script");
     await submit(page);
     await expectStorageSlot(page, "bank_account::initialized", /1$/);
+    await page.getByRole("tab", { name: "Information" }).click();
+    ownFunds = await bankVault(page);
+    expect(ownFunds).toBeGreaterThan(0);
   });
 
   await test.step("deposit 1 USDCX with a deposit note", async () => {
+    await funded;
     await bread.connect(page);
-    await page.goto("/notes");
-    await page.getByRole("button", { name: "Add note" }).click();
-    await page.getByRole("menuitem", { name: "Create note" }).click();
-    const dialog = page.getByRole("dialog").filter({ hasText: "Create Note" });
-    await pickAccount(dialog, "Bank Account");
-    await selectOption(page, "Script", "deposit-note");
-    await dialog.getByRole("button", { name: "Add note assets" }).click();
-    await dialog.getByRole("button", { name: "Select asset" }).click();
-    await page.getByRole("menuitemradio", { name: "USDCX" }).click();
-    await dialog.getByLabel("Amount").fill("1");
-    const request = await bread.approve(
-      () => dialog.getByRole("button", { name: "Create", exact: true }).click(),
-      { timeout: TRANSACTION_TIMEOUT },
+    await createBankNote(
+      page,
+      bread,
+      bankUrl,
+      "deposit-note",
+      async (dialog) => {
+        await dialog.getByRole("button", { name: "Add note assets" }).click();
+        await dialog.getByRole("button", { name: "Select asset" }).click();
+        await page.getByRole("menuitemradio", { name: "USDCX" }).click();
+        await dialog.getByLabel("Amount").fill("1");
+      },
     );
-    expect(request).toContain("Confirm Transaction");
-    await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
   });
 
   await test.step("consume the deposit note with the bank", async () => {
-    await page.goto(bankUrl);
-    await expect(bankNotes(page)).toHaveCount(1, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
-    await consumeOnlyNote(page);
-    await expect(bankNotes(page)).toHaveCount(0, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await consumeNote(page, "deposit-note");
     // Balances are in base units: USDCX has 6 decimals.
     await expectStorageSlot(page, BALANCES, /1000000$/);
   });
@@ -152,37 +215,21 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
     balances: RegExp,
   ) => {
     await test.step(`ask for ${amount} USDCX with a withdraw request note`, async () => {
-      await page.goto("/notes");
-      await page.getByRole("button", { name: "Add note" }).click();
-      await page.getByRole("menuitem", { name: "Create note" }).click();
-      const dialog = page
-        .getByRole("dialog")
-        .filter({ hasText: "Create Note" });
-      await pickAccount(dialog, "Bank Account");
-      await selectOption(page, "Script", "withdraw-request-note");
-      // The note's storage, typed by the example's schema: the asset's
-      // faucet, the amount in base units, and the type of the note the bank
-      // pays in.
-      await dialog.getByRole("button", { name: "Select account" }).click();
-      await page.getByRole("menuitemradio", { name: "USDCx Faucet" }).click();
-      await dialog.getByLabel("Amount").fill(String(amount * 1_000_000));
-      await dialog
-        .getByLabel("NoteType (0 PRIVATE, 1 PUBLIC)")
-        .fill(payment === "public" ? "1" : "0");
-      const request = await bread.approve(
-        () =>
-          dialog.getByRole("button", { name: "Create", exact: true }).click(),
-        { timeout: TRANSACTION_TIMEOUT },
-      );
-      expect(request).toContain("Confirm Transaction");
-      await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
+      const fill = async (dialog: Locator) => {
+        // The note's storage, typed by the example's schema: the asset's
+        // faucet, the amount in base units, and the type of the note the bank
+        // pays in.
+        await dialog.getByRole("button", { name: "Select account" }).click();
+        await page.getByRole("menuitemradio", { name: "USDCx Faucet" }).click();
+        await dialog.getByLabel("Amount").fill(String(amount * 1_000_000));
+        await dialog
+          .getByLabel("NoteType (0 PRIVATE, 1 PUBLIC)")
+          .fill(payment === "public" ? "1" : "0");
+      };
+      await createBankNote(page, bread, bankUrl, "withdraw-request-note", fill);
     });
 
     await test.step(`the bank pays it back in a P2ID note (${payment})`, async () => {
-      await page.goto(bankUrl);
-      await expect(bankNotes(page)).toHaveCount(1, {
-        timeout: TRANSACTION_TIMEOUT,
-      });
       const before = await breadUsdcxBalance(bread.walletPage);
       expect(before).not.toBeNull();
       const sent = () => transportRequests.filter((path) => SEND.test(path));
@@ -192,10 +239,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
           SEND.test(route.request().url()) ? route.abort() : route.continue(),
         );
       }
-      await consumeOnlyNote(page);
-      await expect(bankNotes(page)).toHaveCount(0, {
-        timeout: TRANSACTION_TIMEOUT,
-      });
+      await consumeNote(page, "withdraw-request-note");
       await expectStorageSlot(page, BALANCES, balances);
       const undelivered = page
         .getByRole("listitem")
@@ -227,9 +271,11 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
   // A zero balance is no entry: the map is empty again.
   await withdraw(0.25, "private, resent", /KeyValue$/);
 
-  await test.step("the bank's vault is empty again", async () => {
-    // The assets left in the P2ID notes.
+  await test.step("the bank's vault holds its own funds again", async () => {
+    // The deposit left in the P2ID notes: what remains is what the bank was
+    // deployed with, which pays its transactions' fees.
     await page.getByRole("tab", { name: "Information" }).click();
-    await expect(page.getByText(/[\d.]+ USDCX/)).toHaveCount(0);
+    await expect.poll(() => bankVault(page)).toBeLessThanOrEqual(ownFunds);
+    expect(await bankVault(page)).toBeGreaterThan(ownFunds - 0.01);
   });
 });
