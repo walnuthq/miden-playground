@@ -101,9 +101,8 @@ export type Bread = {
   // Funds the wallet with USDCX from Bread's "Fund your wallet" prompt, for
   // tutorials that expect a wallet funded in earlier tutorials. It takes about
   // 30 s, on Bread's own page: start it, open the app and do the steps that
-  // need no wallet, then await it before `connect`. A failure is reported
-  // there, where it's awaited. A funding still running when the test ends is
-  // stopped.
+  // need no wallet, then await it before `connect`. Only that await reports a
+  // failure. A funding still running when the test ends is stopped.
   fund: () => Promise<void>;
   // Disconnects Bread from the Playground (its wallet stays imported).
   disconnect: (page: Page) => Promise<void>;

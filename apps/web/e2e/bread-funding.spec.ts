@@ -1,25 +1,24 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./bread";
 import { startTutorial } from "./tutorial";
 
 // `bread.fund` (./bread.ts) when the faucet refuses: Bread asks it for tokens
-// from its full page, whose requests the test's context can route. The faucet
-// refuses this way when it's rate-limited, over its cap or down (a 4xx, or a
-// 503).
-test("a refused faucet request fails the funding at once, with its cause", async ({
-  context,
-  bread,
-}) => {
-  await context.route(/\/get_tokens\?/, (route) =>
+// from its full page, whose requests can be routed. The faucet refuses this way
+// when it's rate-limited, over its cap or down (a 4xx, or a 503).
+const refuseFunding = (walletPage: Page) =>
+  walletPage.route(/\/get_tokens\?/, (route) =>
     route.fulfill({ status: 400, body: "refused by the e2e test" }),
   );
+
+const REFUSED =
+  "Faucet token request failed with status 400: refused by the e2e test";
+
+test("a refused faucet request fails the funding at once, with its cause", async ({
+  bread,
+}) => {
+  await refuseFunding(bread.walletPage);
   const started = Date.now();
-  const error = await bread.fund().then(
-    () => null,
-    (error: unknown) => error,
-  );
-  expect(String(error)).toContain(
-    "Faucet token request failed with status 400: refused by the e2e test",
-  );
+  await expect(bread.fund()).rejects.toThrow(REFUSED);
   // Bread reports it within seconds: the old poll waited 6 minutes.
   expect(Date.now() - started).toBeLessThan(60_000);
 });
@@ -30,21 +29,18 @@ test("a funding that fails while the app starts is reported where it's awaited",
   page,
   bread,
 }) => {
-  await bread.walletPage.route(/\/get_tokens\?/, (route) =>
-    route.fulfill({ status: 400, body: "refused by the e2e test" }),
-  );
-  const refused = bread.walletPage.waitForResponse(/\/get_tokens\?/);
+  await refuseFunding(bread.walletPage);
   const funded = bread.fund();
   await startTutorial(page, "Timelock P2ID note");
-  await refused;
   await expect(
-    bread.walletPage.getByRole("status").filter({ hasText: /^Failed\. / }),
-  ).toBeVisible();
+    bread.walletPage
+      .getByRole("status")
+      .filter({ hasText: /^Failed\. / })
+      .first(),
+  ).toBeVisible({ timeout: 60_000 });
+  // `fund` polls every 250 ms: give it time to fail before it's awaited.
+  await page.waitForTimeout(1_000);
   await page.getByRole("button", { name: "Create new script" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  // Longer than `fund`'s own poll: it has failed by now.
-  await page.waitForTimeout(1_000);
-  await expect(funded).rejects.toThrow(
-    "Faucet token request failed with status 400: refused by the e2e test",
-  );
+  await expect(funded).rejects.toThrow(REFUSED);
 });

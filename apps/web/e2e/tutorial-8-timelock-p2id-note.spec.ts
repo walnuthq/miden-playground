@@ -11,9 +11,9 @@ import {
 } from "./tutorial";
 
 // The note is created by a new Bread Wallet (see ./bread.ts), funded from its
-// "Fund your wallet" prompt during the first steps. The note script is created and compiled
-// through apps/api and the compile service: run them along with the dev
-// server.
+// "Fund your wallet" prompt during the first steps. The note script is created
+// and compiled through apps/api and the compile service: run them along with
+// the dev server.
 // The tutorial leaves the script's name to the user.
 const SCRIPT_NAME = "timelock-p2id";
 

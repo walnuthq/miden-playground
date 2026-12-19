@@ -10,8 +10,8 @@ import {
 } from "./tutorial";
 
 // The deposit note is created by a new Bread Wallet (see ./bread.ts), funded
-// from its "Fund your wallet" prompt while the bank is deployed, then consumed by the bank (No
-// Auth, so without signing).
+// from its "Fund your wallet" prompt while the bank is deployed, then consumed
+// by the bank (No Auth, so without signing).
 const newTransaction = async (page: Page, type: "consume" | "custom") => {
   await page.getByRole("button", { name: "Create new transaction" }).click();
   await page.getByRole("menuitem", { name: `New ${type} transaction` }).click();

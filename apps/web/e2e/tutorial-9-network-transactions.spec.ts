@@ -17,8 +17,8 @@ import {
 // MASM sources: run apps/api next to the web app, with api-compile.
 //
 // The network note is created by a new Bread Wallet (see ./bread.ts), funded
-// from its "Fund your wallet" prompt during the first steps to pay the fees. The network
-// transaction builder then consumes it, which can take a while.
+// from its "Fund your wallet" prompt during the first steps to pay the fees.
+// The network transaction builder then consumes it, which can take a while.
 test("tutorial 9: network transactions", async ({ page, bread }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);

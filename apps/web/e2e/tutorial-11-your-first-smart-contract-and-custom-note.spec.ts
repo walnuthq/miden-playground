@@ -14,9 +14,9 @@ import {
   tutorialPanel,
 } from "./tutorial";
 
-// The increment note is created by a new Bread Wallet (see ./bread.ts),
-// funded from its "Fund your wallet" prompt during the first steps, then consumed by the
-// counter contract (No Auth, so without signing). Compiling scripts goes
+// The increment note is created by a new Bread Wallet (see ./bread.ts), funded
+// from its "Fund your wallet" prompt during the first steps, then consumed by
+// the counter contract (No Auth, so without signing). Compiling scripts goes
 // through apps/api: run it along with the dev server.
 const createScript = async (
   page: Page,
