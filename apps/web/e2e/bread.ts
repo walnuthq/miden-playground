@@ -421,7 +421,15 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
         await popup
           .getByRole("button", { name: "Connect", exact: true })
           .click();
-        await popup.waitForEvent("close", { timeout: POPUP_TIMEOUT });
+        // Bread can leave its popup open once connected, on its home page: wait
+        // for either, then close it, as in `confirmPopup`.
+        await Promise.race([
+          popup.waitForEvent("close", { timeout: POPUP_TIMEOUT }),
+          connected.waitFor({ timeout: POPUP_TIMEOUT }),
+        ]);
+        if (!popup.isClosed()) {
+          await popup.close();
+        }
       }
       await expect(connected).toBeVisible({ timeout: POPUP_TIMEOUT });
     };

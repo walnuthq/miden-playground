@@ -240,21 +240,13 @@ mockChainTest("mobile: a sandbox fits the screen", async ({ page }) => {
     await editorConsole.getByRole("tab", { name: "Simulate" }).click();
     // Both dropdowns' lists stay on screen.
     const pick = async (trigger: string, option: string) => {
+      await editorConsole.getByRole("button", { name: trigger }).click();
       const item = page.getByRole("menuitemradio", {
         name: option,
         exact: true,
       });
-      // The editor, still loading above the console, can move the layout,
-      // which closes an open list: open it again.
-      await expect(async () => {
-        if (!(await item.isVisible())) {
-          await editorConsole
-            .getByRole("button", { name: trigger })
-            .click({ timeout: 2_000 });
-        }
-        await expectWithinWidth(item);
-        await item.click({ timeout: 2_000 });
-      }).toPass({ timeout: 30_000 });
+      await expectWithinWidth(item);
+      await item.click();
       await expectWithinWidth(
         editorConsole.getByRole("button", { name: option }),
       );
