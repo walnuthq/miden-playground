@@ -65,7 +65,7 @@ const externalizeMidenReact = {
 };
 
 // The wallet adapter's stylesheet imports Inter from Google Fonts, and the
-// entry imports that stylesheet: while Google doesn't answer, no page loads.
+// entry imports that stylesheet: while Google doesn't answer, a page load can hang.
 // Drops the import; main.tsx brings the font from @fontsource. Fails if it's
 // gone, so that an SDK bump that drops it removes this too.
 const noGoogleFonts = {
