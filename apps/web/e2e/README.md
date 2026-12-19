@@ -1,6 +1,6 @@
 # End-to-end tests
 
-Playwright tests for the tutorials, the examples, the script editor (`script-*.spec.ts`: header, Explorer, diagnostics, console layout, shortcuts, MASM highlighting, editor settings), a tutorial's panel next to the script page (`tutorial-layout.spec.ts`: the compact Explorer at 1280 px, the panel's saved width), sharing (`share-and-fork.spec.ts`: a second browser context opens a script's link read-only, is refused by the API, then forks it), the network badge when the node is unreachable (`node-health.spec.ts`: the node's requests are aborted with `context.route`), guardian wallets (`guardian-wallet.spec.ts`: deploys one in a Testnet sandbox, copies its signer key, deletes it and restores it from Miden Guardian with the key; it needs `VITE_GUARDIAN_ENDPOINT_URL`) and the phone layout (`mobile/`). They run against a live Playground. Those that need a real network run on testnet, where transactions are proven and submitted for real: expect minutes per test. The others start on the MockChain and take seconds ([Where a test starts](#where-a-test-starts)). Spec files run in parallel on 4 workers, about 8 minutes for the suite on a good day, or 28 with `--workers=1`: both measured while tutorials 1, 2, 7 and 13 ran on testnet, where they took 30 to 60 s each against 9 to 26 s now. A run whose tests time out and retry takes longer (22.5 minutes on 2026-12-08, all four projects, 8 tests retried, before failed steps were retried in place). Testnet's prover and RPC time out now and then: a failed step is retried in place ([Failures and retries](#failures-and-retries)), then a failing test gets one retry, and one that passes on it is reported as flaky. See `playwright.config.ts` for why 4, and what specs can share.
+Playwright tests for the tutorials, the examples, the script editor (`script-*.spec.ts`: header, Explorer, diagnostics, console layout, shortcuts, MASM highlighting, editor settings), a tutorial's panel next to the script page (`tutorial-layout.spec.ts`: the compact Explorer at 1280 px, the panel's saved width), sharing (`share-and-fork.spec.ts`: a second browser context opens a script's link read-only, is refused by the API, then forks it), the network badge when the node is unreachable (`node-health.spec.ts`: the node's requests are aborted with `context.route`), guardian wallets (`guardian-wallet.spec.ts`: deploys one in a Testnet sandbox, copies its signer key, deletes it and restores it from Miden Guardian with the key; it needs `VITE_GUARDIAN_ENDPOINT_URL`) and the phone layout (`mobile/`). They run against a live Playground. Those that need a real network run on testnet, where transactions are proven and submitted for real: expect minutes per test. The others start on the MockChain and take seconds ([Where a test starts](#where-a-test-starts)). Spec files run in parallel on 6 workers: about 9 minutes for the suite, all four projects, on a 12-core Mac with a good connection, and 11 against production. A slow connection adds minutes, and so do tests that time out and retry. Testnet's prover and RPC time out now and then: a failed step is retried in place ([Failures and retries](#failures-and-retries)), then a failing test gets one retry, and one that passes on it is reported as flaky. See `playwright.config.ts` for why 6, and what specs can share.
 
 ## Prerequisites
 
@@ -36,23 +36,32 @@ pnpm test:e2e --project=mobile-safari          # phone specs on WebKit (iPhone 1
 
 ## Where a test starts
 
-A first visit opens a Testnet sandbox, and the app isn't usable until the testnet node has answered. So a spec picks its start by where it takes `test` from:
+A first visit opens a Testnet sandbox, and the app isn't usable until the testnet node has answered. So a spec picks its start by where it takes `test` from, never from `@playwright/test` (`para-start.spec.ts` fails if one does, see [Para](#para)):
 
 - `./mock-chain-start`: the app starts on the MockChain, on an empty sandbox. For every test that needs no real network once the page is loaded: the editor, menus and dialogs, saved projects, and the tutorials that run on the MockChain. It passes with testnet down.
-- `@playwright/test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, Bread Wallet, Para, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left (`node-health`, `mobile-shell`, `retired-built-ins`, `rust-state-reset`).
+- `./base-test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left (`node-health`, `mobile-shell`, `retired-built-ins`, `rust-state-reset`).
+- `./bread`: the same start, in a browser of its own with Bread Wallet installed and onboarded.
 
 A test that only needs an account to work with deploys it on the MockChain: `counterWorkspace(page, { submit: MOCK_SUBMIT })`, or `deployCounter` in a sandbox from `newMockChainSandbox` when it needs the increment note too. A testnet deploy is a faucet note, a remote proof and a commit, each of which can time out. When the test must stay on Testnet, `importAccount` (`example.ts`) gets it a public account for one read from the node, and `startExample` an example without waiting for its account.
 
-In a file with both, the one that isn't plain `test` is named after its start: `mockChainTest`, or `testnetTest`.
+In a file with two starts, the one that isn't plain `test` is named after its start: `mockChainTest`, or `testnetTest`.
 
 In a test that starts on the MockChain:
 
 - Every request to `*.miden.io` is refused, and fails the test at its end: it belongs on the other start, or has found a bug. If the test leaves for a real network on purpose, as the end of tutorial 14 does, do it with `realNetworks.leaveForTestnet`, which waits for the app to ask Testnet's node. The requests are still refused and the app then fails to start, so do it last.
 - The start has no counter packages and no USDCx Faucet row. `newMockChainSandbox` (`mock-chain.ts`) makes a sandbox with the packages.
-- The network is set once per browser context, so a switch the test makes survives its next page load. A context the test opens itself (`browser.newContext()`) starts on the MockChain too, but refuses nothing until it's given to `blockRealNetworks`.
+- The network is set once per browser context, so a switch the test makes survives its next page load. A context the test opens itself (`browser.newContext()`) starts on the MockChain too, and refuses Para, but not the real networks until it's given to `blockRealNetworks`.
 - The MockChain runs in one tab at a time: a test that needs two working tabs of one browser needs Testnet.
 
 The first visit must stay covered: `node-health.spec.ts` and `mobile/mobile-node-health.spec.ts` open the app with empty storage and wait for Testnet's badge, in each of the four projects. Switching from Testnet to the MockChain is covered by `multi-tab-workspace.spec.ts` (a sandbox), `resume-tutorial.spec.ts` (a tutorial left for an example) and `mockchain-sandbox.spec.ts` ("a tab that simulated starts one") on desktop, and by `mobile/mobile-tutorial.spec.ts` ("a first visit on Testnet starts a MockChain tutorial") on phones, WebKit included.
+
+## Para
+
+Para's provider is mounted for the whole app and loads its portal, its worker and its session on every page, over 100 requests each time. Only tutorial 4 signs in with it, so a test is kept from reaching it unless it opts in: `base-test.ts`, which `mock-chain-start.ts` and `bread.ts` extend, refuses Para's API and portal (`api.` and `app.getpara.com`, and their `beta.` twins that local dev uses) in the test's browser context and in those it opens with `browser.newContext()`. The app starts without them. `logBrowserErrors` leaves these refusals out.
+
+- A test that needs Para says so: `test.use({ usesPara: true })`. Tutorial 4 does, and so does "the app starts with Para reachable" (`para-start.spec.ts`), which catches a Para start that breaks the page.
+- The rest of `getpara.com` isn't refused: `miden-guardian.beta.getpara.com` is a Miden Guardian that Bread Wallet can pick for a new wallet.
+- Refuse Para, don't stub it: its SDK takes an empty answer for an invalid API key, and the page never renders.
 
 ## Failures and retries
 

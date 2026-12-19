@@ -14,10 +14,20 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   // Each test has its own browser store and creates its own accounts, so spec
   // files run in parallel. What they do share can't collide within a run:
-  // tutorial 6's count check tolerates other increments. More workers hit
-  // Para's rate limit (429s at 6).
+  // tutorial 6's count check tolerates other increments.
+  //
+  // Only tutorial 4 and a test of para-start.spec.ts reach Para
+  // (e2e/base-test.ts), whose rate limit held this at 4. The limit is now most
+  // likely the machine. Full suite on 12 cores, 2026-12-19, with no 429 from the
+  // local API in any run:
+  //   4 workers: 11.8 min, load 9.
+  //   6 workers: 9 min twice, load 17, the median test 1.13x as long as at 4.
+  //   8 workers: 9.7 and 10 min, load 25 to 35, the median test 1.5 to 1.7x. One
+  //     of the two runs had two flaky tests of a kind not seen at 4 or 6: a click
+  //     that landed off screen, a note not listed within 3 minutes.
+  //   6 workers against production: 11.2 min, none flaky.
   fullyParallel: false,
-  workers: 4,
+  workers: 6,
   forbidOnly: !!process.env.CI,
   // The last resort, as it replays the whole test: a step whose transaction
   // testnet failed is first retried in place (e2e/settled.ts, logged as

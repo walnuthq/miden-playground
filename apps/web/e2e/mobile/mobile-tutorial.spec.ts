@@ -1,4 +1,5 @@
-import { expect, type Page, test as testnetTest } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test as testnetTest } from "../base-test";
 import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "../mock-chain";
 import { test } from "../mock-chain-start";
 import { openSynced, TESTNET_BADGE } from "../projects-menu";

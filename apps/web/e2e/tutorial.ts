@@ -1,4 +1,10 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  type ConsoleMessage,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
+import { PARA_HOSTS } from "./base-test";
 import { openWhenReady, settled, TRANSACTION_TIMEOUT } from "./settled";
 
 // Most specs take it from here, with the helpers below.
@@ -110,11 +116,18 @@ export const nextStep = async (
   await expectStep(page, current + 1);
 };
 
+// A request e2e/base-test.ts refused, as Chromium reports it (WebKit says
+// nothing): about 30 per page load, which would bury the rest. The exact text,
+// so that Para's own errors are still logged in the tests that use it.
+const isParaRefusal = (message: ConsoleMessage) =>
+  message.text() === "Failed to load resource: net::ERR_FAILED" &&
+  PARA_HOSTS.test(message.location().url);
+
 // Surfaces browser errors and error toasts in the test output, so a failure
 // caused by the app (or testnet) is visible without opening the trace.
 export const logBrowserErrors = (page: Page) => {
   page.on("console", (message) => {
-    if (message.type() === "error") {
+    if (message.type() === "error" && !isParaRefusal(message)) {
       console.log(`[browser error] ${message.text().slice(0, 500)}`);
     }
   });

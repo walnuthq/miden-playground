@@ -1,9 +1,5 @@
-import {
-  expect,
-  type Locator,
-  type Page,
-  test as testnetTest,
-} from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test as testnetTest } from "./base-test";
 import { compileAndWait, createCounterScript, replaceInEditor } from "./editor";
 import {
   deployCounter,
