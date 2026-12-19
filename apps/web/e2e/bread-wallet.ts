@@ -2,8 +2,9 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 
-// What the fixture (./bread.ts) and scripts/mainnet-qa-wallet.ts share. Node runs
-// the script as it is, so nothing here imports another of the suite's files.
+// What scripts/mainnet-qa-wallet.ts shares with the fixture (./bread.ts) and the
+// specs. Node runs the script as it is, and can't resolve the suite's imports,
+// which have no extension: nothing here imports another of its files.
 
 // Makes a Chromium profile kept from an earlier Bread version run the installed
 // one. Call it before launching the profile.

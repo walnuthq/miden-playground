@@ -451,13 +451,16 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       await page.waitForFunction(() => "midenWallet" in window, null, {
         timeout: POPUP_TIMEOUT,
       });
-      const popupPromise = context
-        .waitForEvent("page", { predicate: isConfirmPopup, timeout: 15_000 })
-        .catch(() => null);
       // The Playground reconnects a remembered wallet on load: its prompt can
-      // be open already.
-      const openPopup = context.pages().find(isConfirmPopup);
-      if (!openPopup) {
+      // be open already, or open at any time.
+      let popup = context.pages().find(isConfirmPopup);
+      const onPage = (opened: Page) => {
+        if (isConfirmPopup(opened)) {
+          popup ??= opened;
+        }
+      };
+      context.on("page", onPage);
+      try {
         const selectWallet = page.getByRole("button", {
           name: "Select Wallet",
         });
@@ -466,7 +469,7 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
         // and a look at the connection before each attempt.
         const timeout = 1_000;
         await expect(async () => {
-          if (await connected.isVisible()) {
+          if (popup || (await connected.isVisible())) {
             return;
           }
           // A menu when several wallets are offered (e.g. Bread and Para).
@@ -480,17 +483,19 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
               .click({ timeout });
           }
         }).toPass({ timeout: POPUP_TIMEOUT, intervals: [250] });
+        // An already authorized site is connected without a popup.
+        await expect
+          .poll(
+            async () => popup !== undefined || (await connected.isVisible()),
+            {
+              message: "Bread neither connected nor asked to",
+              timeout: POPUP_TIMEOUT,
+            },
+          )
+          .toBe(true);
+      } finally {
+        context.off("page", onPage);
       }
-      // An already authorized site is connected without a popup.
-      const popup =
-        openPopup ??
-        (await Promise.race([
-          popupPromise,
-          connected
-            .waitFor({ timeout: 15_000 })
-            .then(() => null)
-            .catch(() => null),
-        ]));
       if (popup) {
         // "I understand the risk" is often unchecked, and Connect then fails.
         // It's a visually hidden input under a custom box: click it directly.

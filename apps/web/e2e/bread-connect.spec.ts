@@ -2,9 +2,8 @@ import { expect } from "@playwright/test";
 import { test } from "./bread";
 import { openSynced } from "./projects-menu";
 
-// The app reconnects a wallet it remembers by itself after a page load, and
-// "Select Wallet" goes away meanwhile: `bread.connect` (./bread.ts) waits for
-// either.
+// After a page load, the app reconnects a wallet it remembers by itself, and
+// "Select Wallet" goes away: `bread.connect` (./bread.ts) must not wait for it.
 test("connecting right after a page load, while the app reconnects by itself", async ({
   page,
   bread,

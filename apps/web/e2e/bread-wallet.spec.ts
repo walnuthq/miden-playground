@@ -62,6 +62,9 @@ test("a kept profile runs the extension's installed version, not the one it cach
     await install("2.0.0");
     await dropCachedWorker(userDataDir);
     expect(await runningVersion()).toBe("2.0.0");
+    // Dropped before every launch, so mostly without an update.
+    await dropCachedWorker(userDataDir);
+    expect(await runningVersion()).toBe("2.0.0");
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 5 });
   }
