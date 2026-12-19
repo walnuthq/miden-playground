@@ -55,9 +55,9 @@ const bankNotes = (page: Page) =>
     .getByRole("row")
     .filter({ has: page.getByRole("button", { name: "Open menu" }) });
 
-// What Bread says of a transaction that failed before it was sent: creating
-// its note again can't make two.
-const NOTHING_SENT = /nothing was sent|was not sent|no funds moved/i;
+// The app's toast when Bread says that nothing was sent: creating the note
+// again can't make two.
+const NOTHING_SENT = "Bread Wallet didn't send the transaction.";
 
 // Creates a note for the bank with Bread, whose dialog `fill` completes, and
 // waits on the bank's page until it's listed. Bread proves and submits after
@@ -97,7 +97,7 @@ const createBankNote = (
       await expect(page).toHaveURL(bankUrl);
     },
     async () => (await bankNotes(page).count()) === 1,
-    { retryable: (error) => NOTHING_SENT.test(error) },
+    { retryIf: (error) => error.includes(NOTHING_SENT) },
   );
 
 // The dialog reads the account's consumable notes once, as it opens: the

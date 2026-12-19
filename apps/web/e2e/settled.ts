@@ -82,14 +82,14 @@ export const settled = async (
 export type ActOptions = {
   timeout?: number;
   // 0: fail at once, for what can't be repeated (a MockChain failure isn't
-  // transient, a wallet's approval is a new request).
+  // transient, a wallet's approval is a new request, unless `retryIf` can tell).
   retries?: number;
   // Repeating it is harmless even if the failed attempt reached the node, like
   // a deploy, which makes a new account each time.
   repeatable?: boolean;
-  // Whether what the app reported can be tried again (default: always), for a
+  // Whether to try again given what the app reported (default: always), for a
   // failure whose text tells whether the transaction left.
-  retryable?: (error: string) => boolean;
+  retryIf?: (error: string) => boolean;
   // What tries again, when it isn't `action`.
   retry?: () => Promise<unknown>;
 };
@@ -108,7 +108,7 @@ export const act = async (
     timeout,
     retries = MAX_RETRIES,
     repeatable = false,
-    retryable = () => true,
+    retryIf = () => true,
     retry = action,
   }: ActOptions = {},
 ) => {
@@ -128,7 +128,7 @@ export const act = async (
         if (
           !(error instanceof ActionFailed) ||
           attempt >= retries ||
-          !retryable(error.message)
+          !retryIf(error.message)
         ) {
           throw error;
         }

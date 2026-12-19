@@ -38,6 +38,6 @@ test("a transaction that fails in Bread Wallet after its approval is reported", 
   await expect(
     page
       .getByRole("listitem")
-      .filter({ hasText: "Bread Wallet didn't complete the transaction." }),
+      .filter({ hasText: "Bread Wallet didn't send the transaction." }),
   ).toContainText("queued: nothing was sent");
 });

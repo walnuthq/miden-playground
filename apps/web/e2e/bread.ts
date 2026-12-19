@@ -312,8 +312,8 @@ export const test = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       };
       context.on("page", onPage);
       try {
-        // A wallet's request isn't repeated: Bread submits the transaction
-        // itself, so nothing here tells whether it landed.
+        // A wallet's request isn't repeated here: Bread submits the
+        // transaction itself, after its approval.
         await act(
           page,
           "Bread's popup to open",

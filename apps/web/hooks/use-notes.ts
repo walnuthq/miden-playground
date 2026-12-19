@@ -133,7 +133,7 @@ const useNotes = () => {
       scripts,
     });
     // console.log(note.script().root());
-    // Verified once submitted: the verification service imports the note
+    // Verified once committed: the verification service imports the note
     // from the node. Read its ID now: the note array below takes the note.
     const noteId = note.id().toString();
     const verifyNote = () => {
@@ -155,8 +155,8 @@ const useNotes = () => {
         transactionRequestBuilder.withFeeConversionSalt(randomWord());
     }
     const transactionRequest = transactionRequestBuilder.build();
-    // Resolves to whether the transaction was submitted: Para reports a
-    // rejected signature as null, Bread Wallet throws.
+    // Resolves to whether the transaction was submitted, or queued by Bread
+    // Wallet: Para reports a rejected signature as null, Bread throws.
     if (isParaWallet(senderAccount)) {
       const submitted = !!(await submitWithPara(transactionRequest));
       if (submitted) {

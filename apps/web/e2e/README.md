@@ -76,7 +76,7 @@ What is never retried in place:
 
 - **A bare timeout**: the transaction may have landed, and a second one would double it.
 - **A failure after the transaction was sent to the node** (`SubmitProvenTx`): the app shows the same error when only the answer, or the sync that follows, was lost. Deploys are the exception (`repeatable: true`), as each makes a new account.
-- **What a wallet approves** (Bread, Para), guardian proposals and the faucet's Mint buttons: each attempt is a new request, which may have landed. They fail at once. Bread proves and submits after its approval, and the app shows an error toast when that fails (`wallet-failure.spec.ts`): wait with `settled` on the same page, since a page load loses the toast. The Miden Bank spec creates its note again when Bread's text says nothing was sent (`act`'s `retryable`).
+- **What a wallet approves** (Bread, Para), guardian proposals and the faucet's Mint buttons: each attempt is a new request, and the first may have landed. They fail at once. The Miden Bank spec is the exception: it creates its note again when the app reports that Bread sent nothing (`act`'s `retryIf`). Bread proves and submits after its approval, and the app shows an error toast when that fails (`wallet-failure.spec.ts`): wait with `settled` on the same page, since a page load loses the toast.
 - **The MockChain** (`MOCK_SUBMIT`) and compiles: nothing there depends on testnet, so a failure isn't transient.
 
 A test that provokes a failure on purpose does it with its own waits, not these helpers. `step-retry.spec.ts` covers the retry itself, by aborting requests to the prover and the node.
