@@ -1,18 +1,31 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./base-test";
 import { createCounterScript } from "./editor";
 import { counterWorkspace, startExample } from "./example";
+import {
+  clientPanics,
+  createWallet,
+  expectMockChainBadge,
+  MOCK_CHAIN_BADGE,
+  MOCK_CHAIN_STORE,
+  MOCK_SUBMIT,
+  newMockChainSandbox,
+} from "./mock-chain";
+import { test as mockChainTest } from "./mock-chain-start";
 import {
   clickProjectsItem,
   closeMenu,
   networkBadge,
   openProjectsMenu,
+  openSynced,
   switcher,
 } from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
-// What can happen while a workspace is being replaced: the store is cleared,
-// then the next one is imported. That takes milliseconds, too little to hit by
-// timing, so these tests hold the switch open at that point.
+// What can happen while a workspace is being replaced: a real network's store
+// is deleted, then the next one is imported; the MockChain's is replaced by the
+// import. That takes milliseconds, too little to hit by timing, so these tests
+// hold the switch open right before the import.
 
 declare global {
   interface Window {
@@ -41,10 +54,14 @@ const newTestnetSandbox = async (page: Page) => {
   });
 };
 
-const openProject = (page: Page, name: string) =>
-  clickProjectsItem(page, `${name} Testnet`);
+const openProject = (
+  page: Page,
+  name: string,
+  network: "Testnet" | "MockChain" = "Testnet",
+) => clickProjectsItem(page, `${name} ${network}`);
 
-// Holds the next switch right after it cleared the store, until
+// Holds the next switch right before its import, a real network's store
+// already deleted, until
 // `window.releaseStoreClear()`. clearMidenStorage starts by listing the
 // databases: this deletes them there, waits, and has nothing left for it.
 const holdNextStoreClear = (page: Page) =>
@@ -115,54 +132,58 @@ const savedStore = (page: Page, name: string) =>
 
 // A second switch during the first one's import ends on the second workspace,
 // with its own store.
-test("a second switch during an import gets its own store", async ({
-  page,
-}) => {
-  logBrowserErrors(page);
-  await counterWorkspace(page);
-  await saveAs(page, "With account");
-  await newTestnetSandbox(page);
-  await saveAs(page, "Empty");
-  // Opening the active project wouldn't switch.
-  await saveAs(page, "Current");
+mockChainTest(
+  "a second switch during an import gets its own store",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    // The app recovers from a crash of the client with a toast only.
+    const panics = clientPanics(page);
+    await counterWorkspace(page, { submit: MOCK_SUBMIT });
+    await saveAs(page, "With account");
+    await newMockChainSandbox(page);
+    await saveAs(page, "Empty");
+    // Opening the active project wouldn't switch.
+    await saveAs(page, "Current");
 
-  await holdNextStoreClear(page);
-  await openProject(page, "Empty");
-  await page.waitForFunction(() => !!window.releaseStoreClear);
-  await openProject(page, "With account");
-  // The second one is queued once the menu's action is done: it reads the
-  // project from IndexedDB, then sets the app's `nextState`. Neither shows in
-  // the page (the menu closes before, the switcher's label and the Save item
-  // already reflect the first switch), so there is no condition to wait on
-  // without a test hook in the app; this is the time that read takes.
-  await page.waitForTimeout(1_000);
-  await releaseStoreClear(page);
+    await holdNextStoreClear(page);
+    await openProject(page, "Empty", "MockChain");
+    await page.waitForFunction(() => !!window.releaseStoreClear);
+    await openProject(page, "With account", "MockChain");
+    // The second one is queued once the menu's action is done: it reads the
+    // project from IndexedDB, then sets the app's `nextState`. Neither shows in
+    // the page (the menu closes before, the switcher's label and the Save item
+    // already reflect the first switch), so there is no condition to wait on
+    // without a test hook in the app; this is the time that read takes.
+    await page.waitForTimeout(1_000);
+    await releaseStoreClear(page);
 
-  await expect(switcher(page)).toContainText("With account", {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  await expect(page.getByRole("row", { name: /Counter Contract/ })).toBeVisible(
-    { timeout: TRANSACTION_TIMEOUT },
-  );
-  // Syncing again, on the store the second project saved.
-  await expect(networkBadge(page)).toContainText(/#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  await saveAs(page, "Saved after");
-  const after = await savedStore(page, "Saved after");
-  const expected = await savedStore(page, "With account");
-  const accounts = (dump: string) =>
-    (JSON.parse(dump) as { accountCode: unknown[] }).accountCode.length;
-  expect(accounts(expected)).toBeGreaterThan(0);
-  expect(accounts(after)).toBe(accounts(expected));
-});
+    await expect(switcher(page)).toContainText("With account", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await expect(
+      page.getByRole("row", { name: /Counter Contract/ }),
+    ).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
+    await expectMockChainBadge(page);
+    // On the store the second project saved.
+    await saveAs(page, "Saved after");
+    const after = await savedStore(page, "Saved after");
+    const expected = await savedStore(page, "With account");
+    const accounts = (dump: string) =>
+      (JSON.parse(dump) as { accountCode: unknown[] }).accountCode.length;
+    expect(accounts(expected)).toBeGreaterThan(0);
+    expect(accounts(after)).toBe(accounts(expected));
+    expect(panics).toEqual([]);
+  },
+);
 
 // Saving during a switch would write the store being replaced over the project.
+// On Testnet: a switch deletes a real network's store before the import, while
+// the MockChain's is only replaced by it.
 test("saving during a switch leaves the project as it was", async ({
   page,
 }) => {
   logBrowserErrors(page);
-  await page.goto("/");
+  await openSynced(page, "/");
   await newTestnetSandbox(page);
   await saveAs(page, "Mine");
   await saveAs(page, "Other");
@@ -194,30 +215,35 @@ test("saving during a switch leaves the project as it was", async ({
 
 // A store that can't be imported, in a switch without a fallback of its own,
 // must not leave the app waiting forever.
-test("a failed import starts a new sandbox", async ({ page }) => {
+mockChainTest("a failed import starts a new sandbox", async ({ page }) => {
   logBrowserErrors(page);
-  await counterWorkspace(page);
-  await expect(networkBadge(page)).toContainText(/#\d+/, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-  // The next time the client's store is opened, it fails: that's the import.
-  await page.evaluate(() => {
-    const open = indexedDB.open.bind(indexedDB);
-    indexedDB.open = (name, version) => {
-      if (name.toLowerCase().includes("miden")) {
-        indexedDB.open = open;
+  const panics = clientPanics(page);
+  await counterWorkspace(page, { submit: MOCK_SUBMIT });
+  await expectMockChainBadge(page);
+  // The next import fails: it starts by clearing the store's tables, which
+  // nothing else does.
+  await page.evaluate((store) => {
+    const { clear } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.clear = function () {
+      if (this.transaction.db.name === store) {
+        IDBObjectStore.prototype.clear = clear;
         throw new Error("Store import failed (test).");
       }
-      return open(name, version);
+      return clear.call(this);
     };
-  });
+  }, MOCK_CHAIN_STORE);
+  // Not `newMockChainSandbox`: it loads the page, which would undo the above.
   await switcher(page).click();
-  await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
+  await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
 
+  // The API compiles the new sandbox's counter scripts first.
   await expect(page.getByText("The workspace couldn't be opened.")).toBeVisible(
     { timeout: TRANSACTION_TIMEOUT },
   );
-  await expect(switcher(page)).toContainText("Testnet sandbox");
+  await expect(
+    page.getByText("A new sandbox was started instead."),
+  ).toBeVisible();
+  await expect(switcher(page)).toContainText("MockChain sandbox");
   await expect(page.getByRole("row", { name: /Counter Contract/ })).toHaveCount(
     0,
   );
@@ -226,38 +252,44 @@ test("a failed import starts a new sandbox", async ({ page }) => {
   await expect(
     menu.getByRole("menuitem", { name: "Save", exact: true }),
   ).not.toHaveAttribute("aria-disabled", "true");
+  await closeMenu(page);
+  // Nor on a store and a chain that disagree: the client still transacts.
+  await createWallet(page, "Wallet A");
+  expect(panics).toEqual([]);
 });
 
 // Opening the project that's already open must not throw away what changed
 // since its last save.
-test("clicking the active project keeps unsaved work", async ({ page }) => {
-  logBrowserErrors(page);
-  await page.goto("/");
-  await newTestnetSandbox(page);
-  await saveAs(page, "Mine");
-  await createCounterScript(page);
-  // The script page's header has a badge of its own.
-  await page.getByRole("link", { name: "Accounts" }).first().click();
-  await expect(page).toHaveURL(/\/accounts$/);
-  const imports: string[] = [];
-  page.on("console", (message) => {
-    if (message.text().includes("Store imported successfully.")) {
-      imports.push(message.text());
-    }
-  });
+mockChainTest(
+  "clicking the active project keeps unsaved work",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    await openSynced(page, "/", MOCK_CHAIN_BADGE);
+    await saveAs(page, "Mine");
+    await createCounterScript(page);
+    // The script page's header has a badge of its own.
+    await page.getByRole("link", { name: "Accounts" }).first().click();
+    await expect(page).toHaveURL(/\/accounts$/);
+    const imports: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("Store imported successfully.")) {
+        imports.push(message.text());
+      }
+    });
 
-  await openProject(page, "Mine");
-  await expect(page).toHaveURL(/\/accounts$/);
-  // Waits for a re-import that must not happen. The URL assertion above
-  // already waited for navigation, and the header has no idle indicator to
-  // wait on instead, so this is longer than a reload of the project takes.
-  await page.waitForTimeout(5_000);
-  expect(imports).toEqual([]);
-  await expect(switcher(page)).toContainText("Mine");
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await page.getByRole("link", { name: "Scripts" }).first().click();
-  await expect(page.getByText("counter-account").first()).toBeVisible();
-});
+    await openProject(page, "Mine", "MockChain");
+    await expect(page).toHaveURL(/\/accounts$/);
+    // Waits for a re-import that must not happen. The URL assertion above
+    // already waited for navigation, and the header has no idle indicator to
+    // wait on instead, so this is longer than a reload of the project takes.
+    await page.waitForTimeout(5_000);
+    expect(imports).toEqual([]);
+    await expect(switcher(page)).toContainText("Mine");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await page.getByRole("link", { name: "Scripts" }).first().click();
+    await expect(page.getByText("counter-account").first()).toBeVisible();
+  },
+);
 
 // A deploy that fails is tried once: each attempt asks the faucet for funds,
 // and tells the user again. Its toast offers to try again.
@@ -293,73 +325,76 @@ test("a failed example deploy doesn't retry by itself", async ({ page }) => {
 });
 
 // A database read that fails says so: the project is still there, not deleted.
-test("a failed project read doesn't claim the project is gone", async ({
-  page,
-}) => {
-  logBrowserErrors(page);
-  await page.goto("/");
-  await newTestnetSandbox(page);
-  await saveAs(page, "Mine");
-  await saveAs(page, "Other");
-  await page.evaluate(() => {
-    const { get } = IDBObjectStore.prototype;
-    IDBObjectStore.prototype.get = function (key) {
-      if (this.name === "projects") {
-        IDBObjectStore.prototype.get = get;
-        throw new Error("Read failed (test).");
-      }
-      return get.call(this, key);
-    };
-  });
-  await openProject(page, "Mine");
-  await expect(page.getByText("Mine couldn't be opened.")).toBeVisible();
-  await expect(page.getByText(/couldn't be read/)).toBeVisible();
-  await expect(page.getByText(/It was deleted/)).toHaveCount(0);
-  await expect(switcher(page)).toContainText("Other");
-  // It's still there: the next try opens it.
-  await openProject(page, "Mine");
-  await expect(switcher(page)).toContainText("Mine", {
-    timeout: TRANSACTION_TIMEOUT,
-  });
-});
+mockChainTest(
+  "a failed project read doesn't claim the project is gone",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    await openSynced(page, "/", MOCK_CHAIN_BADGE);
+    await saveAs(page, "Mine");
+    await saveAs(page, "Other");
+    await page.evaluate(() => {
+      const { get } = IDBObjectStore.prototype;
+      IDBObjectStore.prototype.get = function (key) {
+        if (this.name === "projects") {
+          IDBObjectStore.prototype.get = get;
+          throw new Error("Read failed (test).");
+        }
+        return get.call(this, key);
+      };
+    });
+    await openProject(page, "Mine", "MockChain");
+    await expect(page.getByText("Mine couldn't be opened.")).toBeVisible();
+    await expect(page.getByText(/couldn't be read/)).toBeVisible();
+    await expect(page.getByText(/It was deleted/)).toHaveCount(0);
+    await expect(switcher(page)).toContainText("Other");
+    // It's still there: the next try opens it.
+    await openProject(page, "Mine", "MockChain");
+    await expect(switcher(page)).toContainText("Mine", {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+  },
+);
 
 // A blank or taken name says what's wrong, and the dialog stays open.
-test("the save dialog refuses blank and duplicate names", async ({ page }) => {
-  logBrowserErrors(page);
-  await page.goto("/");
-  await newTestnetSandbox(page);
-  await saveAs(page, "Mine");
+mockChainTest(
+  "the save dialog refuses blank and duplicate names",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    await openSynced(page, "/", MOCK_CHAIN_BADGE);
+    await saveAs(page, "Mine");
 
-  await clickProjectsItem(page, "Save as…");
-  const dialog = page.getByRole("dialog", { name: "Save Project As" });
-  const name = dialog.getByLabel("Name");
-  const save = dialog.getByRole("button", { name: "Save", exact: true });
-  const projectRows = async () => {
-    const menu = await openProjectsMenu(page);
-    const count = await menu
-      .getByRole("menuitem", { name: /Testnet$/ })
-      .count();
-    await closeMenu(page);
-    return count;
-  };
+    await clickProjectsItem(page, "Save as…");
+    const dialog = page.getByRole("dialog", { name: "Save Project As" });
+    const name = dialog.getByLabel("Name");
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    // "Share project…" ends with the network too: "Not on MockChain".
+    const projectRows = async () => {
+      const menu = await openProjectsMenu(page);
+      const count = await menu
+        .getByRole("menuitem", { name: /^(?!Share project).*MockChain$/ })
+        .count();
+      await closeMenu(page);
+      return count;
+    };
 
-  await name.fill("   ");
-  await save.click();
-  await expect(dialog.getByText("Enter a name.")).toBeVisible();
-  await expect(dialog).toBeVisible();
+    await name.fill("   ");
+    await save.click();
+    await expect(dialog.getByText("Enter a name.")).toBeVisible();
+    await expect(dialog).toBeVisible();
 
-  // Whatever the case and the spaces around it.
-  await name.fill(" mine ");
-  await expect(dialog.getByText("Enter a name.")).toHaveCount(0);
-  await save.click();
-  await expect(
-    dialog.getByText("A project with this name already exists."),
-  ).toBeVisible();
-  await expect(dialog).toBeVisible();
+    // Whatever the case and the spaces around it.
+    await name.fill(" mine ");
+    await expect(dialog.getByText("Enter a name.")).toHaveCount(0);
+    await save.click();
+    await expect(
+      dialog.getByText("A project with this name already exists."),
+    ).toBeVisible();
+    await expect(dialog).toBeVisible();
 
-  await name.fill("Mine 2");
-  await save.click();
-  await expect(dialog).toBeHidden();
-  await expect(switcher(page)).toContainText("Mine 2");
-  expect(await projectRows()).toBe(2);
-});
+    await name.fill("Mine 2");
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(switcher(page)).toContainText("Mine 2");
+    expect(await projectRows()).toBe(2);
+  },
+);

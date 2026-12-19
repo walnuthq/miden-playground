@@ -1,6 +1,12 @@
-import { expect, type Page, test } from "@playwright/test";
-import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
-import { networkBadge, switcher, TESTNET_BADGE } from "./projects-menu";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./base-test";
+import { createWallet, expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
+import {
+  networkBadge,
+  openSynced,
+  switcher,
+  TESTNET_BADGE,
+} from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 // One workspace per browser: the tabs share the persisted app state, the
@@ -17,26 +23,13 @@ const STORE_GONE = "block with number 0 not found";
 const SYNC_PERIODS_MS = 12_000;
 
 const openAccounts = async (page: Page, network: RegExp) => {
-  await page.goto("/accounts");
-  await expect(networkBadge(page)).toContainText(network, {
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  await openSynced(page, "/accounts", network);
 };
 
 const newSandbox = async (page: Page, name: "Testnet" | "MockChain") => {
   await switcher(page).click();
   await page.getByRole("menuitem", { name: `New ${name} sandbox` }).click();
   await expect(page).toHaveURL(/\/accounts$/, { timeout: MOCK_TIMEOUT });
-};
-
-const createWallet = async (page: Page, name: string) => {
-  await page.getByRole("button", { name: "Create new account" }).click();
-  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: TRANSACTION_TIMEOUT });
-  await expect(page.getByRole("row", { name: new RegExp(name) })).toBeVisible();
 };
 
 // The messages a page logs about a store that's gone, from now on.

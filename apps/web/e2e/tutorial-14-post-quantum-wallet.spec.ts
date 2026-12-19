@@ -1,10 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   expectMockChainBadge,
   leaveAndResume,
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
 } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import {
   changeKeyButton,
   changeSigningKey,
@@ -59,8 +60,7 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, TITLE);
-  // The tutorial starts from Testnet: the switch to its chain is over once
-  // the badge names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/accounts$/);
 

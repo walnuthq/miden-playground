@@ -1,28 +1,20 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { launchExample } from "./example";
-import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test } from "./base-test";
+import { startExample } from "./example";
+import { expectMockChainBadge, MOCK_SUBMIT, MOCK_TIMEOUT } from "./mock-chain";
+import { test as mockChainTest } from "./mock-chain-start";
 import { expectTestnetBadge } from "./projects-menu";
+import { submitDialog } from "./settled";
 import {
   expectStep,
   logBrowserErrors,
   nextStep,
   startTutorial,
-  TRANSACTION_TIMEOUT,
+  tutorialCard,
 } from "./tutorial";
 
 const tutorial1 = "Create and fund a wallet";
 const tutorial2 = "Transfer assets between wallets";
-
-// A tutorial card on the home page, all tutorials shown.
-const tutorialCard = async (page: Page, title: string) => {
-  await page.goto("/");
-  const showAll = page.getByRole("button", { name: /Show all \d+ tutorials/ });
-  await expect(showAll).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
-  await showAll.click();
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByText(title, { exact: true }) });
-};
 
 const resumeTutorial = async (page: Page, title: string) => {
   const card = await tutorialCard(page, title);
@@ -39,8 +31,7 @@ const startTutorial1WithWallet = async (page: Page) => {
   await page.getByRole("button", { name: "Create new account" }).click();
   await page.getByRole("menuitem", { name: "Create new wallet" }).click();
   const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
   const walletRow = page.getByRole("row", { name: /Wallet A/ });
   await expect(walletRow).toBeVisible();
   const walletId =
@@ -62,7 +53,7 @@ const expectTutorial1Resumed = async (page: Page, wallet: () => Locator) => {
 
 // Leaving a tutorial saves it (app state and client store), and starting it
 // again from the home page resumes it, until it's restarted.
-test("resume a tutorial left for another one", async ({ page }) => {
+mockChainTest("resume a tutorial left for another one", async ({ page }) => {
   logBrowserErrors(page);
   let wallet = () => page.getByRole("row");
 
@@ -125,10 +116,11 @@ test("resume a tutorial left for an example or a sandbox", async ({ page }) => {
   const wallet = await startTutorial1WithWallet(page);
 
   await test.step("leave it for an example", async () => {
-    await launchExample(page, {
-      title: "Counter Contract",
-      accountName: "Counter Contract",
-    });
+    // Not `launchExample`: its account is still being deployed when the
+    // tutorial is resumed, which abandons the deploy.
+    await startExample(page);
+    await expectTestnetBadge(page);
+    await expect(wallet()).toBeHidden();
     await expectTutorial1Resumed(page, wallet);
   });
 
@@ -147,64 +139,66 @@ test("resume a tutorial left for an example or a sandbox", async ({ page }) => {
 
 // A saved project the running client refuses to import (here, stamped by a
 // newer client, as after a rollback) starts the tutorial over instead.
-test("start over when saved progress can't be restored", async ({ page }) => {
-  logBrowserErrors(page);
-  const wallet = await startTutorial1WithWallet(page);
-  await startTutorial(page, tutorial2);
-  await expectMockChainBadge(page);
-  // Its setup is workspace work: the next switch would wait for it anyway.
-  await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
-    timeout: MOCK_TIMEOUT,
-  });
-
-  await test.step("stamp the saved store with a newer client", async () => {
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const open = indexedDB.open("PlaygroundProjects");
-          open.onerror = () => reject(open.error);
-          open.onsuccess = () => {
-            const database = open.result;
-            const transaction = database.transaction("projects", "readwrite");
-            const projects = transaction.objectStore("projects");
-            const key = "tutorial:create-and-fund-wallet";
-            const get = projects.get(key);
-            get.onsuccess = () => {
-              const project = get.result;
-              const store = JSON.parse(project.store);
-              for (const setting of store.settings) {
-                if (setting.key === "clientVersion") {
-                  setting.value.data = btoa("99.0.0");
-                }
-              }
-              projects.put({ ...project, store: JSON.stringify(store) }, key);
-            };
-            transaction.oncomplete = () => {
-              database.close();
-              resolve();
-            };
-            transaction.onerror = () => reject(transaction.error);
-          };
-        }),
-    );
-  });
-
-  await test.step("resuming starts tutorial 1 over", async () => {
-    await resumeTutorial(page, tutorial1);
-    await expect(
-      page.getByText("Your saved progress couldn't be restored."),
-    ).toBeVisible({ timeout: 60_000 });
-    await expectStep(page, 1);
+mockChainTest(
+  "start over when saved progress can't be restored",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    const wallet = await startTutorial1WithWallet(page);
+    await startTutorial(page, tutorial2);
     await expectMockChainBadge(page);
-    await expect(page).toHaveURL(/\/accounts$/);
-    await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible();
-    await expect(wallet()).toBeHidden();
-    // The fresh store works: a new wallet can be created.
-    await page.getByRole("button", { name: "Create new account" }).click();
-    await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-    const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-    await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
-    await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible();
-  });
-});
+    // Its setup is workspace work: the next switch would wait for it anyway.
+    await expect(page.getByRole("row", { name: /Wallet B/ })).toBeVisible({
+      timeout: MOCK_TIMEOUT,
+    });
+
+    await test.step("stamp the saved store with a newer client", async () => {
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            const open = indexedDB.open("PlaygroundProjects");
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const database = open.result;
+              const transaction = database.transaction("projects", "readwrite");
+              const projects = transaction.objectStore("projects");
+              const key = "tutorial:create-and-fund-wallet";
+              const get = projects.get(key);
+              get.onsuccess = () => {
+                const project = get.result;
+                const store = JSON.parse(project.store);
+                for (const setting of store.settings) {
+                  if (setting.key === "clientVersion") {
+                    setting.value.data = btoa("99.0.0");
+                  }
+                }
+                projects.put({ ...project, store: JSON.stringify(store) }, key);
+              };
+              transaction.oncomplete = () => {
+                database.close();
+                resolve();
+              };
+              transaction.onerror = () => reject(transaction.error);
+            };
+          }),
+      );
+    });
+
+    await test.step("resuming starts tutorial 1 over", async () => {
+      await resumeTutorial(page, tutorial1);
+      await expect(
+        page.getByText("Your saved progress couldn't be restored."),
+      ).toBeVisible({ timeout: 60_000 });
+      await expectStep(page, 1);
+      await expectMockChainBadge(page);
+      await expect(page).toHaveURL(/\/accounts$/);
+      await expect(page.getByRole("row", { name: /MDN Faucet/ })).toBeVisible();
+      await expect(wallet()).toBeHidden();
+      // The fresh store works: a new wallet can be created.
+      await page.getByRole("button", { name: "Create new account" }).click();
+      await page.getByRole("menuitem", { name: "Create new wallet" }).click();
+      const dialog = page.getByRole("dialog", { name: "Create Wallet" });
+      await submitDialog(dialog, "Create", MOCK_SUBMIT);
+      await expect(page.getByRole("row", { name: /Wallet A/ })).toBeVisible();
+    });
+  },
+);

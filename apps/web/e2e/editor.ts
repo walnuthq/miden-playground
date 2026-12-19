@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import { selectOption, TRANSACTION_TIMEOUT } from "./tutorial";
+import { act, openWhenReady } from "./settled";
+import { selectOption } from "./tutorial";
 
 // Monaco loads lazily, renders only visible lines and splits them into
 // tokens: check its models rather than the page text.
@@ -79,6 +80,21 @@ export const replaceInEditor = async (
 // counter-account in 3.9 s.` or `… in 3.9 s (1 warning).`.
 export const COMPILED = /^Compiled \S+ in \d+\.\d s/;
 
+// Compiles the open script and waits for the console to say so. The API
+// compiles it, so a failed request isn't testnet's: no retry.
+export const compileAndWait = async (page: Page) => {
+  const compiled = page.getByText(COMPILED);
+  // The console keeps the earlier compiles' lines.
+  const before = await compiled.count();
+  await act(
+    page,
+    "the script to compile",
+    () => page.getByRole("button", { name: /^(Re-)?compile$/i }).click(),
+    async () => (await compiled.count()) > before,
+    { retries: 0 },
+  );
+};
+
 // The script page's breadcrumb: the script's name, a dot while it's edited
 // since its last compile, and its compile status.
 export const scriptHeader = (page: Page) => {
@@ -96,10 +112,11 @@ export const scriptHeader = (page: Page) => {
 // An editable script with the counter contract's source, for specs that only
 // need the editor: it deploys nothing. It starts as a draft, until compiled.
 export const createCounterScript = async (page: Page) => {
-  await page.goto("/scripts");
   const create = page.getByRole("button", { name: "Create new script" });
   // The app shell shows it disabled until the client is ready.
-  await expect(create).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
+  await openWhenReady(page, "/scripts", (options) =>
+    expect(create).toBeEnabled(options),
+  );
   await create.click();
   const dialog = page.getByRole("dialog").filter({ hasText: "Create Script" });
   await dialog.getByLabel("Name").fill("counter-account");

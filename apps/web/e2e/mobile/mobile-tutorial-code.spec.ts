@@ -1,12 +1,13 @@
-import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, selectedLine, waitForEditorText } from "../editor";
+import { expect, type Page } from "@playwright/test";
+import { test } from "../base-test";
+import { compileAndWait, selectedLine, waitForEditorText } from "../editor";
 import { expectMockChainBadge } from "../mock-chain";
+import { test as mockChainTest } from "../mock-chain-start";
 import {
   logBrowserErrors,
   nextStep,
   selectOption,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "../tutorial";
 import { closePanel, expectNoHorizontalOverflow } from "./layout";
@@ -33,13 +34,6 @@ const createScript = async (
   await nextStep(page);
 };
 
-const compile = async (page: Page) => {
-  await page.getByRole("button", { name: "Compile", exact: true }).click();
-  await expect(page.getByText(COMPILED).last()).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
-};
-
 // The open source editor's text.
 const editorSource = (page: Page) =>
   page.evaluate(
@@ -55,55 +49,55 @@ const editorSource = (page: Page) =>
         ?.getValue() ?? "",
   );
 
-test("mobile: tutorial 7's increment, added by its button", async ({
-  page,
-}) => {
-  logBrowserErrors(page);
-  const panel = tutorialPanel(page);
-  await startTutorial(page, "Deploy a counter contract");
-  // Tutorial 7 runs on the MockChain: the switch is over once the badge
-  // names it.
-  await expectMockChainBadge(page);
-  await createScript(page, {
-    name: "my-counter",
-    type: "Account Component",
-    example: "Counter Contract",
-  });
+mockChainTest(
+  "mobile: tutorial 7's increment, added by its button",
+  async ({ page }) => {
+    logBrowserErrors(page);
+    const panel = tutorialPanel(page);
+    await startTutorial(page, "Deploy a counter contract");
+    // On a MockChain of its own.
+    await expectMockChainBadge(page);
+    await createScript(page, {
+      name: "my-counter",
+      type: "Account Component",
+      example: "Counter Contract",
+    });
 
-  await test.step("the editor is read-only", async () => {
-    await waitForEditorText(page, "add.1");
-    const before = await editorSource(page);
-    // Focused rather than clicked: the open tutorial panel covers part of
-    // the editor, and the point to click varies with the engine's layout.
-    await page.locator(".monaco-editor textarea").first().focus();
-    await page.keyboard.type("typed");
-    expect(await editorSource(page)).toBe(before);
-  });
+    await test.step("the editor is read-only", async () => {
+      await waitForEditorText(page, "add.1");
+      const before = await editorSource(page);
+      // Focused rather than clicked: the open tutorial panel covers part of
+      // the editor, and the point to click varies with the engine's layout.
+      await page.locator(".monaco-editor textarea").first().focus();
+      await page.keyboard.type("typed");
+      expect(await editorSource(page)).toBe(before);
+    });
 
-  await test.step("Show in editor closes the panel on the selection", async () => {
-    await panel.root
-      .getByRole("button", { name: "Show in editor" })
-      .last()
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Open tutorial" }),
-    ).toBeVisible();
-    await expect.poll(() => selectedLine(page)).toMatch(/^\s*add\.1$/);
-    await page.getByRole("button", { name: "Open tutorial" }).click();
-  });
+    await test.step("Show in editor closes the panel on the selection", async () => {
+      await panel.root
+        .getByRole("button", { name: "Show in editor" })
+        .last()
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Open tutorial" }),
+      ).toBeVisible();
+      await expect.poll(() => selectedLine(page)).toMatch(/^\s*add\.1$/);
+      await page.getByRole("button", { name: "Open tutorial" }).click();
+    });
 
-  await test.step("2. change the increment and compile", async () => {
-    await panel.root
-      .getByRole("button", { name: "Change it to add.5 for me" })
-      .click();
-    await waitForEditorText(page, "add.5");
-    await expect(
-      panel.root.getByRole("button", { name: "Increment value changed" }),
-    ).toBeDisabled();
-    await compile(page);
-    await nextStep(page);
-  });
-});
+    await test.step("2. change the increment and compile", async () => {
+      await panel.root
+        .getByRole("button", { name: "Change it to add.5 for me" })
+        .click();
+      await waitForEditorText(page, "add.5");
+      await expect(
+        panel.root.getByRole("button", { name: "Increment value changed" }),
+      ).toBeDisabled();
+      await compileAndWait(page);
+      await nextStep(page);
+    });
+  },
+);
 
 test("mobile: tutorial 8's timelock, added by its buttons", async ({
   page,
@@ -148,7 +142,7 @@ test("mobile: tutorial 8's timelock, added by its buttons", async ({
     await waitForEditorText(page, "lte assert.err=ERR_P2ID_TIMELOCKED");
     await expect(addedButtons).toHaveCount(4);
     await expect(addButtons).toHaveCount(0);
-    await compile(page);
+    await compileAndWait(page);
     // Moving on creates the Test Wallet, the note's target account.
     await nextStep(page);
   });
@@ -185,7 +179,7 @@ test("mobile: tutorial 12's reset_count, added by its button", async ({
     await expect(
       panel.root.getByRole("button", { name: "Added" }),
     ).toBeVisible();
-    await compile(page);
+    await compileAndWait(page);
     await nextStep(page);
   });
 });

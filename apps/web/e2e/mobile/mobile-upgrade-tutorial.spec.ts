@@ -1,17 +1,19 @@
-import { expect, type Page, test } from "@playwright/test";
-import { COMPILED, waitForEditorText } from "../editor";
+import { expect, type Page } from "@playwright/test";
+import { compileAndWait, waitForEditorText } from "../editor";
 import { componentRow, invoke, invokeAndSubmit } from "../example";
 import {
   expectMockChainBadge,
   MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
   MOCK_TIMEOUT,
 } from "../mock-chain";
+import { test } from "../mock-chain-start";
+import { submitDialog } from "../settled";
 import {
   logBrowserErrors,
   nextStep,
   selectOption,
   startTutorial,
-  TRANSACTION_TIMEOUT,
   tutorialPanel,
 } from "../tutorial";
 import {
@@ -56,8 +58,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Upgrade a contract");
-  // The tutorial starts from Testnet: the switch to its chain is over once
-  // the badge names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expectPanelFits(page);
 
@@ -73,10 +74,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     await dialog.getByRole("button", { name: "Create" }).click();
     await expect(page).toHaveURL(/\/scripts\/[0-9a-f-]{36}$/);
     await waitForEditorText(page, "add.1");
-    await page.getByRole("button", { name: "Compile", exact: true }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await expectNoHorizontalOverflow(page);
     // The compile that completes the step opens the panel.
     await nextStep(page);
@@ -97,8 +95,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     await upgradable.click();
     await expect(upgradable).toBeChecked();
     await expectWithinDialog(upgradable, dialog);
-    await dialog.getByRole("button", { name: "Deploy" }).click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Deploy", MOCK_SUBMIT);
     await openPanel(page);
     await nextStep(page);
     await expectPanelFits(page);
@@ -109,7 +106,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     await openAccount(page);
     await page.getByRole("tab", { name: "Components" }).click();
     await expectNoHorizontalOverflow(page);
-    await invokeAndSubmit(page, "increment_count");
+    await invokeAndSubmit(page, "increment_count", MOCK_SUBMIT);
     await expectCount(page, 1);
     await openPanel(page);
     await nextStep(page);
@@ -123,10 +120,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
       .getByRole("button", { name: "Change it to add.5 for me" })
       .click();
     await waitForEditorText(page, "add.5");
-    await page.getByRole("button", { name: "Compile", exact: true }).click();
-    await expect(page.getByText(COMPILED).last()).toBeVisible({
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await compileAndWait(page);
     await nextStep(page);
     await expectPanelFits(page);
   });
@@ -175,8 +169,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
     const upgrade = dialog.getByRole("button", { name: "Upgrade" });
     await expect(upgrade).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expectWithinDialog(upgrade, dialog);
-    await upgrade.click();
-    await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+    await submitDialog(dialog, "Upgrade", MOCK_SUBMIT);
     await page.getByRole("tab", { name: "Components" }).click();
     await expect(
       page.getByText("Changed since deploy", { exact: true }),
@@ -189,7 +182,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
   await test.step("7. increment it again", async () => {
     await closePanel(page, 7);
     await expectCount(page, 1);
-    await invokeAndSubmit(page, "increment_count");
+    await invokeAndSubmit(page, "increment_count", MOCK_SUBMIT);
     await expectCount(page, 6);
     const bar = page.getByRole("button", { name: "Open tutorial" });
     if (await bar.isVisible()) {

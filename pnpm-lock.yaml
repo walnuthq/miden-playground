@@ -307,6 +307,9 @@ importers:
       '@fontsource-variable/geist-mono':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource/inter':
+        specifier: 5.3.1
+        version: 5.3.1
       '@getpara/evm-wallet-connectors':
         specifier: 3.32.0
         version: 3.32.0(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(@wagmi/core@3.6.10(@tanstack/query-core@5.108.7)(@types/react@19.3.4)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@7.0.2)(zod@3.22.4)))(debug@4.4.3(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(viem@2.58.14(typescript@7.0.2)(zod@3.22.4))(wagmi@3.7.12(@safe-global/safe-apps-provider@0.18.6(typescript@7.0.2)(zod@3.22.4))(@safe-global/safe-apps-sdk@9.1.0(typescript@7.0.2)(zod@3.22.4))(@tanstack/query-core@5.108.7)(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(@walletconnect/ethereum-provider@2.23.0(@types/react@19.3.4)(react@19.3.1)(typescript@7.0.2)(zod@3.22.4))(react@19.3.1)(typescript@7.0.2)(viem@2.58.14(typescript@7.0.2)(zod@3.22.4)))(zod@3.22.4)
@@ -995,6 +998,9 @@ packages:
 
   '@fontsource-variable/geist@5.3.1':
     resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
+
+  '@fontsource/inter@5.3.1':
+    resolution: {integrity: sha512-RaUCOltVCcHt10SO6RK5+93r+TfQkvgqZNetztdxEfEwb/+nLNGrDryDKg3giaDv5w5b9jL3WGFh4PIBUHhRHw==}
 
   '@getpara/core-sdk@3.32.0':
     resolution: {integrity: sha512-faRBKKmJMp0c+B2zVEvxZNHe16EeHhKqgooefkMfP1duKgFUZwfil9Nx6dipGWQs02cUe2ktguNUdfxzi7MRgQ==}
@@ -6551,6 +6557,8 @@ snapshots:
   '@fontsource-variable/geist-mono@5.3.1': {}
 
   '@fontsource-variable/geist@5.3.1': {}
+
+  '@fontsource/inter@5.3.1': {}
 
   '@getpara/core-sdk@3.32.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:

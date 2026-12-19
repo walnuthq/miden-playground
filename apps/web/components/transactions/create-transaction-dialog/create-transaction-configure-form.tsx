@@ -40,6 +40,7 @@ import type {
 } from "@/lib/types/transaction";
 import { formatAmount, parseAmount } from "@/lib/utils/asset";
 import { toSafeNumber } from "@/lib/utils/safe-amount";
+import { reportWalletFailure } from "@/lib/wallet-transaction";
 import {
   accountAddress,
   clientCreateTransactionFromScript,
@@ -266,6 +267,7 @@ const CreateTransactionConfigureForm = ({
                 const adapter = wallet.adapter as MidenWalletAdapter;
                 const txId = await adapter.requestSend(transaction);
                 console.info({ txId });
+                reportWalletFailure(adapter.waitForTransaction(txId));
                 closeCreateTransactionDialog();
               }
             }

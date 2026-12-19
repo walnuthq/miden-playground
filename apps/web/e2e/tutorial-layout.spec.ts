@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   replaceInEditor,
   scriptHeader,
@@ -6,6 +6,7 @@ import {
   waitForEditorText,
 } from "./editor";
 import { expectMockChainBadge } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import {
   logBrowserErrors,
   nextStep,
@@ -75,8 +76,7 @@ test("tutorial layout: compact Explorer, panel width", async ({ page }) => {
 
   await test.step("tutorial 7: create the script", async () => {
     await startTutorial(page, "Deploy a counter contract");
-    // Tutorial 7 runs on the MockChain: the switch is over once the badge
-    // names it.
+    // On a MockChain of its own.
     await expectMockChainBadge(page);
     await page.getByRole("button", { name: "Create new script" }).click();
     const dialog = page

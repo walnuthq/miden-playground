@@ -64,6 +64,30 @@ const externalizeMidenReact = {
       : undefined,
 };
 
+// The wallet adapter's stylesheet imports Inter from Google Fonts, and the
+// entry imports that stylesheet: while Google doesn't answer, a page load can hang.
+// Drops the import; main.tsx brings the font from @fontsource. Fails if it's
+// gone, so that an SDK bump that drops it removes this too.
+const noGoogleFonts = {
+  name: "no-google-fonts",
+  enforce: "pre",
+  transform: {
+    filter: { id: /\/miden-wallet-adapter\/dist\/styles\.css$/ },
+    handler: (code) => {
+      const local = code.replace(
+        /@import url\("https:\/\/fonts\.googleapis\.com\/[^"]*"\);/,
+        "",
+      );
+      if (local === code) {
+        throw new Error(
+          "no-google-fonts: the wallet adapter's stylesheet no longer imports Google Fonts. Remove this plugin, and @fontsource/inter if its font isn't Inter any more.",
+        );
+      }
+      return { code: local, map: null };
+    },
+  },
+} satisfies Plugin;
+
 // Cloudflare Web Analytics' beacon, when its site token is set (.env.production
 // only, so no other build reports). Inserted as text: transformIndexHtml's tag
 // attributes would escape the JSON's quotes with backslashes, which HTML doesn't
@@ -237,6 +261,7 @@ const precompressWasm = {
 export default defineConfig({
   plugins: [
     stubs,
+    noGoogleFonts,
     react(),
     tailwindcss(),
     // Para needs these Node builtins (what paraVitePlugin adds).
