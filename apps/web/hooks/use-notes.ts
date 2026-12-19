@@ -16,6 +16,7 @@ import useScripts from "@/hooks/use-scripts";
 import { verifyNoteFromPackageId } from "@/lib/api";
 import type { NetworkId } from "@/lib/types/network";
 import type { InputNote, NoteType } from "@/lib/types/note";
+import { reportWalletFailure } from "@/lib/wallet-transaction";
 import {
   clientCreateNoteFromScript,
   clientGetNotesById,
@@ -68,7 +69,7 @@ const useNotes = () => {
   const { client } = useMiden();
   const { accounts, isParaWallet } = useAccounts();
   const { scripts } = useScripts();
-  const { requestTransaction } = useWallet();
+  const { requestTransaction, waitForTransaction } = useWallet();
   const { submitWithPara } = useParaTransaction();
   const addNote = (inputNote: InputNote) =>
     dispatch({ type: "ADD_NOTE", payload: { inputNote } });
@@ -163,7 +164,7 @@ const useNotes = () => {
       }
       return submitted;
     }
-    if (!requestTransaction) {
+    if (!requestTransaction || !waitForTransaction) {
       return false;
     }
     const customTransaction = new CustomTransaction(
@@ -176,6 +177,7 @@ const useNotes = () => {
       payload: customTransaction,
     });
     console.info({ txId });
+    reportWalletFailure(waitForTransaction(txId));
     verifyNote();
     return true;
   };

@@ -1,7 +1,7 @@
-import type { Page } from "@playwright/test";
-import { breadUsdcxBalance, expect, test } from "./bread";
+import type { Locator, Page } from "@playwright/test";
+import { type Bread, breadUsdcxBalance, expect, test } from "./bread";
 import { componentRow, launchExample } from "./example";
-import { settled, submitDialog } from "./settled";
+import { act, settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   pickAccount,
@@ -55,6 +55,51 @@ const bankNotes = (page: Page) =>
     .getByRole("row")
     .filter({ has: page.getByRole("button", { name: "Open menu" }) });
 
+// What Bread says of a transaction that failed before it was sent: creating
+// its note again can't make two.
+const NOTHING_SENT = /nothing was sent|was not sent|no funds moved/i;
+
+// Creates a note for the bank with Bread, whose dialog `fill` completes, and
+// waits on the bank's page until it's listed. Bread proves and submits after
+// its approval, so it can still fail then, which the app reports with a toast.
+const createBankNote = (
+  page: Page,
+  bread: Bread,
+  bankUrl: string,
+  script: string,
+  fill: (dialog: Locator) => Promise<void>,
+) =>
+  act(
+    page,
+    "the note to reach the bank",
+    async () => {
+      await page.goto("/notes");
+      await page.getByRole("button", { name: "Add note" }).click();
+      await page.getByRole("menuitem", { name: "Create note" }).click();
+      const dialog = page
+        .getByRole("dialog")
+        .filter({ hasText: "Create Note" });
+      await pickAccount(dialog, "Bank Account");
+      await selectOption(page, "Script", script);
+      await fill(dialog);
+      const request = await bread.approve(
+        () =>
+          dialog.getByRole("button", { name: "Create", exact: true }).click(),
+        { timeout: TRANSACTION_TIMEOUT },
+      );
+      expect(request).toContain("Confirm Transaction");
+      await settled(page, "the note to be created", () => dialog.isHidden());
+      // From the sidebar: a page load would lose the toast.
+      await page
+        .locator(`a[href="${new URL(bankUrl).pathname}"]`)
+        .first()
+        .click();
+      await expect(page).toHaveURL(bankUrl);
+    },
+    async () => (await bankNotes(page).count()) === 1,
+    { retryable: (error) => NOTHING_SENT.test(error) },
+  );
+
 // The dialog reads the account's consumable notes once, as it opens: the
 // page can list a note before the client finds it consumable. Open it again
 // until the note is offered.
@@ -102,29 +147,21 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
 
   await test.step("deposit 1 USDCX with a deposit note", async () => {
     await bread.connect(page);
-    await page.goto("/notes");
-    await page.getByRole("button", { name: "Add note" }).click();
-    await page.getByRole("menuitem", { name: "Create note" }).click();
-    const dialog = page.getByRole("dialog").filter({ hasText: "Create Note" });
-    await pickAccount(dialog, "Bank Account");
-    await selectOption(page, "Script", "deposit-note");
-    await dialog.getByRole("button", { name: "Add note assets" }).click();
-    await dialog.getByRole("button", { name: "Select asset" }).click();
-    await page.getByRole("menuitemradio", { name: "USDCX" }).click();
-    await dialog.getByLabel("Amount").fill("1");
-    const request = await bread.approve(
-      () => dialog.getByRole("button", { name: "Create", exact: true }).click(),
-      { timeout: TRANSACTION_TIMEOUT },
+    await createBankNote(
+      page,
+      bread,
+      bankUrl,
+      "deposit-note",
+      async (dialog) => {
+        await dialog.getByRole("button", { name: "Add note assets" }).click();
+        await dialog.getByRole("button", { name: "Select asset" }).click();
+        await page.getByRole("menuitemradio", { name: "USDCX" }).click();
+        await dialog.getByLabel("Amount").fill("1");
+      },
     );
-    expect(request).toContain("Confirm Transaction");
-    await settled(page, "the note to be created", () => dialog.isHidden());
   });
 
   await test.step("consume the deposit note with the bank", async () => {
-    await page.goto(bankUrl);
-    await expect(bankNotes(page)).toHaveCount(1, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
     await consumeOnlyNote(page);
     await expect(bankNotes(page)).toHaveCount(0, {
       timeout: TRANSACTION_TIMEOUT,
@@ -152,37 +189,21 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
     balances: RegExp,
   ) => {
     await test.step(`ask for ${amount} USDCX with a withdraw request note`, async () => {
-      await page.goto("/notes");
-      await page.getByRole("button", { name: "Add note" }).click();
-      await page.getByRole("menuitem", { name: "Create note" }).click();
-      const dialog = page
-        .getByRole("dialog")
-        .filter({ hasText: "Create Note" });
-      await pickAccount(dialog, "Bank Account");
-      await selectOption(page, "Script", "withdraw-request-note");
-      // The note's storage, typed by the example's schema: the asset's
-      // faucet, the amount in base units, and the type of the note the bank
-      // pays in.
-      await dialog.getByRole("button", { name: "Select account" }).click();
-      await page.getByRole("menuitemradio", { name: "USDCx Faucet" }).click();
-      await dialog.getByLabel("Amount").fill(String(amount * 1_000_000));
-      await dialog
-        .getByLabel("NoteType (0 PRIVATE, 1 PUBLIC)")
-        .fill(payment === "public" ? "1" : "0");
-      const request = await bread.approve(
-        () =>
-          dialog.getByRole("button", { name: "Create", exact: true }).click(),
-        { timeout: TRANSACTION_TIMEOUT },
-      );
-      expect(request).toContain("Confirm Transaction");
-      await settled(page, "the note to be created", () => dialog.isHidden());
+      const fill = async (dialog: Locator) => {
+        // The note's storage, typed by the example's schema: the asset's
+        // faucet, the amount in base units, and the type of the note the bank
+        // pays in.
+        await dialog.getByRole("button", { name: "Select account" }).click();
+        await page.getByRole("menuitemradio", { name: "USDCx Faucet" }).click();
+        await dialog.getByLabel("Amount").fill(String(amount * 1_000_000));
+        await dialog
+          .getByLabel("NoteType (0 PRIVATE, 1 PUBLIC)")
+          .fill(payment === "public" ? "1" : "0");
+      };
+      await createBankNote(page, bread, bankUrl, "withdraw-request-note", fill);
     });
 
     await test.step(`the bank pays it back in a P2ID note (${payment})`, async () => {
-      await page.goto(bankUrl);
-      await expect(bankNotes(page)).toHaveCount(1, {
-        timeout: TRANSACTION_TIMEOUT,
-      });
       const before = await breadUsdcxBalance(bread.walletPage);
       expect(before).not.toBeNull();
       const sent = () => transportRequests.filter((path) => SEND.test(path));

@@ -87,6 +87,9 @@ export type ActOptions = {
   // Repeating it is harmless even if the failed attempt reached the node, like
   // a deploy, which makes a new account each time.
   repeatable?: boolean;
+  // Whether what the app reported can be tried again (default: always), for a
+  // failure whose text tells whether the transaction left.
+  retryable?: (error: string) => boolean;
   // What tries again, when it isn't `action`.
   retry?: () => Promise<unknown>;
 };
@@ -105,6 +108,7 @@ export const act = async (
     timeout,
     retries = MAX_RETRIES,
     repeatable = false,
+    retryable = () => true,
     retry = action,
   }: ActOptions = {},
 ) => {
@@ -121,7 +125,11 @@ export const act = async (
         await settled(page, what, done, { timeout });
         return;
       } catch (error) {
-        if (!(error instanceof ActionFailed) || attempt >= retries) {
+        if (
+          !(error instanceof ActionFailed) ||
+          attempt >= retries ||
+          !retryable(error.message)
+        ) {
           throw error;
         }
         if (sent && !repeatable) {
