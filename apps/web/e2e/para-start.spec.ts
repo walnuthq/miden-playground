@@ -5,6 +5,7 @@ import { PARA_HOSTS } from "./base-test";
 import { MOCK_CHAIN_BADGE } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { networkBadge, openSynced } from "./projects-menu";
+import { logBrowserErrors } from "./tutorial";
 
 // What Para's SDK calls on each page load, in both its environments.
 const PARA_URLS = [
@@ -29,6 +30,31 @@ const answering = (page: Page) =>
     return urls.filter((_, index) => answered[index]);
   }, PARA_URLS);
 
+// What Para's SDK logs for a call that failed without a reason.
+const PARA_ERROR = "ParaApiError: Unknown error";
+
+// Starts the app until Para's SDK has logged that error, and returns what
+// `logBrowserErrors` printed of it.
+const printedParaErrors = async (page: Page) => {
+  const printed: string[] = [];
+  const { log } = console;
+  console.log = (...args: unknown[]) => {
+    printed.push(args.join(" "));
+    log(...args);
+  };
+  try {
+    logBrowserErrors(page);
+    const failed = page.waitForEvent("console", (message) =>
+      message.text().startsWith(PARA_ERROR),
+    );
+    await openSynced(page, "/", MOCK_CHAIN_BADGE);
+    await failed;
+  } finally {
+    console.log = log;
+  }
+  return printed.filter((line) => line.includes(PARA_ERROR));
+};
+
 test("a test that doesn't use Para can't reach it", async ({
   page,
   browser,
@@ -44,8 +70,21 @@ test("a test that doesn't use Para can't reach it", async ({
   await context.close();
 });
 
+test("Para's errors aren't logged for a test that can't reach it", async ({
+  page,
+}) => {
+  expect(await printedParaErrors(page)).toEqual([]);
+});
+
 test.describe("with Para", () => {
   test.use({ usesPara: true });
+
+  // Stubbed, unlike elsewhere: the SDK logs the same error for an answer that
+  // gives no reason, and here it has to be one Para isn't refused for.
+  test("Para's errors are logged", async ({ page }) => {
+    await page.route(PARA_HOSTS, (route) => route.fulfill({ status: 500 }));
+    expect(await printedParaErrors(page)).not.toEqual([]);
+  });
 
   // The one start outside tutorial 4 with Para reachable.
   test("the app starts with Para reachable", async ({ page }) => {

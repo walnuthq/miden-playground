@@ -31,4 +31,13 @@ test("a page load that hangs is tried once more", async ({ page }) => {
   await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE);
   expect(held).toBeGreaterThan(0);
   expect(documents).toBe(2);
+  // In the reports too, not only in the log.
+  expect(test.info().annotations).toEqual([
+    {
+      type: "reload",
+      description: expect.stringMatching(
+        /^The page didn't load: \/accounts \(/,
+      ),
+    },
+  ]);
 });
