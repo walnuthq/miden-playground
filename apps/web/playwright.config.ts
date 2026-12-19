@@ -45,6 +45,13 @@ export default defineConfig({
     // Transactions get their own longer timeouts; anything else that takes
     // this long is a locator that will never match.
     actionTimeout: 60_000,
+    // A load (`goto`, `reload`) waits for the `load` event, which a request
+    // nobody answers (a CDN, a font) holds forever: without this, until the
+    // test's timeout. Not below a minute: headless WebKit needs about 30 s
+    // against production. It reaches the contexts a test or fixture makes
+    // itself too (`browser.newContext()`, Bread Wallet's persistent one).
+    // `openWhenReady` (e2e/settled.ts) loads the page once more.
+    navigationTimeout: 60_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

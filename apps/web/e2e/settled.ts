@@ -18,10 +18,17 @@ const MAX_RETRIES = 2;
 // The node's RPC that takes a proven transaction.
 const SUBMIT_REQUEST = /\/SubmitProvenTx$/;
 
-// Error toasts about a transaction that went through, whose private note
-// didn't reach its recipient (hooks/use-transactions.ts): not a failure of it.
-const UNDELIVERED_NOTE =
-  /A private note wasn't delivered\.|The private note couldn't be sent\./;
+// Error toasts that aren't the step's failure, which waits on for its own
+// signal:
+// - a transaction that went through, whose private note didn't reach its
+//   recipient (hooks/use-transactions.ts);
+// - Bread Wallet couldn't tell what became of a transaction it queued
+//   (lib/wallet-transaction.ts): it may well have landed. Its other toast,
+//   "Bread Wallet didn't send the transaction.", is a failure.
+const NOT_A_FAILURE = [
+  /A private note wasn't delivered\.|The private note couldn't be sent\./,
+  /^Bread Wallet couldn't confirm the transaction\./,
+];
 
 // The app reported that an action failed: with an error toast, or where `done`
 // looks for it, which then throws this.
@@ -41,7 +48,9 @@ const takeErrors = async (page: Page) => {
         return `${text("title")} ${text("description")}`.trim();
       }),
     );
-  return errors.filter((error) => !UNDELIVERED_NOTE.test(error));
+  return errors.filter(
+    (error) => !NOT_A_FAILURE.some((pattern) => pattern.test(error)),
+  );
 };
 
 // Waits for `done`, and fails at once if the app shows an error toast first.
@@ -178,19 +187,32 @@ export const submitDialog = (
 };
 
 // Opens `url` and waits for the client with `ready`, an assertion given its
-// timeout, reloading the page once before giving up: a start that hangs
-// doesn't recover by itself.
+// timeout, loading the page once more before giving up: a start that hangs
+// doesn't recover by itself, nor does a load that never ends (a request
+// nobody answers holds the `load` event until the config's
+// navigationTimeout).
 export const openWhenReady = async (
   page: Page,
   url: string,
   ready: (options: { timeout: number }) => Promise<unknown>,
 ) => {
-  await page.goto(url);
+  let loaded = false;
   try {
+    await page.goto(url);
+    loaded = true;
     await ready({ timeout: CLIENT_READY_TIMEOUT });
-  } catch {
-    console.info(`[reload] The client isn't ready on ${url}`);
-    await page.reload();
+  } catch (error) {
+    // Any failed load, not only one that timed out: a refused connection too.
+    const reason = (error instanceof Error ? error.message : String(error))
+      .split("\n")[0]
+      ?.slice(0, 200);
+    console.info(
+      loaded
+        ? `[reload] The client isn't ready on ${url}`
+        : `[reload] The page didn't load: ${url} (${reason})`,
+    );
+    // A load given up may have left the previous page: open `url` again.
+    await (loaded ? page.reload() : page.goto(url));
     await ready({ timeout: CLIENT_READY_TIMEOUT });
   }
 };
