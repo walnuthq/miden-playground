@@ -29,10 +29,29 @@ Para test accounts only exist in Para's BETA environment (local dev), so tutoria
 pnpm bread-wallet                              # from the repo root
 cd apps/web
 pnpm test:e2e                                  # all specs
+pnpm test:e2e:quick                            # only the tests that start on the MockChain
 pnpm test:e2e e2e/example-miden-bank.spec.ts   # one spec
 pnpm test:e2e --project=chromium               # desktop specs only
 pnpm test:e2e --project=mobile-safari          # phone specs on WebKit (iPhone 14)
 ```
+
+## The quick run
+
+`pnpm test:e2e:quick` runs every test that starts on the MockChain, and no other, on the four projects. It takes the same arguments as `pnpm test:e2e` (`--project`, a file name, `--workers`), and passes with testnet unreachable. It takes about 4.5 minutes, against about 10 for the full run. Run it while working on the script editor, a menu, a dialog, or a tutorial that runs on the MockChain.
+
+A test is in it because of where it takes `test` from ([Where a test starts](#where-a-test-starts)), so there is nothing to tag. In a quick run, the `test` of `base-test.ts` and `bread.ts` declares nothing (`quick.ts`): their tests aren't listed as skipped, and no Bread Wallet browser starts. `quick-run.spec.ts`, in the `chromium` project of both runs, compares their lists, and fails if the quick one has another test or lacks one. It reads each test's start in its spec's imports, so a spec imports its `test` from one of the three files rather than extending one.
+
+It doesn't cover:
+
+- the tutorials and examples that run on testnet, and deploys there;
+- Bread Wallet, and signing with Para;
+- the first visit, which opens a Testnet sandbox, the node's health, and the header of a tutorial that needs a wallet;
+- most of saved projects (`projects`), opening a project's link (`project-link`), and two tabs on one workspace (`multi-tab-workspace`). It has a MockChain sandbox's projects, and most of `workspace-switch`;
+- the state left by an earlier version, but for `legacy-components`.
+
+The full run is still needed before merging a change to any of these, to what every transaction goes through, to the app's start, or to the version of the SDK or Bread Wallet.
+
+It isn't offline. It needs the web app and the API, local or those of `PLAYWRIGHT_BASE_URL`: scripts compile on the API, and a new MockChain sandbox gets its counter packages from it. The editor's loader and stylesheet come from a CDN: an outage fails the tests that open it. One test (`para-start.spec.ts`) waits for Para to answer.
 
 ## Where a test starts
 
