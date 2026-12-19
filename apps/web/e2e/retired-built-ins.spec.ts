@@ -1,14 +1,14 @@
 import { expect, type Page } from "@playwright/test";
-import { test } from "./base-test";
 import { scriptHeader } from "./editor";
 import { expectMockChainBadge } from "./mock-chain";
+import { test } from "./mock-chain-start";
 import { logBrowserErrors, startTutorial, tutorialPanel } from "./tutorial";
 
 // The MASM counter was a built-in script until every tutorial compiled real
 // packages. A state persisted before then holds a copy of it, which no code
 // refreshes or removes: it must stay out of the user's scripts, as when it was
-// a built-in (retiredScriptIds, next to the built-ins' list). No testnet
-// transaction, no API.
+// a built-in (retiredScriptIds, next to the built-ins' list). It starts on the
+// MockChain: no real network, no API.
 const RETIRED = "counter-contract";
 // The same copy under an id the app doesn't know: one of the user's.
 const CONTROL = "some-old-script";
