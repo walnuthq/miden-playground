@@ -18,12 +18,12 @@ export default defineConfig({
   //
   // Only tutorial 4 and a test of para-start.spec.ts reach Para
   // (e2e/base-test.ts), whose rate limit held this at 4. The limit is now most
-  // likely the machine. Full suite on 12 cores, twice at each count, on a good
-  // connection (2026-12-19):
+  // likely the machine: the local API answered no 429 in any of these runs. Full
+  // suite on 12 cores, twice at each count, on a good connection (2026-12-19),
+  // with the median test's time against that at 4:
   //   4 workers: 12.0 and 12.2 min, load 8.
-  //   6 workers: 9.1 and 10.4 min, load 16, the median test 1.25x as long as at
-  //     4.
-  //   8 workers: 9.4 and 12.8 min, load 24 to 30, the median test 1.6x.
+  //   6 workers: 9.1 and 10.4 min, load 16, 1.25x.
+  //   8 workers: 9.4 and 12.8 min, load 24 to 30, 1.6x.
   // The longer run at 6 and at 8 each had a flaky test, whose second attempt is
   // in its time. Against production, 6 workers took 11.2 min.
   fullyParallel: false,
