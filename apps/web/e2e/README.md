@@ -47,7 +47,7 @@ It doesn't cover:
 - Bread Wallet, and signing with Para;
 - the first visit, which opens a Testnet sandbox, the node's health, and the header of a tutorial that needs a wallet;
 - most of saved projects (`projects`), opening a project's link (`project-link`), and two tabs on one workspace (`multi-tab-workspace`). It has a MockChain sandbox's projects, and most of `workspace-switch`;
-- the state left by an earlier version, but for `legacy-components`.
+- the state left by an earlier version, but for `legacy-components` and `retired-built-ins`.
 
 The full run is still needed before merging a change to any of these, to what every transaction goes through, to the app's start, or to the version of the SDK or Bread Wallet.
 
@@ -58,7 +58,7 @@ It isn't offline. It needs the web app and the API, local or those of `PLAYWRIGH
 A first visit opens a Testnet sandbox, and the app isn't usable until the testnet node has answered. So a spec picks its start by where it takes `test` from, never from `@playwright/test` (`para-start.spec.ts` fails if one does, see [Para](#para)):
 
 - `./mock-chain-start`: the app starts on the MockChain, on an empty sandbox. For every test that needs no real network once the page is loaded: the editor, menus and dialogs, saved projects, and the tutorials that run on the MockChain. It passes with testnet down.
-- `./base-test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left (`node-health`, `mobile-shell`, `retired-built-ins`, `rust-state-reset`).
+- `./base-test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left (`node-health`, `mobile-shell`, `rust-state-reset`).
 - `./bread`: the same start, in a browser of its own with Bread Wallet installed and onboarded.
 
 A test that only needs an account to work with deploys it on the MockChain: `counterWorkspace(page, { submit: MOCK_SUBMIT })`, or `deployCounter` in a sandbox from `newMockChainSandbox` when it needs the increment note too. A testnet deploy is a faucet note, a remote proof and a commit, each of which can time out. When the test must stay on Testnet, `importAccount` (`example.ts`) gets it a public account for one read from the node, and `startExample` an example without waiting for its account.
@@ -86,10 +86,10 @@ Para's provider is mounted for the whole app and loads its portal, its worker an
 
 A failed attempt costs what testnet took to fail, not the whole timeout, and the failed step alone is done again. `settled.ts` has the helpers; use them in a new spec rather than a long `toBeHidden` or `toBeVisible`:
 
-- `settled(page, what, done)` waits for `done` and fails at once if the app shows an error toast, whatever its text. `nextStep` and `openLink` (`tutorial.ts`) wait this way.
+- `settled(page, what, done)` waits for `done` and fails at once if the app shows an error toast, whatever its text, but for two that don't say the step failed: a private note that wasn't delivered, and "Bread Wallet couldn't confirm the transaction.", whose transaction may have landed ("Bread Wallet didn't send the transaction." fails it). `nextStep` and `openLink` (`tutorial.ts`) wait this way.
 - `act(page, what, action, done)` runs an action, waits with `settled` and, when the app says it failed, tries again, twice at most. Each retry is logged as `[retry 1/2] …`, so look for it in the output of a run that passed. `submitDialog(dialog, button)` is `act` for a dialog, which closes when its action succeeds. `launchExample`, `counterWorkspace` and `submitPreview` (`example.ts`) are built on them.
 - `previewed(dialog, shown)` (`example.ts`) waits for a preview whose failure shows in the dialog rather than in a toast.
-- `openWhenReady(page, url, ready)`, and `openSynced(page, url)` (`projects-menu.ts`) for the network badge, open a page, give the client `CLIENT_READY_TIMEOUT` (60 s) to start, then reload the page once (logged as `[reload] …`) before giving up.
+- `openWhenReady(page, url, ready)`, and `openSynced(page, url)` (`projects-menu.ts`) for the network badge, open a page, give the client `CLIENT_READY_TIMEOUT` (60 s) to start, then reload the page once (logged as `[reload] …`) before giving up. A load that doesn't end within the config's `navigationTimeout` (60 s; a request nobody answers holds the `load` event) is tried once more the same way (`page-load.spec.ts`). That timeout also ends a spec's own `goto` or `reload`, in every browser context, rather than the test's 10 minutes.
 
 What is never retried in place:
 
