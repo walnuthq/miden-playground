@@ -99,7 +99,11 @@ export type Bread = {
   // authorized.
   connect: (page: Page) => Promise<void>;
   // Funds the wallet with USDCX from Bread's "Fund your wallet" prompt, for
-  // tutorials that expect a wallet funded in earlier tutorials.
+  // tutorials that expect a wallet funded in earlier tutorials. It takes about
+  // 30 s, on Bread's own page: start it, open the app and do the steps that
+  // need no wallet, then await it before `connect`. A failure is reported
+  // there, where it's awaited. A funding still running when the test ends is
+  // stopped.
   fund: () => Promise<void>;
   // Disconnects Bread from the Playground (its wallet stays imported).
   disconnect: (page: Page) => Promise<void>;
@@ -513,7 +517,7 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       await expect(connected).toBeVisible({ timeout: POPUP_TIMEOUT });
     };
 
-    const fund: Bread["fund"] = async () => {
+    const runFunding = async () => {
       const started = Date.now();
       const fail = (why: string): never => {
         const elapsed = Math.round((Date.now() - started) / 1_000);
@@ -538,8 +542,10 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
           answered(`no answer (${request.failure()?.errorText})`, false);
         }
       };
-      context.on("response", onResponse);
-      context.on("requestfailed", onRequestFailed);
+      // Bread's page alone: the app asks the same faucet for each account it
+      // deploys on testnet, maybe at the same time.
+      walletPage.on("response", onResponse);
+      walletPage.on("requestfailed", onRequestFailed);
       const funding = walletPage.getByText(FUNDING).first();
       const failure = walletPage
         .getByRole("status")
@@ -607,9 +613,23 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
           await walletPage.waitForTimeout(250);
         }
       } finally {
-        context.off("response", onResponse);
-        context.off("requestfailed", onRequestFailed);
+        walletPage.off("response", onResponse);
+        walletPage.off("requestfailed", onRequestFailed);
       }
+    };
+
+    // The funding in progress, until it ends.
+    let running: Promise<void> | undefined;
+    const fund: Bread["fund"] = () => {
+      const funding = runFunding();
+      // It can fail before the test awaits it, which would otherwise be an
+      // unhandled rejection: the test's await still throws.
+      running = funding
+        .catch(() => {})
+        .finally(() => {
+          running = undefined;
+        });
+      return funding;
     };
 
     const disconnect: Bread["disconnect"] = async (page) => {
@@ -621,6 +641,13 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
     };
 
     await use({ walletPage, connect, fund, disconnect, approve, approveAll });
+
+    // The test ended before its funding, on a failure of its own: closing
+    // Bread's page ends whatever the funding is waiting for.
+    if (running) {
+      await walletPage.close();
+      await running;
+    }
   },
 });
 

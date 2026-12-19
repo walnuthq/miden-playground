@@ -10,7 +10,7 @@ import {
 } from "./tutorial";
 
 // The deposit note is created by a new Bread Wallet (see ./bread.ts), funded
-// from its "Fund your wallet" prompt first, then consumed by the bank (No
+// from its "Fund your wallet" prompt while the bank is deployed, then consumed by the bank (No
 // Auth, so without signing).
 const newTransaction = async (page: Page, type: "consume" | "custom") => {
   await page.getByRole("button", { name: "Create new transaction" }).click();
@@ -146,7 +146,7 @@ const consumeNote = async (page: Page, script: string) => {
 
 test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
   logBrowserErrors(page);
-  await bread.fund();
+  const funded = bread.fund();
   let bankUrl = "";
   let ownFunds = 0;
 
@@ -173,6 +173,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
   });
 
   await test.step("deposit 1 USDCX with a deposit note", async () => {
+    await funded;
     await bread.connect(page);
     await createBankNote(
       page,
