@@ -11,9 +11,9 @@ import {
 } from "./tutorial";
 
 // The note is created by a new Bread Wallet (see ./bread.ts), funded from its
-// "Fund your wallet" prompt during the first steps. The note script is created
-// and compiled through apps/api and the compile service: run them along with
-// the dev server.
+// "Fund your wallet" prompt first. The note script is created and compiled
+// through apps/api and the compile service: run them along with the dev
+// server.
 // The tutorial leaves the script's name to the user.
 const SCRIPT_NAME = "timelock-p2id";
 
@@ -25,7 +25,7 @@ const ASSERTION_FAILED = "assertion failed with error code";
 test("tutorial 8: timelock P2ID note", async ({ page, bread }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
-  const funded = bread.fund();
+  await bread.fund();
   await startTutorial(page, "Timelock P2ID note");
   await expect(page).toHaveURL(/\/scripts$/);
 
@@ -109,7 +109,6 @@ test("tutorial 8: timelock P2ID note", async ({ page, bread }) => {
   });
 
   await test.step("4. create the timelocked note", async () => {
-    await funded;
     await bread.connect(page);
     // The edited note has no typed form: the panel gives the raw storage
     // items, the Test Wallet's prefix and suffix then the block height.
