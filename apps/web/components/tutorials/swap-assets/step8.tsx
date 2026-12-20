@@ -86,7 +86,9 @@ const Step8: TutorialStep = {
             <BulletList>
               <li>
                 Solvers: who would look for orders to match, and what they would
-                earn for it. Here Wallet C gains nothing.
+                earn for it. Here Wallet C gains nothing. A solver finds orders
+                by their note tag, derived from their pair of tokens: it watches
+                the tags of the pairs it trades, then reads each order it finds.
               </li>
               <li>
                 Prices and price feeds, and an order book listing every open
@@ -97,8 +99,9 @@ const Step8: TutorialStep = {
                 at the same price, which settle each other exactly. Orders at
                 crossing prices can be matched too, by filling one with more
                 than it asks for: the surplus goes to one creator, with no
-                script. A matcher that keeps the spread for itself takes a
-                Transaction script.
+                script. A matcher that holds both tokens can keep the spread
+                instead, by filling each order from its own vault as any account
+                can: the standard note itself pays a matcher nothing.
               </li>
               <li>
                 The minimum fill step an order can set: the Playground's orders
