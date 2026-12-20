@@ -292,7 +292,7 @@ Have the wasm `new_client_without_accept_header` set `accept: application/vnd.mi
 
 - **Kind:** Gap. **Evidence:** Read (0.19.2). **Status:** Filed as `web-sdk#743` on 2026-12-18.
 - `dist/st/index.js` and `dist/mt/index.js` export `withSyncLock` and the shipped `frontend-pitfalls` skill documents it, but no `.d.ts` declares it.
-- **Ours:** `importMockStore` (`lib/mock-chain.ts`) swaps a mock client's store and chain under it, and `proveMockBlock` proves a block and saves its chain, imported with a `@ts-expect-error` (`lib/mock-sync-lock.ts`). Drop that once it's declared.
+- **Ours:** `importMockStore` (`lib/mock-chain.ts`) swaps a mock client's store and chain under it, and `proveMockBlock` proves a block and saves its chain under it. `lib/mock-sync-lock.ts` imports it with a `@ts-expect-error`. Drop that once it's declared.
 - **Ask:** declare it in the public types, with its JSDoc warning about what the callback must not wait for.
 - **Not asked:** that `importStore` take the lock. It's deprecated (see `web-sdk#670`), and the skill says it takes no lock and must run only while no client uses the store. The `ForestOutOfBounds` panic fixed in #962 came from our import under a live client, not from an SDK bug.
 

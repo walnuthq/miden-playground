@@ -138,8 +138,9 @@ export const syncLockOf =
 //
 // As in `importMockStore`, nothing under the lock may go through the client's
 // call queue: the wasm client is called directly. These calls don't borrow it,
-// so they can run beside one that does. It's read under the lock, since a
-// submit may replace it.
+// so they can run beside one that does. Nor may anything under it take the
+// React SDK's `runExclusive`, whose holder may be waiting for a sync. The lock
+// isn't reentrant: the caller must not hold it.
 export const proveMockBlock = async (
   client: MockWasmWebClient,
   underSyncLock: UnderSyncLock,

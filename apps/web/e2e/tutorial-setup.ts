@@ -103,7 +103,7 @@ export const expectSetupHeld = (page: Page) =>
 // on every load after a reload. The setup proves a block per save, from block 1.
 export const expectSyncHeldBack = async (page: Page, save: number) => {
   const block = new RegExp(`#${save}\\b`);
-  const sync = async () => {
+  const syncStatus = async () => {
     if (block.test(await networkBadge(page).innerText())) {
       return "wrote the block";
     }
@@ -116,7 +116,11 @@ export const expectSyncHeldBack = async (page: Page, save: number) => {
     );
     return waits ? "waits for the save" : "not asked for";
   };
-  await expect.poll(sync, { timeout: MOCK_TIMEOUT }).toBe("waits for the save");
+  let status = "";
+  await expect
+    .poll(async () => (status = await syncStatus()), { timeout: MOCK_TIMEOUT })
+    .not.toBe("not asked for");
+  expect(status).toBe("waits for the save");
   await expect(networkBadge(page)).not.toContainText(block);
 };
 
