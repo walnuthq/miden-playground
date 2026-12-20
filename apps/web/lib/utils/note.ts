@@ -27,3 +27,11 @@ export const noteConsumed = ({ state }: InputNote) =>
 // a cancel or a match (spec/dex-tutorial.md, "The generic consume").
 export const offersPlainConsume = (inputNote: InputNote) =>
   !noteConsumed(inputNote) && !swapOrder(inputNote);
+
+// Whether a note is a swap order still open to a fill, a cancel or a match:
+// not consumed as the notes list says, nor by a transaction of the app state
+// it doesn't show yet (`spent`, from `spentNoteIds`).
+export const isOpenOrder = (inputNote: InputNote, spent: Set<string>) =>
+  !noteConsumed(inputNote) &&
+  !spent.has(inputNote.id) &&
+  !!swapOrder(inputNote);

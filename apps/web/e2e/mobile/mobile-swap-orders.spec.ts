@@ -1,17 +1,20 @@
-import { expect, test } from "@playwright/test";
-import { expectMockChainBadge } from "../mock-chain";
+import { expect } from "@playwright/test";
+import { MOCK_CHAIN_BADGE } from "../mock-chain";
+import { test } from "../mock-chain-start";
+import { openSynced } from "../projects-menu";
 import {
   fieldButton,
   openFillForm,
   openMatchForm,
   openOrderNote,
   openOrderNoteOf,
+  openPreview,
   openSwapOrderForm,
   orderStatus,
   placeOrder,
   setUpSwapAccounts,
 } from "../swap-orders";
-import { logBrowserErrors, TRANSACTION_TIMEOUT } from "../tutorial";
+import { logBrowserErrors } from "../tutorial";
 import {
   expectNoHorizontalOverflow,
   expectWithinDialog,
@@ -22,20 +25,9 @@ import {
 // fill dialog and the match dialog fit a phone, down to 320 px. The order id
 // (up to 20 digits) and the creator's address are the long values.
 test("mobile: swap orders fit the screen", async ({ page }) => {
-  test.setTimeout(10 * 60_000);
   logBrowserErrors(page);
-  // From the home page's card: the switcher is in the sidebar sheet here.
-  await page.goto("/");
-  const create = page.getByRole("button", {
-    name: "Create new MockChain sandbox",
-  });
-  await expect(create).toBeEnabled({ timeout: TRANSACTION_TIMEOUT });
-  await create.click();
-  await expect(page).toHaveURL(/\/accounts$/, { timeout: TRANSACTION_TIMEOUT });
-  await expectMockChainBadge(page);
-  await expect(page.getByText("No results.")).toBeVisible({
-    timeout: TRANSACTION_TIMEOUT,
-  });
+  // The empty sandbox the test starts on: no counter packages needed.
+  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
   await setUpSwapAccounts(page);
 
   await test.step("the swap form fits", async () => {
@@ -82,13 +74,13 @@ test("mobile: swap orders fit the screen", async ({ page }) => {
     await expectWithinDialog(dialog.getByTestId("fill-order-summary"), dialog);
     await expectWithinDialog(fieldButton(dialog, "Filling account"), dialog);
     await expectNoHorizontalOverflow(page);
-    await dialog.getByRole("button", { name: "Preview" }).click();
-    const preview = page.getByRole("dialog", {
-      name: "Preview fill transaction",
-    });
-    const submit = preview.getByRole("button", { name: "Submit" });
-    await expect(submit).toBeVisible({ timeout: 60_000 });
-    await expectWithinDialog(submit, preview);
+    const preview = await openPreview(page, "the fill's preview", () =>
+      dialog.getByRole("button", { name: "Preview" }).click(),
+    );
+    await expectWithinDialog(
+      preview.getByRole("button", { name: "Submit" }),
+      preview,
+    );
     await expectNoHorizontalOverflow(page);
     await page.keyboard.press("Escape");
     await expect(preview).toBeHidden();
@@ -125,13 +117,13 @@ test("mobile: swap orders fit the screen", async ({ page }) => {
     await expectWithinWidth(page.getByRole("menuitemradio").first());
     await expectNoHorizontalOverflow(page);
     await page.keyboard.press("Escape");
-    await dialog.getByRole("button", { name: "Preview" }).click();
-    const preview = page.getByRole("dialog", {
-      name: "Preview match transaction",
-    });
-    const submit = preview.getByRole("button", { name: "Submit" });
-    await expect(submit).toBeVisible({ timeout: 60_000 });
-    await expectWithinDialog(submit, preview);
+    const preview = await openPreview(page, "the match's preview", () =>
+      dialog.getByRole("button", { name: "Preview" }).click(),
+    );
+    await expectWithinDialog(
+      preview.getByRole("button", { name: "Submit" }),
+      preview,
+    );
     await expectNoHorizontalOverflow(page);
   });
 });

@@ -1,5 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { MOCK_ACCOUNT_URL, MOCK_TIMEOUT } from "./mock-chain";
+import {
+  createWallet,
+  MOCK_ACCOUNT_URL,
+  MOCK_SUBMIT,
+  MOCK_TIMEOUT,
+} from "./mock-chain";
+import { act, settled, submitDialog } from "./settled";
 
 // Swap orders on a MockChain sandbox (spec/dex-tutorial.md): two 6-decimal
 // faucets, MDN Faucet and GLD Faucet, and three wallets, Wallet A holding
@@ -13,8 +19,9 @@ export const fieldButton = (dialog: Locator, label: string) =>
     .locator("xpath=following::button[1]");
 
 // Opens one of the sidebar's pages without a reload, which would start the
-// Miden client again (about 30 s in WebKit). On a phone the sidebar is a
-// sheet, opened first; following a link closes it.
+// Miden client again (README.md, "Mobile": a couple of seconds locally, about
+// 30 s in WebKit against production). On a phone the sidebar is a sheet,
+// opened first; following a link closes it.
 export const goToPage = async (
   page: Page,
   title: "Accounts" | "Notes",
@@ -71,19 +78,6 @@ export const expectBalances = async (
   }
 };
 
-const createWallet = async (page: Page, name: string) => {
-  await goToPage(page, "Accounts", /\/accounts$/);
-  await page.getByRole("button", { name: "Create new account" }).click();
-  await page.getByRole("menuitem", { name: "Create new wallet" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Wallet" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
-  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText(
-    "Public",
-  );
-};
-
 const createFaucet = async (page: Page, name: string, symbol: string) => {
   await goToPage(page, "Accounts", /\/accounts$/);
   await page.getByRole("button", { name: "Create new account" }).click();
@@ -94,25 +88,46 @@ const createFaucet = async (page: Page, name: string, symbol: string) => {
   await dialog.getByLabel("Name").fill(name);
   await dialog.getByLabel("Token symbol").fill(symbol);
   await dialog.getByLabel("Decimals").fill("6");
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+  await submitDialog(dialog, "Create", MOCK_SUBMIT);
+};
+
+// The Create Transaction dialog at its preview step.
+export const transactionPreview = (page: Page) =>
+  page.getByRole("dialog", { name: /^Preview / });
+
+// Runs `open`, which brings the Create Transaction dialog to its preview
+// (Preview at the configure step, an order's Cancel order), and waits for
+// it. A failed execution shows an error toast and fails at once.
+export const openPreview = async (
+  page: Page,
+  what: string,
+  open: () => Promise<unknown>,
+) => {
+  const preview = transactionPreview(page);
+  const submit = preview.getByRole("button", { name: "Submit" });
+  await act(page, what, open, () => submit.isVisible(), MOCK_SUBMIT);
+  return preview;
 };
 
 // Previews the open Create Transaction dialog's configure step, then submits.
 export const previewAndSubmit = async (page: Page, dialogName: RegExp) => {
   const dialog = page.getByRole("dialog", { name: dialogName });
-  await dialog.getByRole("button", { name: "Preview" }).click();
-  await submitPreview(page);
+  await openPreview(page, "the transaction's preview", () =>
+    dialog.getByRole("button", { name: "Preview" }).click(),
+  );
+  await submitTransactionPreview(page);
 };
 
-// Submits the Create Transaction dialog's preview.
-export const submitPreview = async (page: Page) => {
-  const dialog = page.getByRole("dialog", { name: /^Preview / });
-  await expect(dialog.getByRole("button", { name: "Submit" })).toBeVisible({
-    timeout: MOCK_TIMEOUT,
-  });
-  await dialog.getByRole("button", { name: "Submit" }).click();
-  await expect(dialog).toBeHidden({ timeout: MOCK_TIMEOUT });
+// Submits the Create Transaction dialog's preview, once it shows.
+export const submitTransactionPreview = async (page: Page) => {
+  const preview = transactionPreview(page);
+  await settled(
+    page,
+    "the transaction's preview",
+    () => preview.getByRole("button", { name: "Submit" }).isVisible(),
+    { timeout: MOCK_TIMEOUT },
+  );
+  await submitDialog(preview, "Submit", MOCK_SUBMIT);
 };
 
 const mint = async (
@@ -145,7 +160,7 @@ export const consumeAllNotes = async (
   await expect(
     dialog.getByText(new RegExp(`^${count} notes? will be consumed`)),
   ).toBeVisible({ timeout: MOCK_TIMEOUT });
-  await submitPreview(page);
+  await submitTransactionPreview(page);
 };
 
 // The start-up state above, built through the UI.
@@ -153,6 +168,7 @@ export const setUpSwapAccounts = async (page: Page) => {
   await createFaucet(page, "MDN Faucet", "MDN");
   await createFaucet(page, "GLD Faucet", "GLD");
   for (const name of ["Wallet A", "Wallet B", "Wallet C"]) {
+    await goToPage(page, "Accounts", /\/accounts$/);
     await createWallet(page, name);
   }
   await mint(page, {
@@ -270,8 +286,10 @@ export const fillOrder = async (
 };
 
 export const cancelOrder = async (page: Page) => {
-  await page.getByRole("button", { name: "Cancel order" }).click();
-  await submitPreview(page);
+  await openPreview(page, "Cancel order's preview", () =>
+    page.getByRole("button", { name: "Cancel order" }).click(),
+  );
+  await submitTransactionPreview(page);
 };
 
 // The note page of an open order of `creator` offering `offers` ("100 MDN"),
@@ -309,24 +327,22 @@ export const openOrderNoteOf = async (
   throw new Error(`No open order of ${creator} offers ${offers}.`);
 };
 
+// The Create Transaction dialog at a match's configure step.
+const matchForm = (page: Page) =>
+  page.getByRole("dialog", { name: "Configure match transaction" });
+
 export const openMatchForm = async (page: Page) => {
   await page.getByRole("button", { name: "Match orders" }).click();
-  return page.getByRole("dialog", { name: "Configure match transaction" });
+  return matchForm(page);
 };
 
 export const pickCounterpart = async (page: Page, label: string) => {
-  const dialog = page.getByRole("dialog", {
-    name: "Configure match transaction",
-  });
-  await fieldButton(dialog, "Other order").click();
+  await fieldButton(matchForm(page), "Other order").click();
   await page.getByRole("menuitemradio", { name: label, exact: true }).click();
 };
 
 export const pickExecutor = async (page: Page, account: string) => {
-  const dialog = page.getByRole("dialog", {
-    name: "Configure match transaction",
-  });
-  await fieldButton(dialog, "Executing account").click();
+  await fieldButton(matchForm(page), "Executing account").click();
   await page.getByRole("menuitemradio", { name: account, exact: true }).click();
 };
 
@@ -357,15 +373,13 @@ export const matchOrders = async (
     ...summary,
     `${account} pays nothing and receives nothing: each order fills the other.`,
   ]);
-  await dialog.getByRole("button", { name: "Preview" }).click();
-  const preview = page.getByRole("dialog", {
-    name: "Preview match transaction",
-  });
-  await expect(preview.getByText(/^2 notes will be consumed/)).toBeVisible({
-    timeout: MOCK_TIMEOUT,
-  });
+  const preview = await openPreview(page, "the match's preview", () =>
+    dialog.getByRole("button", { name: "Preview" }).click(),
+  );
+  await expect(preview).toHaveAccessibleName("Preview match transaction");
+  await expect(preview.getByText(/^2 notes will be consumed/)).toBeVisible();
   await expect(
     preview.getByText(new RegExp(`^${created} notes will be created`)),
   ).toBeVisible();
-  await submitPreview(page);
+  await submitTransactionPreview(page);
 };

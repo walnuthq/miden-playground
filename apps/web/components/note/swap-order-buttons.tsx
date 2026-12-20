@@ -9,7 +9,7 @@ import useNotes from "@/hooks/use-notes";
 import useTransactions from "@/hooks/use-transactions";
 import { trackEvent } from "@/lib/analytics";
 import type { InputNote } from "@/lib/types/note";
-import { noteConsumed } from "@/lib/utils/note";
+import { isOpenOrder } from "@/lib/utils/note";
 import {
   firstMatch,
   mayCancelOrder,
@@ -23,10 +23,10 @@ import { swapOrderFailure } from "@/lib/utils/swap-order-form";
 // a wallet other than the creator exists, Cancel order when the creator is an
 // account of the workspace, Match orders when another open order offers what
 // this one asks for and asks for what it offers, at the same price, and a
-// wallet other than the two creators can execute the match. On the MockChain only, where the Playground signs
-// for every account, and while the note isn't consumed. Both open the Create
-// Transaction dialog: the fill at its configure step, the cancel at its
-// preview, the match at its configure step.
+// wallet other than the two creators can execute the match. On the MockChain
+// only, where the Playground signs for every account, and while the order is
+// open (`isOpenOrder`). All three open the Create Transaction dialog: the fill
+// and the match at their configure step, the cancel at its preview.
 const SwapOrderButtons = ({
   inputNote,
   order,
@@ -52,11 +52,7 @@ const SwapOrderButtons = ({
   // Consumed as the notes list says, or by a transaction it doesn't show
   // yet.
   const spent = spentNoteIds(transactions);
-  if (
-    networkId !== "mmck" ||
-    noteConsumed(inputNote) ||
-    spent.has(inputNote.id)
-  ) {
+  if (networkId !== "mmck" || !isOpenOrder(inputNote, spent)) {
     return null;
   }
   const fillers = wallets.filter(({ id }) => mayFillOrder(order, id));
@@ -71,7 +67,7 @@ const SwapOrderButtons = ({
   const creator = accounts.find(({ id }) => mayCancelOrder(order, id));
   const match = firstMatch(
     inputNote.id,
-    inputNotes.filter((note) => !noteConsumed(note) && !spent.has(note.id)),
+    inputNotes.filter((note) => isOpenOrder(note, spent)),
     wallets.map(({ id }) => id),
   );
   return (
