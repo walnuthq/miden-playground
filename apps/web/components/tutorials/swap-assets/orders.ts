@@ -160,31 +160,39 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
     fill && owed.length > 0
       ? { count: owed.length, assets: owedAmounts }
       : undefined;
-  // Step 6: after the fill, Wallet A consumed an order of its own: the
-  // remainder, or, when someone filled the rest, another order it placed.
-  const remainderCancelled =
-    !!fill &&
-    transactions
-      .slice(fillIndex + 1)
-      .some(
-        ({ accountId, inputNotes }) =>
-          accountId === aId && orderNotes(inputNotes).some(ofA),
-      );
   // Every order note a transaction created, still open.
+  const openOrders = transactions
+    .flatMap(({ outputNotes }) => orderNotes(outputNotes))
+    .filter(open);
+  const openOrderIds = new Set(openOrders.map(({ noteId }) => noteId));
   const openOrderNotes = transactions
     .flatMap(({ outputNotes }) => outputNotes)
-    .filter((note) => {
-      const found = orderNote(note);
-      return !!found && open(found);
-    });
-  const openOrders = orderNotes(openOrderNotes);
+    .filter(({ id }) => openOrderIds.has(id));
+  // Step 6: after the fill, Wallet A consumed an order of its own: the
+  // remainder the last fill left, or, when someone filled the rest, another
+  // order it placed.
+  const ownCancels = fill
+    ? transactions
+        .slice(fillIndex + 1)
+        .flatMap(({ accountId, inputNotes }) =>
+          accountId === aId ? orderNotes(inputNotes).filter(ofA) : [],
+        )
+    : [];
+  const remainderTaken = ownCancels.find(
+    ({ noteId }) => noteId === lastFill?.remainder.noteId,
+  );
   // Nothing is left of the filled order to cancel: someone filled the rest.
-  const remainderGone =
+  const restFilled =
     !!fill &&
-    !remainderCancelled &&
+    !remainderTaken &&
     !openOrders.some(
       ({ order }) => order.orderId === fill.remainder.order.orderId,
     );
+  // The order Wallet A took back.
+  const cancelled =
+    remainderTaken ?? (restFilled ? ownCancels.at(-1) : undefined);
+  const remainderCancelled = !!cancelled;
+  const remainderGone = restFilled && !cancelled;
   // Step 7: an open order of Wallet A and an open order of Wallet B on the
   // other side, at the same price (the note page offers Match orders for
   // those only).
@@ -222,6 +230,7 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
     paybackCollected,
     collection,
     remainderCancelled,
+    cancelled,
     remainderGone,
     pair: pair?.fills && {
       a: pair.a,

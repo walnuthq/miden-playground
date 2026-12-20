@@ -14,13 +14,9 @@ const Step8: TutorialStep = {
   title: "Match them.",
   Content: () => {
     const completed = useCompleted();
-    const { pair, match, sides } = useSwapAssets();
-    const b = pair && sides(pair.b.order);
-    // As the dialog labels it: what the order offers, what it asks for, its
-    // creator.
-    const label = b
-      ? `${b.offered} for ${b.requested} · Wallet B`
-      : "25 GLD for 100 MDN · Wallet B";
+    const { pair, match, orderLabel } = useSwapAssets();
+    const label =
+      (pair && orderLabel(pair.b.order)) ?? "25 GLD for 100 MDN · Wallet B";
     // Unequal orders at the same price leave the rest of one open. Once
     // matched, the orders are gone: the match's own notes are counted.
     const created = match?.created ?? pair?.created ?? 2;

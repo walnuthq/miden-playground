@@ -10,6 +10,7 @@ import useScripts from "@/hooks/use-scripts";
 import useTransactions from "@/hooks/use-transactions";
 import { formatAmount, formatToken } from "@/lib/utils/asset";
 import type { SwapOrder } from "@/lib/utils/swap-order";
+import { counterpartLabel } from "@/lib/utils/swap-order-form";
 
 // The tutorial's wallets and orders, found from the app state (orders.ts),
 // and how to write an amount of one of its tokens ("100 MDN").
@@ -42,9 +43,28 @@ const useSwapAssets = () => {
       amount: order.requestedAmount,
     }),
   });
+  const token = (faucetId: string) => {
+    const faucet = faucets.find(({ id }) => id === faucetId);
+    return faucet && { faucetId, ...faucet };
+  };
+  // An order as the match dialog's "Other order" lists it.
+  const orderLabel = (order: SwapOrder) => {
+    const offered = token(order.offeredFaucetId);
+    const requested = token(order.requestedFaucetId);
+    return offered && requested
+      ? counterpartLabel({
+          counterpart: order,
+          offered,
+          requested,
+          creatorName: (accountId) =>
+            wallets.find(({ id }) => id === accountId)?.name ?? "",
+        })
+      : undefined;
+  };
   return {
     ...found,
     sides,
+    orderLabel,
     mdnFaucet: faucets.find(({ name }) => name === MDN_FAUCET),
     gldFaucet: faucets.find(({ name }) => name === GLD_FAUCET),
     // The built-in `pswap` script, which step 3 quotes.

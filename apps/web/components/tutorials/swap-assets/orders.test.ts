@@ -279,6 +279,12 @@ describe("swapAssets", () => {
   test("step 6: done once Wallet A consumes the remainder: its cancel", () => {
     assert.equal(run([place, fill, collect]).remainderCancelled, false);
     assert.equal(run([place, fill, collect, cancel]).remainderCancelled, true);
+    // What Wallet A took back: the remainder's 60 MDN.
+    assert.equal(
+      run([place, fill, collect, cancel]).cancelled?.order.offeredAmount,
+      tokens(60),
+    );
+    assert.equal(run([place, fill, collect]).cancelled, undefined);
     assert.equal(run([place, fill, collect]).remainderGone, false);
   });
 
@@ -314,6 +320,10 @@ describe("swapAssets", () => {
       transaction("tx6", A, { inputNotes: [another] }),
     ]);
     assert.equal(done.remainderCancelled, true);
+    // The order it cancelled, not the remainder someone else filled.
+    assert.equal(done.cancelled?.noteId, "0x06");
+    assert.equal(done.cancelled?.order.offeredAmount, tokens(10));
+    assert.equal(done.remainderGone, false);
   });
 
   test("step 6: after a second fill, the remainder that fill left", () => {
@@ -345,6 +355,25 @@ describe("swapAssets", () => {
       run([place, fill, collect, fillAgain, cancelSecond]).remainderCancelled,
       true,
     );
+  });
+
+  test("step 6: cancelling another order leaves the remainder to cancel", () => {
+    const another = order("0x06", {
+      creator: A,
+      offered: 10,
+      requested: 1,
+      orderId: "10",
+    });
+    const result = run([
+      place,
+      fill,
+      collect,
+      transaction("tx5", A, { outputNotes: [another] }),
+      transaction("tx6", A, { inputNotes: [another] }),
+    ]);
+    assert.equal(result.remainderCancelled, false);
+    assert.equal(result.cancelled, undefined);
+    assert.equal(result.remainderGone, false);
   });
 
   const earlier = [place, fill, collect, cancel];

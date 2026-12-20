@@ -13,7 +13,7 @@ const Step6: TutorialStep = {
   title: "Cancel what is left.",
   Content: () => {
     const completed = useCompleted();
-    const { lastFill, remainderGone, sides } = useSwapAssets();
+    const { lastFill, cancelled, remainderGone, sides } = useSwapAssets();
     // What the last fill of the order left open: a second fill consumes the
     // first remainder and leaves another, one round on.
     const remainder = lastFill?.remainder;
@@ -55,7 +55,9 @@ const Step6: TutorialStep = {
         <TutorialStepAlert
           completed={completed}
           title="Action required: Cancel the remainder."
-          titleWhenCompleted={`Wallet A took back ${offered}.`}
+          titleWhenCompleted={`Wallet A took back ${
+            cancelled ? sides(cancelled.order).offered : offered
+          }.`}
           description={
             <p>
               On the remainder's note page, click the{" "}
