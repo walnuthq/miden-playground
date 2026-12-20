@@ -64,6 +64,20 @@ export const walletAddress = async (walletPage: Page) => {
   return address;
 };
 
+// The USDCX balance to four decimals, from Bread's Send screen, or null while it
+// isn't shown: the home page shows only two from 0.01 up. Ends on the home page.
+export const availableUsdcx = async (walletPage: Page) => {
+  await button(walletPage, "Send").click({ timeout: 30_000 });
+  const text = await walletPage
+    .getByRole("dialog", { name: "Send" })
+    .getByRole("button", { name: /^USDCX Available \d/ })
+    .innerText({ timeout: 10_000 })
+    .catch(() => null);
+  await openHome(walletPage);
+  const amount = text?.match(/Available\s+(\d[\d,]*(?:\.\d+)?)/)?.[1];
+  return amount ? Number(amount.replaceAll(",", "")) : null;
+};
+
 // Sends the wallet's whole USDCX balance (Bread's "Max", which leaves the fee)
 // to `to`, as a private note it can claim for 7 days before it comes back.
 // Returns the amount. It never confirms a payment whose review screen doesn't

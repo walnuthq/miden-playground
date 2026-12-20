@@ -23,6 +23,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type BrowserContext, chromium, type Page } from "@playwright/test";
 import {
+  availableUsdcx,
   breadUsdcxBalance,
   dropCachedWorker,
   sendAllUsdcx,
@@ -87,12 +88,12 @@ const button = (page: Page, name: string | RegExp) =>
 const waitForBalance = async (
   page: Page,
   done: (balance: number) => boolean,
-  timeout = FUNDING_TIMEOUT,
+  { timeout = FUNDING_TIMEOUT, read = breadUsdcxBalance } = {},
 ) => {
   const deadline = Date.now() + timeout;
   let balance: number | null = null;
   while (Date.now() < deadline) {
-    balance = await breadUsdcxBalance(page);
+    balance = await read(page);
     if (balance !== null && done(balance)) {
       return balance;
     }
@@ -147,7 +148,9 @@ const withQaWallet = async <T>(action: (page: Page) => Promise<T>) => {
 };
 
 const balance = () =>
-  withQaWallet((page) => waitForBalance(page, () => true, 60_000));
+  withQaWallet((page) =>
+    waitForBalance(page, () => true, { timeout: 60_000, read: availableUsdcx }),
+  );
 
 const fund = async (burnerArg: string | undefined) => {
   let burnerDir = burnerArg ? path.resolve(burnerArg) : undefined;
@@ -203,9 +206,11 @@ const fund = async (burnerArg: string | undefined) => {
     await context.close();
   }
   // The whole payment, not just any increase: the burner is deleted next. Bread
-  // cuts the balances it shows.
+  // cuts the balances it shows, to four decimals here.
   const after = await withQaWallet((page) =>
-    waitForBalance(page, (balance) => balance > before + sent - 0.001),
+    waitForBalance(page, (balance) => balance > before + sent - 0.001, {
+      read: availableUsdcx,
+    }),
   );
   log("QA wallet after:", after, "USDCX");
   await rm(burnerDir, { recursive: true, force: true });

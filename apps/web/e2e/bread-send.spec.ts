@@ -1,5 +1,10 @@
 import { expect, test } from "./bread";
-import { breadUsdcxBalance, sendAllUsdcx, walletAddress } from "./bread-wallet";
+import {
+  availableUsdcx,
+  breadUsdcxBalance,
+  sendAllUsdcx,
+  walletAddress,
+} from "./bread-wallet";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 
 // The steps `pnpm qa-wallet fund` (scripts/mainnet-qa-wallet.ts) goes through
@@ -33,8 +38,8 @@ test("a wallet sends its whole USDCX balance to another wallet", async ({
     })
     .toBeLessThan(0.01);
   await expect
-    .poll(() => breadUsdcxBalance(otherWalletPage), {
+    .poll(() => availableUsdcx(otherWalletPage), {
       timeout: TRANSACTION_TIMEOUT,
     })
-    .toBeGreaterThan(sent - 0.01);
+    .toBeGreaterThan(sent - 0.001);
 });
