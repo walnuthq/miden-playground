@@ -14,7 +14,13 @@ import useNotes from "@/hooks/use-notes";
 import useTransactions from "@/hooks/use-transactions";
 import { trackEvent } from "@/lib/analytics";
 import type { CreateTransactionDialogStep } from "@/lib/types/transaction";
-import { mayFillOrder, swapOrder } from "@/lib/utils/swap-order";
+import { isOpenOrder } from "@/lib/utils/note";
+import {
+  mayFillOrder,
+  SWAP_ORDER_GONE_ERROR,
+  spentNoteIds,
+  swapOrder,
+} from "@/lib/utils/swap-order";
 import {
   swapOrderFailure,
   swapToken,
@@ -50,11 +56,16 @@ const FillOrderForm = ({
   const { networkId } = useNetwork();
   const { wallets } = useAccounts();
   const { inputNotes } = useNotes();
-  const { newFillOrderTransactionRequest } = useTransactions();
+  const { newFillOrderTransactionRequest, transactions } = useTransactions();
   const [amount, setAmount] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const inputNote = inputNotes.find(({ id }) => id === noteId);
-  const order = inputNote ? swapOrder(inputNote) : undefined;
+  // Open as the notes list says, and not consumed by a transaction it
+  // doesn't show yet.
+  const order =
+    inputNote && isOpenOrder(inputNote, spentNoteIds(transactions))
+      ? swapOrder(inputNote)
+      : undefined;
   const tokens = useFaucetTokens(
     order ? [order.offeredFaucetId, order.requestedFaucetId] : [],
   );
@@ -67,7 +78,7 @@ const FillOrderForm = ({
         onSubmit={(event) => event.preventDefault()}
       >
         <p role="alert" className="text-destructive text-sm">
-          This order is no longer open.
+          {SWAP_ORDER_GONE_ERROR}
         </p>
       </form>
     );

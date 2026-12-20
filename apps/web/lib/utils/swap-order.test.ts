@@ -8,6 +8,7 @@ import {
   mayExecuteMatch,
   mayFillOrder,
   remainderOf,
+  spentNoteIds,
   swapOrderStatus,
   type SwapOrder,
   swapOrder,
@@ -245,5 +246,19 @@ describe("swapOrderStatus", () => {
       swapOrderStatus(order, { ...ended, state: "cancelled" }, format),
       "Cancelled",
     );
+  });
+});
+
+describe("spentNoteIds", () => {
+  test("the notes the app state's transactions consumed", () => {
+    // The notes list marks a note consumed a sync after the transaction that
+    // consumed it: an order's actions go by the transaction.
+    const spent = spentNoteIds([
+      { inputNotes: [{ id: "0x01" }, { id: "0x02" }] },
+      { inputNotes: [] },
+      { inputNotes: [{ id: "0x03" }] },
+    ]);
+    assert.deepEqual([...spent], ["0x01", "0x02", "0x03"]);
+    assert.equal(spentNoteIds([]).has("0x01"), false);
   });
 });

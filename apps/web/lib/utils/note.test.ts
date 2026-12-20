@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { InputNote } from "../types/note.ts";
-import { offersPlainConsume } from "./note.ts";
+import { isOpenOrder, offersPlainConsume } from "./note.ts";
 
 const note = (
   state: InputNote["state"],
@@ -51,5 +51,43 @@ describe("offersPlainConsume", () => {
       ),
       false,
     );
+  });
+});
+
+describe("isOpenOrder", () => {
+  const pswap: InputNote["standard"] = {
+    kind: "pswap",
+    creatorId: "0x1a2b3c4d5e6f70811a2b3c4d5e6f70",
+    requestedFaucetId: "0xb1a2b3c4d5e6f70b1a2b3c4d5e6f70",
+    requestedAmount: "25",
+    orderId: "1",
+    depth: 0,
+    paybackType: "public",
+  };
+
+  test("an order no transaction consumed is open", () => {
+    assert.equal(isOpenOrder(note("committed", pswap), new Set()), true);
+    assert.equal(
+      isOpenOrder(note("committed", pswap), new Set(["0x02"])),
+      true,
+    );
+  });
+
+  test("an order the notes list shows consumed isn't", () => {
+    assert.equal(
+      isOpenOrder(note("consumed-external", pswap), new Set()),
+      false,
+    );
+  });
+
+  test("an order a submitted transaction consumed isn't, before the sync marks it", () => {
+    assert.equal(
+      isOpenOrder(note("committed", pswap), new Set(["0x01"])),
+      false,
+    );
+  });
+
+  test("a note that isn't an order isn't", () => {
+    assert.equal(isOpenOrder(note("committed"), new Set()), false);
   });
 });
