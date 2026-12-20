@@ -165,7 +165,8 @@ describe("matchFills", () => {
   });
 
   test("orders at different prices don't match", () => {
-    // 5 TKB would be left with no owner.
+    // The app offers exact matches only: exact fills would leave 5 TKB with
+    // no owner, and an over-fill would give the surplus to one creator.
     const bob = order(BOB, [TKB, 30n], [TKA, 100n]);
     assert.equal(matchFills(alice, bob), undefined);
     assert.equal(matchFills(bob, alice), undefined);

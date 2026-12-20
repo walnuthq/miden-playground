@@ -90,9 +90,9 @@ export const remainderOf = ({
 // transaction consuming both notes: `fillA` of `a`'s requested asset comes
 // from `b`'s note and `fillB` of `b`'s from `a`'s (each order's `note_fill`
 // note arg). Undefined unless each offers what the other asks for, at the
-// same price: whatever one note pays out must be exactly what the other's
-// fill takes, or the transaction leaves assets with no owner and the kernel
-// refuses it (spec/dex-tutorial.md, "Matching").
+// same price, so that what one note pays out is exactly what the other's
+// fill takes: the app offers exact matches only (spec/dex-tutorial.md,
+// "Matching").
 export type MatchFills = { fillA: bigint; fillB: bigint };
 
 export const matchFills = (
