@@ -14,7 +14,8 @@ test("a wallet sends its whole USDCX balance to another wallet", async ({
   bread,
   otherWalletPage,
 }) => {
-  expect(await breadUsdcxBalance(otherWalletPage)).not.toBeGreaterThan(0);
+  // Not shown while Bread loads it.
+  await expect.poll(() => breadUsdcxBalance(otherWalletPage)).toBe(0);
   const to = await walletAddress(otherWalletPage);
   expect(to).toMatch(/^mtst1/);
   expect(await walletAddress(bread.walletPage)).not.toBe(to);
@@ -35,5 +36,5 @@ test("a wallet sends its whole USDCX balance to another wallet", async ({
     .poll(() => breadUsdcxBalance(otherWalletPage), {
       timeout: TRANSACTION_TIMEOUT,
     })
-    .toBeCloseTo(sent, 1);
+    .toBeGreaterThan(sent - 0.01);
 });

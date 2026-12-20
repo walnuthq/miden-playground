@@ -11,7 +11,9 @@
 //                                       for its funding and sends it all to
 //                                       the QA wallet
 //   pnpm qa-wallet fund --burner <dir>  resumes from a burner profile left by a
-//                                       failed run
+//                                       failed run: check the QA wallet's
+//                                       balance first, the payment may have
+//                                       gone out
 //
 // The code is only read from the environment, never written to disk. A burner
 // profile (and its password, next to it) is kept in .bread-wallet/profiles/
@@ -35,6 +37,8 @@ const QA_PROFILE_DIR = path.join(PROFILES_DIR, "mainnet");
 export const QA_ADDRESS = "mm1apjmkfdxq9fl3stff50cr7u36vnqtwj0_qr7qqq9wr6w";
 // Below this, the QA wallet can't pay for one more spec run (~0.0015 USDCX).
 export const LOW_BALANCE = 0.002;
+// A burner holding less has already sent its funds: the fee kept back is left.
+const BURNER_FUNDED = 0.002;
 const FUNDING_TIMEOUT = 10 * 60_000;
 
 const log = (...args: unknown[]) =>
@@ -165,28 +169,43 @@ const fund = async (burnerArg: string | undefined) => {
     log("Onboarding a burner wallet in", burnerDir);
     const context = await launch(burnerDir);
     try {
-      await onboard(await openWalletPage(context), code, password);
+      await onboard(await openWalletPage(context), code, password).catch(
+        (error: unknown) => {
+          // Playwright's errors quote what a failed `fill` was typing.
+          throw new Error(
+            String(error)
+              .replaceAll(code, "<invite code>")
+              .replaceAll(password, "<password>"),
+          );
+        },
+      );
     } finally {
       await context.close();
     }
   }
   let before = 0;
+  let sent = 0;
   const context = await launch(burnerDir);
   try {
     const page = await openWalletPage(context);
     await unlockWallet(page, password);
     log("Burner", await walletAddress(page));
-    const funded = await waitForBalance(page, (balance) => balance > 0);
+    const funded = await waitForBalance(
+      page,
+      (balance) => balance > BURNER_FUNDED,
+    );
     log("Burner funded:", funded, "USDCX");
     before = await balance();
     log("QA wallet before:", before, "USDCX");
-    const sent = await sendAllUsdcx(page, QA_ADDRESS);
+    sent = await sendAllUsdcx(page, QA_ADDRESS);
     log("Sent", sent, "USDCX to the QA wallet");
   } finally {
     await context.close();
   }
+  // The whole payment, not just any increase: the burner is deleted next. Bread
+  // cuts the balances it shows.
   const after = await withQaWallet((page) =>
-    waitForBalance(page, (balance) => balance > before),
+    waitForBalance(page, (balance) => balance > before + sent - 0.001),
   );
   log("QA wallet after:", after, "USDCX");
   await rm(burnerDir, { recursive: true, force: true });
