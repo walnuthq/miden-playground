@@ -17,6 +17,7 @@ import {
   submitUpgrade,
 } from "./signing-key";
 import {
+  expectStep,
   logBrowserErrors,
   nextStep,
   selectOption,
@@ -55,7 +56,6 @@ const openUpgradeToScript = async (page: Page) => {
 
 test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
   page,
-  realNetworks,
 }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
@@ -171,19 +171,16 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
     });
   });
 
-  const back = panel.root.getByRole("button", {
-    name: "Back to tutorials list",
-  });
+  const next = panel.nextTutorialButton;
 
   await test.step("6. the wallet's page: same wallet, Falcon", async () => {
-    // The last tutorial: no "Next tutorial".
-    await expect(back).toBeDisabled();
+    await expect(next).toBeDisabled();
     await panel.openLink("Open your wallet's page", MOCK_ACCOUNT_URL);
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*3$/, {
       timeout: MOCK_TIMEOUT,
     });
     await expect(signatureSchemeRow(page)).toContainText("Falcon");
-    await expect(back).toBeEnabled({ timeout: MOCK_TIMEOUT });
+    await expect(next).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expect(panel.root.getByText("This tutorial left out:")).toBeVisible();
   });
 
@@ -198,15 +195,16 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
     await page.getByRole("tab", { name: "Components" }).click();
     await expectScheme(page, 1);
     // A visit completes the last step: the change back leaves it done.
-    await expect(back).toBeEnabled();
+    await expect(next).toBeEnabled();
   });
 
-  await test.step("the end: back to the home page, on Testnet", async () => {
-    // As far as the request to its node, refused here:
-    // `resume-tutorial.spec.ts` covers a Testnet sandbox reached from a
-    // MockChain tutorial.
-    await realNetworks.leaveForTestnet(page, () => back.click());
-    await expect(page).toHaveURL(/\/$/);
-    await expect(panel.root).toBeHidden();
+  await test.step("the end: on to tutorial 15, on a MockChain of its own", async () => {
+    await next.click();
+    await expect(
+      panel.root.getByText("Trade assets with swap orders"),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expectStep(page, 1);
+    await expect(page).toHaveURL(/\/accounts$/);
+    await expectMockChainBadge(page);
   });
 });

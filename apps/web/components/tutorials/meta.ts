@@ -190,6 +190,19 @@ export const tutorialMetas: TutorialMeta[] = [
     stepCount: 6,
     requiresWallet: false,
   },
+  {
+    id: "swap-assets",
+    number: 15,
+    title: "Trade assets with swap orders",
+    tagline: "Place, fill, cancel and match orders that live in notes.",
+    description:
+      "In this tutorial, you'll trade two tokens on a MockChain with swap orders, the standard PSWAP note: place an order, fill part of it, collect the payback, cancel the rest, then match two opposite orders through a third wallet.",
+    category: "advanced",
+    networkId: "mmck",
+    initialRoute: "/accounts",
+    stepCount: 8,
+    requiresWallet: false,
+  },
 ];
 
 export const tutorialMeta = (id: Exclude<TutorialId, "">): TutorialMeta => {

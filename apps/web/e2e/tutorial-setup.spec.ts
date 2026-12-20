@@ -10,7 +10,6 @@ import {
   watchImports,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
-import { openSubmenu } from "./projects-menu";
 import { submitDialog } from "./settled";
 import {
   expectStep,
@@ -19,6 +18,12 @@ import {
   startTutorial,
   tutorialPanel,
 } from "./tutorial";
+import {
+  accountRows,
+  expectSetupHeld,
+  holdSetup,
+  switchToTutorial,
+} from "./tutorial-setup";
 
 // A MockChain tutorial's start-up accounts (tutorial 1's MDN Faucet; tutorial
 // 2's faucet, Wallet A holding 1,000 MDN and Wallet B) are built when it
@@ -42,99 +47,7 @@ const TRANSFER_SAVES = [
   "the consume",
 ];
 
-declare global {
-  interface Window {
-    setupHeld?: boolean;
-    setupBlocked?: boolean;
-    releaseSetup?: () => void;
-  }
-}
-
-// Holds the `save`th save of the chain (from 1) made once the tutorial's
-// state is the persisted one: those are the setup's, a block each (the
-// switch's own save comes before). A write transaction kept open on the
-// chain's database makes that save wait behind it, until
-// `window.releaseSetup()`. Once per tab: after a reload the setup runs free.
-const holdSetup = (page: Page, tutorialId: string, save = 1) =>
-  page.addInitScript(
-    ({ heldTutorialId, heldSave }) => {
-      if (sessionStorage.getItem("setupHeld")) {
-        return;
-      }
-      // Opens the write transaction, then flags the save that waits behind it.
-      const hold = () => {
-        const open = indexedDB.open("PlaygroundMockChain");
-        open.onsuccess = () => {
-          const database = open.result;
-          const transaction = database.transaction("chain", "readwrite");
-          const store = transaction.objectStore("chain");
-          let released = false;
-          window.releaseSetup = () => {
-            released = true;
-          };
-          // A transaction lives as long as it has requests.
-          const spin = () => {
-            if (!released) {
-              store.count().onsuccess = spin;
-            }
-          };
-          spin();
-          transaction.oncomplete = () => database.close();
-          const put = IDBObjectStore.prototype.put;
-          IDBObjectStore.prototype.put = function (...args) {
-            if (this.name === "chain") {
-              window.setupBlocked = true;
-              IDBObjectStore.prototype.put = put;
-            }
-            return put.apply(this, args);
-          };
-          window.setupHeld = true;
-        };
-      };
-      const timer = setInterval(() => {
-        let tutorialId = "";
-        try {
-          tutorialId = JSON.parse(
-            localStorage.getItem("state") ?? "{}",
-          ).tutorialId;
-        } catch {
-          return;
-        }
-        if (tutorialId !== heldTutorialId) {
-          return;
-        }
-        clearInterval(timer);
-        sessionStorage.setItem("setupHeld", "1");
-        if (heldSave === 1) {
-          hold();
-          return;
-        }
-        // Lets the saves before it through: the transaction is opened once
-        // the one right before has asked for its write, and queues behind it.
-        let saves = 0;
-        const put = IDBObjectStore.prototype.put;
-        IDBObjectStore.prototype.put = function (...args) {
-          const request = put.apply(this, args);
-          if (this.name === "chain" && ++saves === heldSave - 1) {
-            IDBObjectStore.prototype.put = put;
-            hold();
-          }
-          return request;
-        };
-      }, 5);
-    },
-    { heldTutorialId: tutorialId, heldSave: save },
-  );
-
-const accountRows = (page: Page, name: string) =>
-  page.getByRole("row", { name: new RegExp(name) });
-
 const faucetRows = (page: Page) => accountRows(page, "MDN Faucet");
-
-const expectSetupHeld = (page: Page) =>
-  page.waitForFunction(() => window.setupBlocked === true, null, {
-    timeout: MOCK_TIMEOUT,
-  });
 
 // Starts tutorial 1 and waits for its setup to be stuck on its save.
 const startHeldTutorial = async (page: Page) => {
@@ -209,12 +122,6 @@ const expectTransferWorks = async (page: Page) => {
   });
   // Still one of each: nothing built a second account meanwhile.
   await expectAccounts();
-};
-
-// Starts, or resumes, a tutorial from the switcher: without a page load.
-const switchToTutorial = async (page: Page, title: string) => {
-  const menu = await openSubmenu(page, "Tutorials");
-  await menu.getByRole("menuitem", { name: title }).click();
 };
 
 // The tutorial as it should be whatever happened to its setup: one MDN
