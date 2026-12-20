@@ -225,7 +225,7 @@ test("tutorial 15: trade assets with swap orders", async ({
       }),
     ).toBeVisible();
     await expect(
-      panel.root.getByText("the standard note pays a matcher nothing", {
+      panel.root.getByText("the standard note itself pays a matcher nothing", {
         exact: false,
       }),
     ).toBeVisible();
