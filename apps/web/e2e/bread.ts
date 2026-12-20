@@ -274,7 +274,32 @@ const removeProfile = async (userDataDir: string, testInfo: TestInfo) => {
   }
 };
 
-const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
+// Creates a wallet in `userDataDir` and returns its password. Dapp requests made
+// in the browser session that onboarded the wallet are never answered: it's
+// onboarded in a browser of its own, and used in the next one.
+const onboardProfile = async (
+  chromium: BrowserType,
+  userDataDir: string,
+  extensionDir: string,
+) => {
+  const context = await launch(chromium, userDataDir, extensionDir, {});
+  // Closed even when onboarding fails: the running browser would keep writing
+  // to the profile, and its removal fail.
+  return withCleanup(
+    () => onboard(context),
+    () => context.close(),
+  );
+};
+
+const makeProfileDir = () => mkdtemp(path.join(tmpdir(), "bread-profile-"));
+
+const breadTest = base.extend<{
+  breadProfile: BreadProfile;
+  bread: Bread;
+  // The full page of a second, new wallet, in a browser of its own: someone
+  // for `bread`'s wallet to send to. Only for the tests that ask for it.
+  otherWalletPage: Page;
+}>({
   // The profile the test's browser runs on: a fresh copy, deleted afterwards,
   // or the configured profile itself with BREAD_PROFILE_IN_PLACE=1.
   breadProfile: async ({ playwright }, use, testInfo) => {
@@ -289,7 +314,7 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
       await use({ userDataDir: profile.dir, password: profile.password });
       return;
     }
-    const userDataDir = await mkdtemp(path.join(tmpdir(), "bread-profile-"));
+    const userDataDir = await makeProfileDir();
     await withCleanup(
       async () => {
         if (profile) {
@@ -301,25 +326,40 @@ const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
           await dropCachedWorker(userDataDir);
           await use({ userDataDir, password: profile.password });
         } else {
-          // Dapp requests made in the browser session that onboarded the
-          // wallet are never answered: onboard in a browser of its own, and
-          // run the test in the next one.
-          const context = await launch(
+          const password = await onboardProfile(
             playwright.chromium,
             userDataDir,
             extensionDir,
-            {},
-          );
-          // Closed even when onboarding fails: the running browser would
-          // keep writing to the profile, and its removal fail.
-          const password = await withCleanup(
-            () => onboard(context),
-            () => context.close(),
           );
           await use({ userDataDir, password });
         }
       },
       // Chromium can release the profile's files a moment after it exits.
+      () => removeProfile(userDataDir, testInfo),
+    );
+  },
+  // It depends on `breadProfile` for its skip, before any browser is launched.
+  otherWalletPage: async ({ playwright, breadProfile: _ }, use, testInfo) => {
+    const { extensionDir } = breadConfig()!;
+    const userDataDir = await makeProfileDir();
+    await withCleanup(
+      async () => {
+        const password = await onboardProfile(
+          playwright.chromium,
+          userDataDir,
+          extensionDir,
+        );
+        const context = await launch(
+          playwright.chromium,
+          userDataDir,
+          extensionDir,
+          {},
+        );
+        await withCleanup(
+          async () => use(await unlock(context, password)),
+          () => context.close(),
+        );
+      },
       () => removeProfile(userDataDir, testInfo),
     );
   },

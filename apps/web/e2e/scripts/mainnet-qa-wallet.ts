@@ -23,7 +23,9 @@ import { type BrowserContext, chromium, type Page } from "@playwright/test";
 import {
   breadUsdcxBalance,
   dropCachedWorker,
+  sendAllUsdcx,
   unlockWallet,
+  walletAddress,
 } from "../bread-wallet.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
@@ -96,7 +98,7 @@ const waitForBalance = async (
 };
 
 // Onboards a Mainnet wallet with the invite code, keeping the suggested
-// Guardian. Returns its address.
+// Guardian.
 const onboard = async (page: Page, code: string, password: string) => {
   if (await button(page, "Got it").isVisible()) {
     await button(page, "Got it").click();
@@ -123,15 +125,6 @@ const onboard = async (page: Page, code: string, password: string) => {
   await closed;
 };
 
-// The full address, from the (hidden) Receive tab's "Receive at" text.
-const address = async (page: Page) =>
-  (
-    await page
-      .getByText(/^mm1[0-9a-z]+_[0-9a-z]+$/)
-      .first()
-      .textContent({ timeout: 30_000 })
-  )?.trim() ?? "";
-
 // Runs `action` on the QA wallet's unlocked full page.
 const withQaWallet = async <T>(action: (page: Page) => Promise<T>) => {
   const password = (
@@ -152,36 +145,6 @@ const withQaWallet = async <T>(action: (page: Page) => Promise<T>) => {
 const balance = () =>
   withQaWallet((page) => waitForBalance(page, () => true, 60_000));
 
-// Sends the burner's whole balance (Bread's "Max", which leaves the fee) to
-// the QA wallet, as a note it can claim for 7 days before it comes back.
-const sendAll = async (page: Page) => {
-  await page.getByRole("tab", { name: "Send" }).click();
-  await page
-    .getByRole("textbox", { name: "Enter Miden or Ethereum Address" })
-    .fill(QA_ADDRESS);
-  await button(page, "Continue").click();
-  await page.getByRole("heading", { name: "Enter amount" }).waitFor();
-  // The Swap tab, rendered too, has its own Max button: the Send tab's is
-  // first.
-  await button(page, "Max").first().click();
-  // Bread fills the field in once it has computed the fee.
-  const amountInput = page.getByRole("textbox", { name: "Amount in USDCX" });
-  let amount = 0;
-  for (let attempt = 0; attempt < 30 && !(amount > 0); attempt += 1) {
-    await page.waitForTimeout(1_000);
-    amount = Number(await amountInput.inputValue());
-  }
-  if (!(amount > 0)) {
-    throw new Error("Nothing to send");
-  }
-  await button(page, "Continue").first().click();
-  await page.getByRole("heading", { name: "Review Details" }).waitFor();
-  await button(page, "Send Payment").click();
-  // Bread stays on its progress screen: the balance shows on its home page.
-  await page.waitForTimeout(10_000);
-  await page.goto(new URL("fullpage.html", page.url()).href);
-  return amount;
-};
 const fund = async (burnerArg: string | undefined) => {
   let burnerDir = burnerArg ? path.resolve(burnerArg) : undefined;
   let password: string;
@@ -212,17 +175,13 @@ const fund = async (burnerArg: string | undefined) => {
   try {
     const page = await openWalletPage(context);
     await unlockWallet(page, password);
-    log("Burner", await address(page));
+    log("Burner", await walletAddress(page));
     const funded = await waitForBalance(page, (balance) => balance > 0);
     log("Burner funded:", funded, "USDCX");
     before = await balance();
     log("QA wallet before:", before, "USDCX");
-    const sent = await sendAll(page);
-    log("Sending", sent, "USDCX to the QA wallet");
-    // Bread proves and submits the transaction, then the balance drops to
-    // what the fee left (dust, not worth sending).
-    await waitForBalance(page, (balance) => balance < funded - sent / 2);
-    log("Sent");
+    const sent = await sendAllUsdcx(page, QA_ADDRESS);
+    log("Sent", sent, "USDCX to the QA wallet");
   } finally {
     await context.close();
   }

@@ -44,3 +44,68 @@ export const breadUsdcxBalance = async (walletPage: Page) => {
     ?.match(/USDCX\s+(\d[\d,]*(?:\.\d+)?)\s+USDCX/)?.[1];
   return amount ? Number(amount.replaceAll(",", "")) : null;
 };
+
+const button = (walletPage: Page, name: string) =>
+  walletPage.getByRole("button", { name, exact: true });
+
+// Bread's home page, where the balance is and its actions start from.
+const openHome = (walletPage: Page) =>
+  walletPage.goto(new URL("fullpage.html#/", walletPage.url()).href);
+
+// The wallet's full address, from Bread's Receive screen. Ends on the home page.
+export const walletAddress = async (walletPage: Page) => {
+  const timeout = 30_000;
+  await button(walletPage, "Receive").click({ timeout });
+  const address = await walletPage
+    .getByRole("dialog", { name: "Receive" })
+    .getByText(/^(mm|mtst)1[0-9a-z]+_[0-9a-z]+$/)
+    .innerText({ timeout });
+  await openHome(walletPage);
+  return address;
+};
+
+// Sends the wallet's whole USDCX balance (Bread's "Max", which leaves the fee)
+// to `to`, as a private note it can claim for 7 days before it comes back.
+// Returns the amount. It never confirms a payment whose review screen doesn't
+// show that recipient and that amount, and never asks for a second one.
+export const sendAllUsdcx = async (walletPage: Page, to: string) => {
+  const timeout = 60_000;
+  await button(walletPage, "Send").click({ timeout });
+  const dialog = walletPage.getByRole("dialog", { name: "Send" });
+  await dialog.getByRole("textbox", { name: "Send to" }).fill(to, { timeout });
+  await dialog
+    .getByRole("button", { name: "Max", exact: true })
+    .click({ timeout });
+  const review = dialog.getByRole("button", { name: "Review Details" });
+  // Enabled once Bread has computed the fee and filled the amount in.
+  await review.click({ timeout, trial: true });
+  const amount = await dialog
+    .getByRole("textbox", { name: "Amount in USDCX" })
+    .inputValue({ timeout });
+  if (!(Number(amount) > 0)) {
+    throw new Error("Nothing to send");
+  }
+  await review.click({ timeout });
+  await dialog.getByText(to, { exact: true }).waitFor({ timeout });
+  await dialog
+    .getByText(`${amount} USDCX`, { exact: true })
+    .waitFor({ timeout });
+  await dialog.getByRole("button", { name: "Send Payment" }).click({ timeout });
+  // Bread proves and submits the payment (about 20 s), then says so. Without that,
+  // it may still have gone out: the caller has to check before sending again.
+  const progress = walletPage.getByRole("dialog", { name: "Transaction" });
+  await progress
+    .getByRole("heading", { name: /^(Transaction Completed|Payment Sent!)$/ })
+    .waitFor({ timeout: 3 * 60_000 })
+    .catch(async (error: unknown) => {
+      const shown = await progress
+        .innerText({ timeout: 1_000 })
+        .catch(() => "");
+      throw new Error(
+        `Bread didn't confirm the payment, which may have gone out. It shows: ${shown.replaceAll(/\s+/g, " ")}`,
+        { cause: error },
+      );
+    });
+  await openHome(walletPage);
+  return Number(amount);
+};
