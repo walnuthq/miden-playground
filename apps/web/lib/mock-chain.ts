@@ -144,6 +144,10 @@ export const syncLockOf =
 // so they can run beside one that does. Nor may anything under it take the
 // React SDK's `runExclusive`, whose holder may be waiting for a sync. The lock
 // isn't reentrant: the caller must not hold it.
+//
+// A chain that can't be saved (a full disk) must not keep its block either: the
+// next sync would write it to the store. `createMockClient` replaces the chain
+// in place, as in `importMockStore`.
 export const proveMockBlock = async (
   client: MockWasmWebClient,
   underSyncLock: UnderSyncLock,
@@ -151,8 +155,21 @@ export const proveMockBlock = async (
 ) =>
   underSyncLock(async () => {
     const wasmWebClient = await (client as MockClient).getWasmWebClient();
+    const before = await dumpMockChain(wasmWebClient);
     await wasmWebClient.proveBlock();
-    await saveMockChain(wasmWebClient, storage);
+    try {
+      await saveMockChain(wasmWebClient, storage);
+    } catch (error) {
+      // The block is taken back before a sync can write it to the store: the
+      // client gets the chain it had, where the block's transactions wait
+      // for the next one. The caller gets the save's error either way.
+      await wasmWebClient
+        .createMockClient(null, before.chain, before.transport)
+        .catch((restoreError) =>
+          console.error("ERROR: proveMockBlock restore", restoreError),
+        );
+      throw error;
+    }
   });
 
 // Imports a store under the live client and replaces its chain in place, with

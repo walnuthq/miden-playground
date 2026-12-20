@@ -233,3 +233,18 @@ export const expectChainSaveHeld = (page: Page) =>
   page.waitForFunction(() => window.chainSaveHeld === true, null, {
     timeout: MOCK_TIMEOUT,
   });
+
+// From now until the page goes, the chain can't be saved, as on a full disk.
+export const failChainSaves = (page: Page) =>
+  page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === "chain") {
+        throw new DOMException(
+          "The quota has been exceeded.",
+          "QuotaExceededError",
+        );
+      }
+      return put.apply(this, args);
+    };
+  });

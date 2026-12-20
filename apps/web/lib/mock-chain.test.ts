@@ -96,7 +96,7 @@ const fakeMockClient = (
         nextChain: Uint8Array | null,
         nextTransport: Uint8Array | null,
       ) => {
-        if (nextChain === UNREADABLE) {
+        if (nextChain?.[0] === UNREADABLE[0]) {
           throw new Error("unreadable chain");
         }
         created.push([seed, nextChain, nextTransport]);
@@ -438,6 +438,8 @@ describe("proveMockBlock", () => {
       /quota exceeded/,
     );
     const wasmWebClient = {
+      serializeMockChain: async () => bytes(),
+      serializeMockNoteTransportNode: async () => bytes(),
       proveBlock: async () => {
         throw new Error("no block");
       },
@@ -452,6 +454,38 @@ describe("proveMockBlock", () => {
       /no block/,
     );
     assert.equal(await underSyncLock(async () => "free"), "free");
+  });
+
+  // A full disk. Left in the client's memory, the block is written to the
+  // store by the next sync, and a reload loads a store ahead of its chain.
+  test("a block whose chain couldn't be saved is taken back", async () => {
+    const { storage } = memoryStorage({ chain: bytes(2), transport: bytes() });
+    const { client, created } = fakeMockClient(bytes(2), bytes(7));
+    await assert.rejects(
+      proveMockBlock(client, fakeLock(), {
+        ...storage,
+        save: async () => {
+          throw new Error("quota exceeded");
+        },
+      }),
+      /quota exceeded/,
+    );
+    assert.deepEqual(await client.serializeMockChain(), bytes(2));
+    assert.deepEqual(created, [[null, bytes(2), bytes(7)]]);
+  });
+
+  test("a block that can't be taken back still fails with the save's error", async () => {
+    const { storage } = memoryStorage();
+    const { client } = fakeMockClient(UNREADABLE);
+    await assert.rejects(
+      proveMockBlock(client, fakeLock(), {
+        ...storage,
+        save: async () => {
+          throw new Error("quota exceeded");
+        },
+      }),
+      /quota exceeded/,
+    );
   });
 
   test("two at once prove two blocks, each saved in turn", async () => {
