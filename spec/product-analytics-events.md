@@ -65,7 +65,7 @@ outcomes. Not which scheme was picked. Swap orders (`spec/dex-tutorial.md`,
 PR B) added `place_swap_order`, `fill_swap_order` and `cancel_swap_order`,
 with `network_id` and `outcome`: `ok` once submitted, `error` when the
 preview fails, `failed` when the submit does. No order id, amount, asset or
-account. A match (PR C) is to count as a `fill_swap_order`.
+account. A match (PR C) counts as a `fill_swap_order`.
 
 ## Out of scope, still open
 
