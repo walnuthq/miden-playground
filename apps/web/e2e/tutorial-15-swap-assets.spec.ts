@@ -219,6 +219,16 @@ test("tutorial 15: trade assets with swap orders", async ({
     });
     await expect(back).toBeEnabled({ timeout: MOCK_TIMEOUT });
     await expect(panel.root.getByText("This tutorial left out:")).toBeVisible();
+    await expect(
+      panel.root.getByText("A solver finds orders by their note tag", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await expect(
+      panel.root.getByText("the standard note pays a matcher nothing", {
+        exact: false,
+      }),
+    ).toBeVisible();
   });
 
   await test.step("each creator collects; Wallet C's vault doesn't change", async () => {

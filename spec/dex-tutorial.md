@@ -124,7 +124,7 @@ No expected output recipients were declared, and none were needed.
 - **Unequal orders** (Alice: 100 TKA for 25 TKB; Bob: 10 TKB for 40 TKA), args `(0, 10)` and `(0, 40)`: 3 notes created, a 10 TKB payback to Alice, a remainder of 60 TKA for 15 TKB, a 40 TKA payback to Bob. Alice's lineage stays Active at depth 1 and was later filled and cancelled.
 - **The executor needs none of the traded assets.** Carol held nothing in every match.
 - **The executor can't be one of the two creators.** Bob matching his own order against Alice's fails (`total number of assets in the account and all involved notes must stay the same`; in the browser only the code, `4544980346559459778`): for its creator the script takes the reclaim branch. A creator who wants the other order fills it from their vault and cancels their own, which worked.
-- **Prices must agree.** Alice: 100 TKA for 25 TKB; Bob: 30 TKB for 100 TKA. Exact fills `(0, 25)` and `(0, 100)` leave 5 TKB with no owner and fail with the same assertion. Over-filling Alice with all 30 TKB `(0, 30)` works: she banks the surplus. Giving the spread to the executor would need a transaction script: not tried.
+- **Prices must agree.** Alice: 100 TKA for 25 TKB; Bob: 30 TKB for 100 TKA. Exact fills `(0, 25)` and `(0, 100)` leave 5 TKB with no owner and fail with the same assertion. Over-filling Alice with all 30 TKB `(0, 30)` works: she banks the surplus. Giving the spread to the executor: not tried, so the tutorial says only that the standard note pays a matcher nothing (protocol PR #4041, a draft, would add a `surplus` note argument).
 
 ### 4. Discovery: works, with three gaps in what the app shows
 
@@ -237,7 +237,7 @@ Start-up state, built by `useTutorialSetup` when the tutorial opens (step 1 keep
 - Each action step gets a `TutorialStepAlert` with a `hint` for the near miss: an order placed with other amounts (accepted: the steps then quote the user's own numbers from the order), a full fill at step 4 (no remainder: the hint says to place a new order and fill part of it), a plain cancel at step 4.
 - Copy (`docs/claude/tutorial-copy.md`): one wording for desktop and phone, `ButtonName` for icon-only buttons, MockChain wording (no fee, no proof wait). Claims the reader can check on the page: the offered asset leaves the vault when the order is placed; a fill pays in proportion; the payback is an ordinary P2ID note that must be consumed; a remainder is a new note with the same order id; only the creator's consume takes the asset back; a match moves assets between the two notes and the executor's vault doesn't change.
 - Step 3 shows the script through the built-in `pswap` (a link, and two short `CodeBlock` quotes with `script`: the creator check in `main`, and the payout formula's doc comment). Quote lines whole.
-- The ending says what was left out: solvers and who would run a matcher, prices and price feeds, an order book, Testnet and its fees, private orders and paybacks, the minimum fill step, orders at different prices, and that a plain consume by anyone else fills an order in full.
+- The ending says what was left out: solvers and who would run a matcher (with how a solver finds orders: by the note tag naming the pair, which the client itself subscribes to for its own orders), prices and price feeds, an order book, Testnet and its fees, private orders and paybacks, the minimum fill step, orders at different prices, and that a plain consume by anyone else fills an order in full.
 
 ## PRs
 
