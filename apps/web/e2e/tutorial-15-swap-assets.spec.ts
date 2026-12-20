@@ -158,6 +158,18 @@ test("tutorial 15: trade assets with swap orders", async ({
       requestedAmount: "25",
     });
     await expect(panel.nextStepButton).toBeDisabled();
+    // At another price first: the hint quotes Wallet A's.
+    await placeOrder(page, {
+      account: "Wallet B",
+      offered: "GLD",
+      offeredAmount: "30",
+      requested: "MDN",
+      requestedAmount: "100",
+    });
+    await expect(
+      panel.root.getByText("such as 25 GLD for 100 MDN", { exact: false }),
+    ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await expect(panel.nextStepButton).toBeDisabled();
     await placeOrder(page, {
       account: "Wallet B",
       offered: "GLD",
@@ -182,7 +194,7 @@ test("tutorial 15: trade assets with swap orders", async ({
       },
     });
     await expectBalances(page, "Wallet A", { [MDN]: "860" });
-    await expectBalances(page, "Wallet B", { [GLD]: "965" });
+    await expectBalances(page, "Wallet B", { [GLD]: "935" });
   });
 
   const back = panel.root.getByRole("button", {
@@ -213,7 +225,7 @@ test("tutorial 15: trade assets with swap orders", async ({
     await consumeAllNotes(page, "Wallet A", 1);
     await consumeAllNotes(page, "Wallet B", 1);
     await expectBalances(page, "Wallet A", { [MDN]: "860", [GLD]: "35" });
-    await expectBalances(page, "Wallet B", { [MDN]: "140", [GLD]: "965" });
+    await expectBalances(page, "Wallet B", { [MDN]: "140", [GLD]: "935" });
     await openAccount(page, "Wallet C");
     await expect(assetAmount(page, MDN)).toHaveCount(0);
     await expect(assetAmount(page, GLD)).toHaveCount(0);
