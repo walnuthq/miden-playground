@@ -37,7 +37,7 @@ pnpm test:e2e --project=mobile-safari          # phone specs on WebKit (iPhone 1
 
 ## The quick run
 
-`pnpm test:e2e:quick` runs every test that starts on the MockChain, and no other, on the four projects. It takes the same arguments as `pnpm test:e2e` (`--project`, a file name, `--workers`), and passes with testnet unreachable. It takes about 4.5 minutes, against about 10 for the full run. Run it while working on the script editor, a menu, a dialog, or a tutorial that runs on the MockChain.
+`pnpm test:e2e:quick` runs every test that starts on the MockChain, and no other, on the four projects. It takes the same arguments as `pnpm test:e2e` (`--project`, a file name, `--workers`), and passes with testnet unreachable. It takes about 6.5 minutes, against about 10 for the full run. Run it while working on the script editor, a menu, a dialog, or a tutorial that runs on the MockChain.
 
 A test is in it because of where it takes `test` from ([Where a test starts](#where-a-test-starts)), so there is nothing to tag. In a quick run, the `test` of `base-test.ts` and `bread.ts` declares nothing (`quick.ts`): their tests aren't listed as skipped, and no Bread Wallet browser starts. `quick-run.spec.ts`, in the `chromium` project of both runs, compares their lists, and fails if the quick one has another test or lacks one. It reads each test's start in its spec's imports, so a spec imports its `test` from one of the three files rather than extending one.
 
