@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { expectMockChainBadge, MOCK_TIMEOUT } from "../mock-chain";
+import { test } from "../mock-chain-start";
 import {
   cancelOrder,
   consumeAllNotes,
@@ -33,12 +34,10 @@ import {
 const leaveToasts = (page: Page) => page.mouse.move(1, 300);
 
 test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
-  test.setTimeout(10 * 60_000);
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, "Trade assets with swap orders");
-  // The tutorial starts from Testnet: the switch to its chain is over once
-  // the badge names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expectPanelFits(page);
 

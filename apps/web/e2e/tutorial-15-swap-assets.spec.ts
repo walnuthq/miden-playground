@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   expectMockChainBadge,
   leaveAndResume,
   MOCK_TIMEOUT,
 } from "./mock-chain";
-import { expectTestnetBadge } from "./projects-menu";
+import { test } from "./mock-chain-start";
 import {
   assetAmount,
   cancelOrder,
@@ -34,13 +34,14 @@ const MDN = "MDN Faucet";
 const GLD = "GLD Faucet";
 const NOTE_URL = /\/notes\/0x[0-9a-f]+$/;
 
-test("tutorial 15: trade assets with swap orders", async ({ page }) => {
-  test.setTimeout(10 * 60_000);
+test("tutorial 15: trade assets with swap orders", async ({
+  page,
+  realNetworks,
+}) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
   await startTutorial(page, TITLE);
-  // The tutorial starts from Testnet: the switch to its chain is over once
-  // the badge names it.
+  // On a MockChain of its own.
   await expectMockChainBadge(page);
   await expect(page).toHaveURL(/\/accounts$/);
 
@@ -219,9 +220,11 @@ test("tutorial 15: trade assets with swap orders", async ({ page }) => {
   });
 
   await test.step("the end: back to the home page, on Testnet", async () => {
-    await back.click();
+    // As far as the request to its node, refused here:
+    // `resume-tutorial.spec.ts` covers a Testnet sandbox reached from a
+    // MockChain tutorial.
+    await realNetworks.leaveForTestnet(page, () => back.click());
     await expect(page).toHaveURL(/\/$/);
-    await expectTestnetBadge(page);
     await expect(panel.root).toBeHidden();
   });
 });

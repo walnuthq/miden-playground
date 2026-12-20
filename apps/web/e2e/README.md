@@ -67,7 +67,7 @@ In a file with two starts, the one that isn't plain `test` is named after its st
 
 In a test that starts on the MockChain:
 
-- Every request to `*.miden.io` is refused, and fails the test at its end: it belongs on the other start, or has found a bug. If the test leaves for a real network on purpose, as the end of tutorial 14 does, do it with `realNetworks.leaveForTestnet`, which waits for the app to ask Testnet's node. The requests are still refused and the app then fails to start, so do it last.
+- Every request to `*.miden.io` is refused, and fails the test at its end: it belongs on the other start, or has found a bug. If the test leaves for a real network on purpose, as the end of tutorial 15 does, do it with `realNetworks.leaveForTestnet`, which waits for the app to ask Testnet's node. The requests are still refused and the app then fails to start, so do it last.
 - The start has no counter packages and no USDCx Faucet row. `newMockChainSandbox` (`mock-chain.ts`) makes a sandbox with the packages.
 - The network is set once per browser context, so a switch the test makes survives its next page load. A context the test opens itself (`browser.newContext()`) starts on the MockChain too, and refuses Para, but not the real networks until it's given to `blockRealNetworks`.
 - The MockChain runs in one tab at a time: a test that needs two working tabs of one browser needs Testnet.
