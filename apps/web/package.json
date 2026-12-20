@@ -25,10 +25,10 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
-    "@fontsource/inter": "5.3.1",
-    "@getpara/evm-wallet-connectors": "3.32.0",
-    "@getpara/react-sdk-lite": "3.32.0",
-    "@getpara/web-sdk": "3.32.0",
+    "@fontsource/inter": "5.3.2",
+    "@getpara/evm-wallet-connectors": "3.33.0",
+    "@getpara/react-sdk-lite": "3.33.0",
+    "@getpara/web-sdk": "3.33.0",
     "@miden-sdk/miden-sdk": "0.19.2",
     "@miden-sdk/miden-wallet-adapter": "0.19.2",
     "@miden-sdk/para": "0.19.2",
@@ -37,7 +37,7 @@
     "@monaco-editor/react": "4.7.0",
     "@opentelemetry/api": "1.9.1",
     "@openzeppelin/miden-multisig-client": "0.21.0",
-    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-query": "5.108.9",
     "@tanstack/react-table": "9.3.1",
     "@wagmi/core": "3.6.10",
     "@workspace/ui": "workspace:*",
@@ -54,9 +54,9 @@
     "wagmi": "3.7.12"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261216.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@miden-sdk/vite-plugin": "0.19.2",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
@@ -64,9 +64,9 @@
     "@vitejs/plugin-react": "6.3.1",
     "@workspace/typescript-config": "workspace:*",
     "tailwindcss": "4.3.5",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "8.4.4",
     "vite-plugin-node-polyfills": "0.28.0",
-    "wrangler": "4.175.0"
+    "wrangler": "4.176.0"
   }
 }

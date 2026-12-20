@@ -30,7 +30,7 @@
     "@types/pg": "8.23.1",
     "@workspace/typescript-config": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
-    "typescript": "7.0.2",
-    "wrangler": "4.175.0"
+    "typescript": "7.1.2",
+    "wrangler": "4.176.0"
   }
 }

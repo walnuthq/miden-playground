@@ -14,7 +14,7 @@
     "format": "oxlint --fix && oxfmt"
   },
   "dependencies": {
-    "@base-ui/react": "1.9.0",
+    "@base-ui/react": "1.10.0",
     "class-variance-authority": "0.7.1",
     "cmdk": "1.1.1",
     "cn": "0.5.2",
@@ -33,6 +33,6 @@
     "@types/react-dom": "19.3.0",
     "@workspace/typescript-config": "workspace:*",
     "tailwindcss": "4.3.5",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
