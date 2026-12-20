@@ -27,3 +27,9 @@ export const parseAmount = (
   amount: string,
   decimals = FUNGIBLE_FAUCET_DEFAULT_DECIMALS,
 ) => parseAssetAmount(amount, decimals);
+
+// An amount in base units, with its token's symbol.
+export const formatToken = (
+  amount: bigint,
+  { symbol, decimals }: { symbol: string; decimals: number },
+) => `${formatAmount({ amount: amount.toString(), decimals })} ${symbol}`;
