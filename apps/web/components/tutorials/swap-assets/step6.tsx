@@ -13,29 +13,35 @@ const Step6: TutorialStep = {
   title: "Cancel what is left.",
   Content: () => {
     const completed = useCompleted();
-    const { fill, remainderGone, sides } = useSwapAssets();
-    const { offered, requested } = fill
-      ? sides(fill.remainder.order)
+    const { lastFill, remainderGone, sides } = useSwapAssets();
+    // What the last fill of the order left open: a second fill consumes the
+    // first remainder and leaves another, one round on.
+    const remainder = lastFill?.remainder;
+    const { offered, requested } = remainder
+      ? sides(remainder.order)
       : { offered: "60 MDN", requested: "15 GLD" };
+    const round = remainder?.order.depth ?? 1;
+    const filler = lastFill?.fillerName ?? "Wallet B";
     return (
       <>
         <p>
           Wallet A changes its mind about the rest.{" "}
-          <NoteLink noteId={fill?.remainder.noteId}>
+          <NoteLink noteId={remainder?.noteId}>
             Open the remainder's note page
           </NoteLink>
           . It's a new note, with its own ID:
         </p>
         <BulletList>
           <li>
-            <em>"Order ID"</em> is the order's, and <em>"Fill round"</em> is 1.
+            <em>"Order ID"</em> is the order's, and <em>"Fill round"</em> is{" "}
+            {round}.
           </li>
           <li>
             <em>"Offers"</em> {offered} and <em>"Asks for"</em> {requested}:
             what the fill left.
           </li>
           <li>
-            Its sender is Wallet B, whose Transaction created it, but{" "}
+            Its sender is {filler}, whose Transaction created it, but{" "}
             <em>"Creator"</em> still names Wallet A: the order is still Wallet
             A's.
           </li>

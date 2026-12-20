@@ -15,6 +15,8 @@ const Step4: TutorialStep = {
   Content: () => {
     const completed = useCompleted();
     const { order, fill, orderGone, format } = useSwapAssets();
+    // Who filled, once someone has: the step suggests Wallet B.
+    const filler = fill?.fillerName ?? "Wallet B";
     // The fill made, or the one this step suggests, 2/5 of what the order
     // asks for (10 GLD of the suggested order's 25), and what it pays and
     // leaves: the numbers the dialog shows for it.
@@ -78,11 +80,11 @@ const Step4: TutorialStep = {
           </li>
         </BulletList>
         <p>
-          The line under the fields says what the fill does: Wallet B pays{" "}
+          The line under the fields says what the fill does: {filler} pays{" "}
           {fillWords} and receives {payoutWords}, and {leftOffered} for{" "}
           {leftRequested} stays open. {fillWords} is a part of the {asked} the
           order asks for, so it buys the same part of its {all}. Click the{" "}
-          <em>"Preview"</em> button: Wallet B gains {payoutWords} and loses{" "}
+          <em>"Preview"</em> button: {filler} gains {payoutWords} and loses{" "}
           {fillWords}, and two notes will be created. Click the{" "}
           <em>"Submit"</em> button.
         </p>
@@ -95,7 +97,7 @@ const Step4: TutorialStep = {
         <TutorialStepAlert
           completed={completed}
           title="Action required: Fill part of the order with Wallet B."
-          titleWhenCompleted="Wallet B filled part of the order."
+          titleWhenCompleted={`${filler} filled part of the order.`}
           description={
             <p>
               On the order's note page, click the{" "}

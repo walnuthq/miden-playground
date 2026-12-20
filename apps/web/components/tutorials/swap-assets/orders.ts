@@ -6,7 +6,7 @@ import type { InputNote } from "@/lib/types/note";
 import type { Transaction, TransactionNote } from "@/lib/types/transaction";
 import { noteTargetId } from "@/lib/utils/note-target";
 import {
-  matchFills,
+  matchCounterparts,
   type SwapOrder,
   spentNoteIds,
   swapOrder,
@@ -47,9 +47,9 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   transactions: Transaction[];
   inputNotes: Pick<InputNote, "id" | "state">[];
 }) => {
-  // In the order they were made: a sync lists the store's transactions
-  // first, in its own order. Each is in a block of its own on a MockChain,
-  // later than the one before (`updatedAt` is that block's number).
+  // In the order they were made, never by their place in the app state's
+  // list. Each is in a block of its own on a MockChain, later than the one
+  // before (`updatedAt` is that block's number).
   const transactions = listedTransactions.toSorted(
     (a, b) => a.updatedAt - b.updatedAt,
   );
@@ -93,6 +93,8 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
           {
             index,
             fillerId: transaction.accountId,
+            fillerName: wallets.find(({ id }) => id === transaction.accountId)
+              ?.name,
             filled,
             remainder,
             // In base units of the requested asset: what the payback carries.
@@ -105,7 +107,15 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
         ]
       : [];
   });
+  // Steps 4 and 5 are about the first fill; step 6 cancels what the last
+  // fill of that order left open (a second fill consumes the first
+  // remainder).
   const [fill] = fills;
+  const lastFill =
+    fill &&
+    fills.findLast(
+      ({ filled }) => filled.order.orderId === fill.filled.order.orderId,
+    );
   const fillIndex = fill?.index ?? -1;
   // What became of Wallet A's orders, last first, while none is open.
   const lastEnd = [...transactions]
@@ -161,9 +171,13 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
           accountId === aId && orderNotes(inputNotes).some(ofA),
       );
   // Every order note a transaction created, still open.
-  const openOrders = transactions
-    .flatMap(({ outputNotes }) => orderNotes(outputNotes))
-    .filter(open);
+  const openOrderNotes = transactions
+    .flatMap(({ outputNotes }) => outputNotes)
+    .filter((note) => {
+      const found = orderNote(note);
+      return !!found && open(found);
+    });
+  const openOrders = orderNotes(openOrderNotes);
   // Nothing is left of the filled order to cancel: someone filled the rest.
   const remainderGone =
     !!fill &&
@@ -174,19 +188,15 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
   // Step 7: an open order of Wallet A and an open order of Wallet B on the
   // other side, at the same price (the note page offers Match orders for
   // those only).
-  const opposite = openOrders
-    .filter(ofA)
-    .flatMap((a) =>
-      openOrders
-        .filter(
-          ({ order }) =>
-            !!walletB &&
-            order.creatorId === walletB.id &&
-            order.offeredFaucetId === a.order.requestedFaucetId &&
-            order.requestedFaucetId === a.order.offeredFaucetId,
-        )
-        .map((b) => ({ a, b, fills: matchFills(a.order, b.order) })),
-    );
+  const opposite = openOrders.filter(ofA).flatMap((a) =>
+    matchCounterparts(a.noteId, openOrderNotes)
+      .filter(({ order }) => !!walletB && order.creatorId === walletB.id)
+      .map(({ noteId, order, fills }) => ({
+        a,
+        b: { noteId, order },
+        fills,
+      })),
+  );
   const pair = opposite.find(({ fills }) => !!fills);
   // Step 8: Wallet C consumed two orders in one transaction; one of them is
   // left open when the orders weren't equal (a remainder).
@@ -207,6 +217,7 @@ export const swapAssets = <Wallet extends { id: string; name: string }>({
     walletC,
     order,
     fill,
+    lastFill,
     orderGone,
     paybackCollected,
     collection,

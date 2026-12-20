@@ -156,6 +156,8 @@ describe("swapAssets", () => {
     assert.equal(result.fill?.remainder.order.offeredAmount, tokens(60));
     assert.equal(result.fill?.paybackNoteId, "0x03");
     assert.equal(result.fill?.fillerId, B);
+    assert.equal(result.fill?.fillerName, "Wallet B");
+    assert.equal(result.lastFill?.remainder.noteId, "0x02");
     // 10 GLD filled: what the payback carries.
     assert.equal(result.fill?.amount, tokens(10));
     assert.equal(result.orderGone, undefined);
@@ -281,7 +283,7 @@ describe("swapAssets", () => {
   });
 
   test("step 6: in whatever order the app state lists the transactions", () => {
-    // A sync lists the store's transactions first, newest first.
+    // Never by their place in the list: here, newest first.
     const result = run([cancel, collect, fill, place]);
     assert.equal(result.remainderCancelled, true);
     assert.equal(result.remainderGone, false);
@@ -312,6 +314,37 @@ describe("swapAssets", () => {
       transaction("tx6", A, { inputNotes: [another] }),
     ]);
     assert.equal(done.remainderCancelled, true);
+  });
+
+  test("step 6: after a second fill, the remainder that fill left", () => {
+    const second = order("0x07", {
+      creator: A,
+      offered: 20,
+      requested: 5,
+      orderId: "7",
+      depth: 2,
+    });
+    const fillAgain = transaction("tx3d", C, {
+      inputNotes: [remainder],
+      outputNotes: [payback("0x08", A, GLD, 10), second],
+    });
+    const result = run([place, fill, collect, fillAgain]);
+    // Steps 4 and 5 keep the first fill and its payback.
+    assert.equal(result.fill?.remainder.noteId, "0x02");
+    assert.equal(result.fill?.fillerName, "Wallet B");
+    assert.equal(result.paybackCollected, true);
+    // Step 6 cancels what is open: the second fill's remainder, round 2.
+    assert.equal(result.lastFill?.remainder.noteId, "0x07");
+    assert.equal(result.lastFill?.remainder.order.depth, 2);
+    assert.equal(result.lastFill?.remainder.order.offeredAmount, tokens(20));
+    assert.equal(result.lastFill?.fillerName, "Wallet C");
+    assert.equal(result.remainderGone, false);
+    assert.equal(result.remainderCancelled, false);
+    const cancelSecond = transaction("tx4d", A, { inputNotes: [second] });
+    assert.equal(
+      run([place, fill, collect, fillAgain, cancelSecond]).remainderCancelled,
+      true,
+    );
   });
 
   const earlier = [place, fill, collect, cancel];
