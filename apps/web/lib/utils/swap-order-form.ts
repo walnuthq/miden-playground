@@ -35,8 +35,11 @@ export const FILL_BALANCE_ERROR =
 // `{ ok: false }` without an error while a field is still empty.
 type Invalid = { ok: false; error?: string };
 
-const formatToken = (amount: bigint, { symbol, decimals }: SwapToken) =>
-  `${formatAmount({ amount: amount.toString(), decimals })} ${symbol}`;
+// An amount in base units, with its token's symbol.
+export const formatToken = (
+  amount: bigint,
+  { symbol, decimals }: { symbol: string; decimals: number },
+) => `${formatAmount({ amount: amount.toString(), decimals })} ${symbol}`;
 
 // Base units, or the parser's message.
 const readAmount = (text: string, { decimals }: SwapToken) => {
@@ -166,3 +169,13 @@ export const swapOrderFailure = (error: unknown) => {
     ? FILL_BALANCE_ERROR
     : read.message;
 };
+
+// The Create Transaction dialog's types that place or act on an order.
+const SWAP_ORDER_TRANSACTIONS = new Set(["swap", "fill", "cancel"]);
+
+// How the preview's Submit describes a failure of a `transactionType`
+// transaction (TransactionPreviewForm's `describeError`): an order's as its
+// Preview does, since the order or the vault can change under an open
+// preview; undefined for the others, which keep the form's own.
+export const previewFailure = (transactionType: string) =>
+  SWAP_ORDER_TRANSACTIONS.has(transactionType) ? swapOrderFailure : undefined;

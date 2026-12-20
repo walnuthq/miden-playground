@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   FILL_BALANCE_ERROR,
+  previewFailure,
   swapOrderFailure,
   swapToken,
   validateFill,
@@ -223,6 +224,26 @@ describe("swapOrderFailure", () => {
       swapOrderFailure(new Error("Fill amount must be greater than 0")),
       "Fill amount must be greater than 0",
     );
+  });
+});
+
+describe("previewFailure", () => {
+  const vaultShort = Object.assign(new Error("transaction execution failed"), {
+    code: "TRANSACTION_EXECUTION_FAILED",
+    masm: { errorCode: "644413868907058392" },
+  });
+
+  test("a swap order's submit says what its preview would", () => {
+    // The dialog isn't modal: the order or the vault can change under an
+    // open preview, and the submit executes the transaction again.
+    for (const type of ["swap", "fill", "cancel"]) {
+      assert.equal(previewFailure(type)?.(vaultShort), FILL_BALANCE_ERROR);
+    }
+  });
+
+  test("any other transaction keeps the preview form's own description", () => {
+    assert.equal(previewFailure("send"), undefined);
+    assert.equal(previewFailure("consume"), undefined);
   });
 });
 

@@ -30,6 +30,7 @@ import useTransactions from "@/hooks/use-transactions";
 import { trackEvent } from "@/lib/analytics";
 import type { AnalyticsOutcome } from "@/lib/analytics-events";
 import type { TransactionType } from "@/lib/types/transaction";
+import { previewFailure } from "@/lib/utils/swap-order-form";
 
 // The analytics event of a swap order transaction (spec/dex-tutorial.md).
 const swapOrderEvents = {
@@ -230,6 +231,7 @@ const CreateTransactionDialog = () => {
             transactionResult={transactionResult}
             setLoading={setLoading}
             onFailed={() => track("failed")}
+            describeError={previewFailure(transactionType)}
             onSubmitted={(transactionRecord) => {
               track("ok");
               toast("Successfully created transaction.", {

@@ -53,6 +53,8 @@ const TransactionPreviewForm = ({
   onFailed,
   components,
   beforeSubmit,
+  describeError = (error) =>
+    error instanceof Error ? error.message : String(error),
 }: {
   formId: string;
   executingAccountId: string;
@@ -66,6 +68,8 @@ const TransactionPreviewForm = ({
   // Runs before the submit, which it stops by throwing: a key change puts the
   // new key in the keystore there, not at the preview.
   beforeSubmit?: () => Promise<void>;
+  // The failed submit's toast description, from its error.
+  describeError?: (error: unknown) => string;
 }) => {
   const { submitNewTransaction } = useTransactions();
   const { accounts } = useAccounts();
@@ -90,7 +94,7 @@ const TransactionPreviewForm = ({
           console.error(error);
           onFailed?.();
           toast.error("Transaction failed.", {
-            description: error instanceof Error ? error.message : String(error),
+            description: describeError(error),
           });
         } finally {
           setLoading(false);
