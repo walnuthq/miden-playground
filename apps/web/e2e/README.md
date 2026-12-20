@@ -19,7 +19,7 @@ Playwright tests for the tutorials, the examples, the script editor (`script-*.s
 | `PARA_EMAIL`                          | No       | Para test account for tutorial 4 (default `playground-e2e@test.getpara.com`).                                                                                                                                                                                                                                                                                      |
 | `PLAYWRIGHT_BASE_URL`                 | No       | Deployment to test (default `http://localhost:3000`).                                                                                                                                                                                                                                                                                                              |
 
-**Specs using Bread Wallet are skipped, not failed, when Bread Wallet isn't installed.** A run that reports `skipped` didn't test anything. These specs are tutorials 3, 4, 8, 9 and 11, the Miden Bank example, `wallet-failure.spec.ts`, `bread-funding.spec.ts` and `bread-connect.spec.ts`.
+**Specs using Bread Wallet are skipped, not failed, when Bread Wallet isn't installed.** A run that reports `skipped` didn't test anything. These specs are tutorials 3, 4, 8, 9 and 11, the Miden Bank example, `wallet-failure.spec.ts`, `bread-funding.spec.ts`, `bread-connect.spec.ts` and `bread-send.spec.ts`.
 
 Para test accounts only exist in Para's BETA environment (local dev), so tutorial 4 is also skipped against production.
 
@@ -138,7 +138,7 @@ BREAD_PASSWORD="$(cat ../../.bread-wallet/profiles/mainnet.password)" \
 pnpm test:e2e e2e/mainnet-network-counter.spec.ts --workers=1
 ```
 
-The profile is a Bread wallet onboarded on Mainnet with an invite code, from Playwright's Chromium (gitignored, like the rest of `.bread-wallet/`). The spec stops before spending anything when the wallet has less than 0.002 USDCX. To top it up, run `BREAD_INVITE_CODE=<code> pnpm qa-wallet fund`. It onboards a throwaway Bread wallet with the invite code, waits for its 0.01 USDCX funding, sends it all to the QA wallet (about 0.0096 arrives), then deletes the throwaway profile. If it fails midway, the profile is kept in `.bread-wallet/profiles/burner-*`: resume with `pnpm qa-wallet fund --burner <dir>`. `pnpm qa-wallet balance` prints the QA wallet's balance.
+The profile is a Bread wallet onboarded on Mainnet with an invite code, from Playwright's Chromium (gitignored, like the rest of `.bread-wallet/`). The spec stops before spending anything when the wallet has less than 0.002 USDCX. To top it up, run `BREAD_INVITE_CODE=<code> pnpm qa-wallet fund`. It onboards a throwaway Bread wallet with the invite code, waits for its 0.01 USDCX funding, sends it all to the QA wallet (about 0.0096 arrives), then deletes the throwaway profile. If it fails midway, the profile is kept in `.bread-wallet/profiles/burner-*`: check the QA wallet's balance first, as the payment may have gone out, then resume with `pnpm qa-wallet fund --burner <dir>`. `pnpm qa-wallet balance` prints the QA wallet's balance. `bread-send.spec.ts` runs `fund`'s send steps between two new Testnet wallets, so a Bread redesign that breaks them fails a test. It's skipped when `BREAD_PROFILE_DIR` is set, as it sends the wallet's whole balance.
 
 `mainnet-switch-warning.spec.ts` runs the same way, on the same wallet, and spends nothing: it never approves Bread's request.
 

@@ -274,54 +274,100 @@ const removeProfile = async (userDataDir: string, testInfo: TestInfo) => {
   }
 };
 
-const breadTest = base.extend<{ breadProfile: BreadProfile; bread: Bread }>({
+// Runs `body` on a new profile folder, then deletes it.
+const withProfileDir = async (
+  testInfo: TestInfo,
+  body: (userDataDir: string) => Promise<unknown>,
+) => {
+  const userDataDir = await mkdtemp(path.join(tmpdir(), "bread-profile-"));
+  await withCleanup(
+    () => body(userDataDir),
+    // Chromium can release the profile's files a moment after it exits.
+    () => removeProfile(userDataDir, testInfo),
+  );
+};
+
+// Creates a wallet in `userDataDir` and returns its password. Dapp requests made
+// in the browser session that onboarded the wallet are never answered: it's
+// onboarded in a browser of its own, and used in the next one.
+const onboardProfile = async (
+  chromium: BrowserType,
+  userDataDir: string,
+  extensionDir: string,
+) => {
+  const context = await launch(chromium, userDataDir, extensionDir, {});
+  // Closed even when onboarding fails: the running browser would keep writing
+  // to the profile, and its removal fail.
+  return withCleanup(
+    () => onboard(context),
+    () => context.close(),
+  );
+};
+
+// Skips the test, before any browser is launched, when Bread isn't installed.
+const requireBread = (testInfo: TestInfo) => {
+  const config = breadConfig();
+  testInfo.skip(
+    !config,
+    "Run `pnpm bread-wallet` to run Bread Wallet tests (see e2e/bread.ts)",
+  );
+  return config!;
+};
+
+const breadTest = base.extend<{
+  breadProfile: BreadProfile;
+  bread: Bread;
+  // The full page of a second, new wallet, in a browser of its own: someone
+  // for `bread`'s wallet to send to. Only for the tests that ask for it.
+  otherWalletPage: Page;
+}>({
   // The profile the test's browser runs on: a fresh copy, deleted afterwards,
   // or the configured profile itself with BREAD_PROFILE_IN_PLACE=1.
   breadProfile: async ({ playwright }, use, testInfo) => {
-    const config = breadConfig();
-    testInfo.skip(
-      !config,
-      "Run `pnpm bread-wallet` to run Bread Wallet tests (see e2e/bread.ts)",
-    );
-    const { extensionDir, profile } = config!;
+    const { extensionDir, profile } = requireBread(testInfo);
     if (profile?.inPlace) {
       await dropCachedWorker(profile.dir);
       await use({ userDataDir: profile.dir, password: profile.password });
       return;
     }
-    const userDataDir = await mkdtemp(path.join(tmpdir(), "bread-profile-"));
-    await withCleanup(
-      async () => {
-        if (profile) {
-          await cp(profile.dir, userDataDir, {
-            recursive: true,
-            // Chromium's lock files would make the copy look in use.
-            filter: (source) => !path.basename(source).startsWith("Singleton"),
-          });
-          await dropCachedWorker(userDataDir);
-          await use({ userDataDir, password: profile.password });
-        } else {
-          // Dapp requests made in the browser session that onboarded the
-          // wallet are never answered: onboard in a browser of its own, and
-          // run the test in the next one.
-          const context = await launch(
-            playwright.chromium,
-            userDataDir,
-            extensionDir,
-            {},
-          );
-          // Closed even when onboarding fails: the running browser would
-          // keep writing to the profile, and its removal fail.
-          const password = await withCleanup(
-            () => onboard(context),
-            () => context.close(),
-          );
-          await use({ userDataDir, password });
-        }
-      },
-      // Chromium can release the profile's files a moment after it exits.
-      () => removeProfile(userDataDir, testInfo),
-    );
+    await withProfileDir(testInfo, async (userDataDir) => {
+      if (profile) {
+        await cp(profile.dir, userDataDir, {
+          recursive: true,
+          // Chromium's lock files would make the copy look in use.
+          filter: (source) => !path.basename(source).startsWith("Singleton"),
+        });
+        await dropCachedWorker(userDataDir);
+        await use({ userDataDir, password: profile.password });
+      } else {
+        const password = await onboardProfile(
+          playwright.chromium,
+          userDataDir,
+          extensionDir,
+        );
+        await use({ userDataDir, password });
+      }
+    });
+  },
+  otherWalletPage: async ({ playwright }, use, testInfo) => {
+    const { extensionDir } = requireBread(testInfo);
+    await withProfileDir(testInfo, async (userDataDir) => {
+      const password = await onboardProfile(
+        playwright.chromium,
+        userDataDir,
+        extensionDir,
+      );
+      const context = await launch(
+        playwright.chromium,
+        userDataDir,
+        extensionDir,
+        {},
+      );
+      await withCleanup(
+        async () => use(await unlock(context, password)),
+        () => context.close(),
+      );
+    });
   },
   context: async ({ playwright, baseURL, viewport, breadProfile }, use) => {
     const context = await launch(
