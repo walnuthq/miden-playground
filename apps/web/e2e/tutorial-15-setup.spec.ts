@@ -18,6 +18,7 @@ import {
 import {
   accountRows,
   expectSetupHeld,
+  expectSyncHeldBack,
   holdSetup,
   switchToTutorial,
 } from "./tutorial-setup";
@@ -107,6 +108,7 @@ for (const save of SWAP_HELD_SAVES) {
   }) => {
     logBrowserErrors(page);
     await startHeldSwap(page, save);
+    await expectSyncHeldBack(page, save);
     await page.reload();
     await expectMockChainBadge(page);
     await expectStep(page, 1);

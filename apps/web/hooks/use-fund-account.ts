@@ -18,6 +18,7 @@ import {
   waitForFundingNote,
 } from "@/lib/miden-faucet";
 import { asMockClient, proveMockBlock } from "@/lib/mock-chain";
+import { underMockSyncLock } from "@/lib/mock-sync-lock";
 import {
   endMainnetFunding,
   type MainnetFunding,
@@ -141,7 +142,7 @@ const useFundAccount = () => {
       accountId: account.id(),
       request: new WasmTransactionRequestBuilder().build(),
     });
-    await proveMockBlock(mockClient);
+    await proveMockBlock(mockClient, underMockSyncLock);
     await sync();
     const committedAccount = await client.getAccount(account.id());
     if (!committedAccount) {

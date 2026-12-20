@@ -17,6 +17,7 @@ import {
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import { asMockClient, proveMockBlock } from "@/lib/mock-chain";
+import { underMockSyncLock } from "@/lib/mock-sync-lock";
 import type { Account } from "@/lib/types/account";
 import type { TutorialId } from "@/lib/types/tutorial";
 import { trackWorkspaceWork } from "@/lib/utils/workspace-guard";
@@ -207,7 +208,7 @@ const useTutorialSetup = () => {
       }
       // A block per transaction: nothing else produces one on a mock chain.
       const commit = async () => {
-        await proveMockBlock(mockClient);
+        await proveMockBlock(mockClient, underMockSyncLock);
         await syncStore();
       };
       // Gives `wallet` 1,000 tokens of `faucet`, unless its vault holds some

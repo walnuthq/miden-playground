@@ -4,8 +4,6 @@ import {
   type InputNoteRecord as WasmInputNoteRecord,
   importStore as wasmImportStore,
   type TransactionRecord as WasmTransactionRecord,
-  // @ts-expect-error -- exported, but missing from the SDK's typings (0.19.2).
-  withSyncLock,
 } from "@miden-sdk/miden-sdk";
 import { type Asset, useWallet } from "@miden-sdk/miden-wallet-adapter";
 import {
@@ -26,6 +24,7 @@ import {
   importMockStore,
   type MockChainDump,
 } from "@/lib/mock-chain";
+import { underMockSyncLock } from "@/lib/mock-sync-lock";
 import type { Account } from "@/lib/types/account";
 import type { NetworkId } from "@/lib/types/network";
 import type { InputNote } from "@/lib/types/note";
@@ -431,7 +430,7 @@ const useAppState = () => {
         importStore: () => wasmImportStore(name, storeDump(store)),
         resetStore: () => wasmImportStore(name, storeDump(null)),
         dump: mockChain,
-        underSyncLock: (swap) => withSyncLock(name, "importMockStore", swap),
+        underSyncLock: underMockSyncLock,
       }),
     );
   };

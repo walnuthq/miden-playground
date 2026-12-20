@@ -15,6 +15,7 @@ import {
   onMockClientCrash,
   proveMockBlock,
   STARTUP_CRASH_MS,
+  syncLockOf,
   tabRunsMockChain,
 } from "./mock-chain.ts";
 
@@ -57,6 +58,9 @@ const fakeMockClient = (chain?: Uint8Array, transport?: Uint8Array) => {
       state.terminated += 1;
     },
     getWasmWebClient: async () => ({
+      proveBlock: async () => {
+        blocks += 1;
+      },
       createMockClient: async (
         seed: Uint8Array | null,
         nextChain: Uint8Array | null,
@@ -265,15 +269,6 @@ describe("the sandbox's lock", () => {
   });
 });
 
-describe("proveMockBlock", () => {
-  test("saves the chain with the new block", async () => {
-    const { storage, saved } = memoryStorage();
-    const { client } = fakeMockClient(bytes(2));
-    await proveMockBlock(client, storage);
-    assert.deepEqual(saved, [{ chain: bytes(3), transport: bytes() }]);
-  });
-});
-
 // A lock as the SDK's store lock: one holder at a time, in order.
 const fakeLock = () => {
   let tail: Promise<unknown> = Promise.resolve();
@@ -283,6 +278,131 @@ const fakeLock = () => {
     return result;
   };
 };
+
+describe("proveMockBlock", () => {
+  test("saves the chain with the new block", async () => {
+    const { storage, saved } = memoryStorage();
+    const { client } = fakeMockClient(bytes(2));
+    await proveMockBlock(client, fakeLock(), storage);
+    assert.deepEqual(saved, [{ chain: bytes(3), transport: bytes() }]);
+  });
+
+  // The sync writes the block to the store: a reload before the chain is saved
+  // would leave the store ahead of it, which panics the client on every load.
+  test("a sync asked for during the save sees the block once it's saved", async () => {
+    const { storage, saved } = memoryStorage({
+      chain: bytes(2),
+      transport: bytes(),
+    });
+    const { client } = fakeMockClient(bytes(2));
+    const underSyncLock = fakeLock();
+    const synced: { chain: number | undefined; saved: number | undefined }[] =
+      [];
+    const sync = () =>
+      underSyncLock(async () => {
+        const [chain] = await client.serializeMockChain();
+        synced.push({ chain, saved: (await storage.load())?.chain[0] });
+      });
+    const before = sync();
+    let during: Promise<void> | undefined;
+    await proveMockBlock(client, underSyncLock, {
+      ...storage,
+      save: async (dump) => {
+        during = sync();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        await storage.save(dump);
+      },
+    });
+    await Promise.all([before, during]);
+    assert.equal(saved.length, 1);
+    assert.deepEqual(synced, [
+      { chain: 2, saved: 2 },
+      { chain: 3, saved: 3 },
+    ]);
+  });
+
+  // A sync waiting for the lock holds the client's call queue: through it, the
+  // block and the sync would wait for each other.
+  test("nothing goes through the client's call queue", async () => {
+    const { storage, saved } = memoryStorage();
+    const { client } = fakeMockClient(bytes(2));
+    const queued = () => new Promise<never>(() => {});
+    client.proveBlock = queued;
+    client.serializeMockChain = queued;
+    client.serializeMockNoteTransportNode = queued;
+    await proveMockBlock(client, fakeLock(), storage);
+    assert.deepEqual(saved, [{ chain: bytes(3), transport: bytes() }]);
+  });
+
+  test("a failed block or save reaches the caller and releases the lock", async () => {
+    const { storage } = memoryStorage();
+    const underSyncLock = fakeLock();
+    const { client } = fakeMockClient();
+    await assert.rejects(
+      proveMockBlock(client, underSyncLock, {
+        ...storage,
+        save: async () => {
+          throw new Error("quota exceeded");
+        },
+      }),
+      /quota exceeded/,
+    );
+    const wasmWebClient = {
+      proveBlock: async () => {
+        throw new Error("no block");
+      },
+    };
+    const failing = { getWasmWebClient: async () => wasmWebClient };
+    await assert.rejects(
+      proveMockBlock(
+        failing as unknown as MockWasmWebClient,
+        underSyncLock,
+        storage,
+      ),
+      /no block/,
+    );
+    assert.equal(await underSyncLock(async () => "free"), "free");
+  });
+
+  test("two at once prove two blocks, each saved in turn", async () => {
+    const { storage, saved } = memoryStorage();
+    const { client } = fakeMockClient(bytes(2));
+    const underSyncLock = fakeLock();
+    await Promise.all([
+      proveMockBlock(client, underSyncLock, storage),
+      proveMockBlock(client, underSyncLock, storage),
+    ]);
+    assert.deepEqual(
+      saved.map(({ chain }) => chain),
+      [bytes(3), bytes(4)],
+    );
+  });
+
+  // The SDK's lock shares one run between concurrent calls with the same ids.
+  test("two at once on the SDK's lock still prove two blocks", async () => {
+    const { storage, saved } = memoryStorage();
+    const { client } = fakeMockClient(bytes(2));
+    const oneAtATime = fakeLock();
+    const running = new Map<string, Promise<void>>();
+    const dbIds = new Set<string>();
+    const underSyncLock = syncLockOf((dbId, methodId, run) => {
+      dbIds.add(dbId);
+      const key = `${dbId}:${methodId}`;
+      const shared = running.get(key) ?? oneAtATime(run);
+      running.set(key, shared);
+      return shared;
+    }, "mock_client_db");
+    await Promise.all([
+      proveMockBlock(client, underSyncLock, storage),
+      proveMockBlock(client, underSyncLock, storage),
+    ]);
+    assert.deepEqual(
+      saved.map(({ chain }) => chain),
+      [bytes(3), bytes(4)],
+    );
+    assert.deepEqual([...dbIds], ["mock_client_db"]);
+  });
+});
 
 // Swaps `client`'s store and chain; what a test doesn't care about does nothing.
 const swap = (

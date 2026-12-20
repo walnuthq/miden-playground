@@ -72,6 +72,7 @@ type MockClient = MockWasmWebClient & {
   // The wasm client under the JS wrapper.
   getWasmWebClient: () => Promise<
     Serializable & {
+      proveBlock: () => Promise<unknown>;
       createMockClient: (
         seed: Uint8Array | null,
         chain: Uint8Array | null,
@@ -109,15 +110,46 @@ export const saveMockChain = async (
   storage: MockChainStorage = mockChainStorage,
 ) => storage.save(await dumpMockChain(client));
 
+// Runs `run` while it holds the lock the SDK's syncs take.
+export type UnderSyncLock = (run: () => Promise<void>) => Promise<void>;
+
+// The SDK's `withSyncLock` on the store named `dbId`. Each run gets an id of
+// its own: the SDK makes concurrent calls with the same one share a single run,
+// so one of two blocks would never be proven.
+export const syncLockOf =
+  (
+    withSyncLock: (
+      dbId: string,
+      methodId: string,
+      run: () => Promise<void>,
+    ) => Promise<void>,
+    dbId: string,
+  ): UnderSyncLock =>
+  (run) =>
+    withSyncLock(dbId, `playground:${crypto.randomUUID()}`, run);
+
 // Puts the submitted transactions in a block (nothing else produces one) and
 // keeps the chain for the next page load. The caller syncs.
+//
+// Both under the lock the SDK's syncs take, so each sees the chain before the
+// block, or once it's saved. One in between writes the block to the store, and
+// a reload before the save then loads a store ahead of its chain, which panics
+// the client on every load (`ForestOutOfBounds`).
+//
+// As in `importMockStore`, nothing under the lock may go through the client's
+// call queue: the wasm client is called directly. These calls don't borrow it,
+// so they can run beside one that does. It's read under the lock, since a
+// submit may replace it.
 export const proveMockBlock = async (
-  client: Serializable & Pick<MockWasmWebClient, "proveBlock">,
+  client: MockWasmWebClient,
+  underSyncLock: UnderSyncLock,
   storage: MockChainStorage = mockChainStorage,
-) => {
-  await client.proveBlock();
-  await saveMockChain(client, storage);
-};
+) =>
+  underSyncLock(async () => {
+    const wasmWebClient = await (client as MockClient).getWasmWebClient();
+    await wasmWebClient.proveBlock();
+    await saveMockChain(wasmWebClient, storage);
+  });
 
 // Imports a store under the live client and replaces its chain in place, with
 // the one the store was synced with, or a new one when `dump` is null, which
@@ -147,7 +179,7 @@ export const importMockStore = async ({
   importStore: () => Promise<unknown>;
   resetStore: () => Promise<unknown>;
   dump: MockChainDump | null;
-  underSyncLock: (swap: () => Promise<void>) => Promise<void>;
+  underSyncLock: UnderSyncLock;
   storage?: MockChainStorage;
 }) => {
   const wasmWebClient = await (client as MockClient).getWasmWebClient();
