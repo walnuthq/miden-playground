@@ -61,7 +61,11 @@ Since: project links (`spec/project-links.md`) added `open_project_link`,
 `outcome`: `ok` once the upgrade is submitted, `error` when its preview fails,
 `failed` when the submit does. No account id, script name or error text. Changing an account's signing key (`spec/post-quantum-wallet-tutorial.md`,
 PR C) added `change_signing_key`, with the same two fields and the same
-outcomes. Not which scheme was picked.
+outcomes. Not which scheme was picked. Swap orders (`spec/dex-tutorial.md`,
+PR B) added `place_swap_order`, `fill_swap_order` and `cancel_swap_order`,
+with `network_id` and `outcome`: `ok` once submitted, `error` when the
+preview fails, `failed` when the submit does. No order id, amount, asset or
+account. A match (PR C) is to count as a `fill_swap_order`.
 
 ## Out of scope, still open
 

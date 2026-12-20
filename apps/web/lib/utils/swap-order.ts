@@ -9,6 +9,10 @@ import type { NoteType, StandardNote } from "../types/note.ts";
 export const SWAP_ORDER_CONSUME_ERROR =
   "This note is a swap order: fill or cancel it from its page.";
 
+// What a fill, a cancel or a match of a note that was consumed meanwhile
+// says, in the forms and from the client's store.
+export const SWAP_ORDER_GONE_ERROR = "This order is no longer open.";
+
 // An order as the app reads it: the two sides in base units, ids written as
 // `senderId` is.
 export type SwapOrder = {
@@ -118,6 +122,17 @@ export const matchFills = (a: SwapOrder, b: SwapOrder) => {
   }
   return { fillA, fillB };
 };
+
+// The notes the transactions of the app state consumed. A transaction is in
+// the app state as soon as it's submitted, while the notes list marks its
+// input notes consumed a sync later (seconds): an order's actions go by both,
+// so a filled or cancelled order offers nothing in between.
+export const spentNoteIds = (
+  transactions: { inputNotes: { id: string }[] }[],
+) =>
+  new Set(
+    transactions.flatMap(({ inputNotes }) => inputNotes.map(({ id }) => id)),
+  );
 
 // Who may act on an order. The script tells the creator from anyone else by
 // the consuming account: the creator's consume always takes the offered asset

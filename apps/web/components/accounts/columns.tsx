@@ -90,6 +90,21 @@ const AccountActionsCell = ({ account }: { account: Account }) => {
             >
               New send transaction
             </DropdownMenuItem>
+            {/* Swap orders (spec/dex-tutorial.md) on the MockChain only. */}
+            {networkId === "mmck" &&
+              account.components.includes("basic-wallet") && (
+                <DropdownMenuItem
+                  onClick={() =>
+                    openCreateTransactionDialog({
+                      accountId: account.id,
+                      transactionType: "swap",
+                      step: "configure",
+                    })
+                  }
+                >
+                  New swap order
+                </DropdownMenuItem>
+              )}
           </>
         )}
         {showDeleteAccount && (

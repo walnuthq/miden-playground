@@ -22,6 +22,10 @@ const eventNames = [
   "share_project",
   "upgrade_account",
   "change_signing_key",
+  // Swap orders (spec/dex-tutorial.md): network_id and outcome only.
+  "place_swap_order",
+  "fill_swap_order",
+  "cancel_swap_order",
 ] as const;
 
 export type AnalyticsEventName = (typeof eventNames)[number];

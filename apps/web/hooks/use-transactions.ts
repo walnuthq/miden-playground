@@ -8,6 +8,7 @@ import {
   type TransactionId as WasmTransactionIdType,
   type TransactionRequest as WasmTransactionRequestType,
   type TransactionResult as WasmTransactionResultType,
+  type WasmWebClient,
   Word as WasmWord,
 } from "@miden-sdk/miden-sdk";
 import {
@@ -30,7 +31,10 @@ import type {
   TransactionType,
 } from "@/lib/types/transaction";
 import { privateNoteTarget } from "@/lib/utils/private-note-target";
-import { SWAP_ORDER_CONSUME_ERROR } from "@/lib/utils/swap-order";
+import {
+  SWAP_ORDER_CONSUME_ERROR,
+  SWAP_ORDER_GONE_ERROR,
+} from "@/lib/utils/swap-order";
 import {
   isSwapOrderRecord,
   outputNoteSummaries,
@@ -189,6 +193,101 @@ const useTransactions = () => {
     );
     const transactionResult = await client.executeTransaction(
       WasmAccountId.fromHex(senderAccountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // An order's note, read fresh from the store: a wasm `Note` is consumed by
+  // the request it's passed to.
+  const orderNote = async (midenClient: WasmWebClient, noteId: string) => {
+    const record = await midenClient.getInputNote(noteId);
+    if (!record) {
+      throw new Error("This order isn't in the client's store.");
+    }
+    // Consumed meanwhile, by a transaction the notes list doesn't show yet
+    // (it follows a sync): the SDK's own error for it names no order.
+    if (record.isConsumed() || record.isProcessing()) {
+      throw new Error(SWAP_ORDER_GONE_ERROR);
+    }
+    return record.toNote();
+  };
+  // A swap order (the standard PSWAP note, spec/dex-tutorial.md): `offered`
+  // of the account's asset for `requested` of another, both in base units.
+  // Public note and public payback, on the MockChain only.
+  const newSwapOrderTransactionRequest = async ({
+    accountId,
+    offeredFaucetId,
+    offeredAmount,
+    requestedFaucetId,
+    requestedAmount,
+  }: {
+    accountId: string;
+    offeredFaucetId: string;
+    offeredAmount: bigint;
+    requestedFaucetId: string;
+    requestedAmount: bigint;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const transactionRequest = await client.newPswapCreateTransactionRequest(
+      WasmAccountId.fromHex(accountId),
+      WasmAccountId.fromHex(offeredFaucetId),
+      offeredAmount,
+      WasmAccountId.fromHex(requestedFaucetId),
+      requestedAmount,
+      WasmNoteType.Public,
+      WasmNoteType.Public,
+    );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // A fill of `amount` (base units of the requested asset, from the account's
+  // vault) against the order held by note `noteId`.
+  const newFillOrderTransactionRequest = async ({
+    accountId,
+    noteId,
+    amount,
+  }: {
+    accountId: string;
+    noteId: string;
+    amount: bigint;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const transactionRequest = await client.newPswapConsumeTransactionRequest(
+      await orderNote(client, noteId),
+      WasmAccountId.fromHex(accountId),
+      amount,
+      0n,
+    );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
+      transactionRequest,
+    );
+    return { transactionRequest, transactionResult };
+  };
+  // The creator takes back what is left of the order held by note `noteId`.
+  const newCancelOrderTransactionRequest = async ({
+    accountId,
+    noteId,
+  }: {
+    accountId: string;
+    noteId: string;
+  }) => {
+    if (!client) {
+      throw new Error("MidenClient not ready");
+    }
+    const transactionRequest = await client.newPswapCancelTransactionRequest(
+      await orderNote(client, noteId),
+      WasmAccountId.fromHex(accountId),
+    );
+    const transactionResult = await client.executeTransaction(
+      WasmAccountId.fromHex(accountId),
       transactionRequest,
     );
     return { transactionRequest, transactionResult };
@@ -483,6 +582,9 @@ const useTransactions = () => {
     newMintTransactionRequest,
     newConsumeTransactionRequest,
     newSendTransactionRequest,
+    newSwapOrderTransactionRequest,
+    newFillOrderTransactionRequest,
+    newCancelOrderTransactionRequest,
     newCustomTransactionRequest,
     readWord,
     submitNewTransaction,

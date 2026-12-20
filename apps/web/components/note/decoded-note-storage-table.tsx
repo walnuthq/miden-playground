@@ -17,7 +17,9 @@ const DecodedNoteStorageTable = ({
         {storage.map(({ key, value }) => (
           <TableRow key={key}>
             <TableCell>{key}</TableCell>
-            <TableCell>{value}</TableCell>
+            {/* Long values (an order id, an address) wrap on a phone: the
+                stock cell doesn't. */}
+            <TableCell className="whitespace-normal">{value}</TableCell>
           </TableRow>
         ))}
       </TableBody>

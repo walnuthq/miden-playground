@@ -7,12 +7,14 @@ import {
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import ConsumeNoteButton from "@/components/note/consume-note-button";
 import NoteInformation from "@/components/note/note-information";
+import SwapOrderButtons from "@/components/note/swap-order-buttons";
 import VerifyNoteScriptDialog from "@/components/note/verify-note-script-dialog";
 import CreateTransactionDialog from "@/components/transactions/create-transaction-dialog";
 import useAccounts from "@/hooks/use-accounts";
 import useNotes from "@/hooks/use-notes";
 import type { Script } from "@/lib/types/script";
 import { offersPlainConsume } from "@/lib/utils/note";
+import { swapOrder } from "@/lib/utils/swap-order";
 
 const Note = ({
   id,
@@ -33,6 +35,7 @@ const Note = ({
   const targetAccount = accounts.find(({ consumableNoteIds }) =>
     consumableNoteIds.includes(inputNote.id),
   );
+  const order = swapOrder(inputNote);
   const showConsumeNoteButton =
     offersPlainConsume(inputNote) &&
     targetAccount &&
@@ -49,7 +52,7 @@ const Note = ({
           )
         }
       >
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <TabsList>
             <TabsTrigger value="information">Information</TabsTrigger>
           </TabsList>
@@ -59,6 +62,7 @@ const Note = ({
               targetAccount={targetAccount}
             />
           )}
+          {order && <SwapOrderButtons inputNote={inputNote} order={order} />}
         </div>
         <TabsContent value="information">
           <NoteInformation
