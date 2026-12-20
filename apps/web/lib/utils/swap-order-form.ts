@@ -2,7 +2,8 @@
 // and filling one are refused here, before the preview, since the SDK's
 // errors for them are either a builder's message or a bare assertion code.
 
-import { formatAmount, parseAmount } from "./asset.ts";
+import type { TransactionType } from "../types/transaction.ts";
+import { formatToken, parseAmount } from "./asset.ts";
 import { executionError } from "./execution-error.ts";
 import {
   fillPayout,
@@ -39,9 +40,6 @@ export const FILL_BALANCE_ERROR =
 
 // `{ ok: false }` without an error while a field is still empty.
 type Invalid = { ok: false; error?: string };
-
-const formatToken = (amount: bigint, { symbol, decimals }: SwapToken) =>
-  `${formatAmount({ amount: amount.toString(), decimals })} ${symbol}`;
 
 // Base units, or the parser's message.
 const readAmount = (text: string, { decimals }: SwapToken) => {
@@ -243,3 +241,17 @@ export const swapOrderFailure = (error: unknown) => {
       return read.message;
   }
 };
+
+// The Create Transaction dialog's types that place or act on an order.
+const SWAP_ORDER_TRANSACTIONS = new Set<TransactionType>([
+  "swap",
+  "fill",
+  "cancel",
+]);
+
+// How the preview's Submit describes a failure of a `transactionType`
+// transaction (TransactionPreviewForm's `describeError`): an order's as its
+// Preview does, since the order or the vault can change under an open
+// preview; undefined for the others, which keep the form's own.
+export const previewFailure = (transactionType: TransactionType) =>
+  SWAP_ORDER_TRANSACTIONS.has(transactionType) ? swapOrderFailure : undefined;

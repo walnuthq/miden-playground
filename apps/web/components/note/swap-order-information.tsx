@@ -7,7 +7,7 @@ import useFaucetTokens from "@/hooks/use-faucet-tokens";
 import useSwapOrderLineage from "@/hooks/use-swap-order-lineage";
 import type { InputNote } from "@/lib/types/note";
 import { formatId } from "@/lib/utils";
-import { formatAmount } from "@/lib/utils/asset";
+import { formatToken } from "@/lib/utils/asset";
 import { type SwapOrder, swapOrderStatus } from "@/lib/utils/swap-order";
 import { accountAddress } from "@/lib/web-client";
 
@@ -55,7 +55,7 @@ const SwapOrderInformation = ({
     const token = tokens[faucetId];
     const known = faucet ?? (token?.status === "ready" ? token : undefined);
     return known
-      ? `${formatAmount({ amount: amount.toString(), decimals: known.decimals })} ${known.symbol}`
+      ? formatToken(amount, known)
       : `${amount} (${formatId(faucetId)})`;
   };
   return (

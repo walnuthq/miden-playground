@@ -9,7 +9,7 @@ import useNotes from "@/hooks/use-notes";
 import useTransactions from "@/hooks/use-transactions";
 import { trackEvent } from "@/lib/analytics";
 import type { InputNote } from "@/lib/types/note";
-import { noteConsumed } from "@/lib/utils/note";
+import { isOpenOrder } from "@/lib/utils/note";
 import {
   firstMatch,
   mayCancelOrder,
@@ -52,11 +52,7 @@ const SwapOrderButtons = ({
   // Consumed as the notes list says, or by a transaction it doesn't show
   // yet.
   const spent = spentNoteIds(transactions);
-  if (
-    networkId !== "mmck" ||
-    noteConsumed(inputNote) ||
-    spent.has(inputNote.id)
-  ) {
+  if (networkId !== "mmck" || !isOpenOrder(inputNote, spent)) {
     return null;
   }
   const fillers = wallets.filter(({ id }) => mayFillOrder(order, id));
@@ -71,7 +67,7 @@ const SwapOrderButtons = ({
   const creator = accounts.find(({ id }) => mayCancelOrder(order, id));
   const match = firstMatch(
     inputNote.id,
-    inputNotes.filter((note) => !noteConsumed(note) && !spent.has(note.id)),
+    inputNotes.filter((note) => isOpenOrder(note, spent)),
     wallets.map(({ id }) => id),
   );
   return (

@@ -83,8 +83,8 @@ export default defineConfig({
     },
     // The narrowest phones (320 px): every page of a sandbox, a tutorial's
     // read-only script page, the header of a wallet tutorial (its widest),
-    // the badge of an unreachable node
-    // and the two upgrade tutorials must fit there too.
+    // the badge of an unreachable node, the two upgrade tutorials, and the
+    // swap order dialogs and an order's note page must fit there too.
     {
       name: "mobile-small",
       testMatch:

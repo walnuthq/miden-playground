@@ -17,7 +17,9 @@ const openSyncedPage = async (page: Page) => {
   return badge;
 };
 
-const setTabHidden = (page: Page, hidden: boolean) =>
+// Shows the page's tab as hidden, or shown again, as the app reads it
+// (hooks/use-document-visible.ts).
+export const setTabHidden = (page: Page, hidden: boolean) =>
   page.evaluate(
     (state) => {
       Object.defineProperty(document, "visibilityState", {

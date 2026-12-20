@@ -1,6 +1,12 @@
-import { expect, test } from "@playwright/test";
-import { MOCK_TIMEOUT, newMockChainSandbox } from "./mock-chain";
-import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
+import { expect } from "@playwright/test";
+import {
+  MOCK_CHAIN_BADGE,
+  MOCK_TIMEOUT,
+  newMockChainSandbox,
+} from "./mock-chain";
+import { test } from "./mock-chain-start";
+import { setTabHidden } from "./node-health";
+import { clickProjectsItem, openSynced, switcher } from "./projects-menu";
 import {
   assetAmount,
   cancelOrder,
@@ -9,19 +15,21 @@ import {
   fieldButton,
   fillOrder,
   matchOrders,
+  goToPage,
   openAccount,
   openCurrentNote,
   openFillForm,
   openMatchForm,
   openOrderNote,
   openOrderNoteOf,
+  openPreview,
   openSwapOrderForm,
   orderStatus,
   pickFiller,
   placeOrder,
   setUpSwapAccounts,
 } from "./swap-orders";
-import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
+import { logBrowserErrors } from "./tutorial";
 
 // spec/dex-tutorial.md, PR B: place, fill and cancel swap orders (the standard
 // PSWAP note) on a MockChain sandbox, the spike's worked example ("Spike
@@ -33,9 +41,9 @@ const GLD = "GLD Faucet";
 test("swap orders: place, fill part, collect the payback, cancel the rest", async ({
   page,
 }) => {
-  test.setTimeout(10 * 60_000);
   logBrowserErrors(page);
-  await newMockChainSandbox(page);
+  // The empty sandbox the test starts on: no counter packages needed.
+  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
   await test.step("set up two faucets and three wallets", async () => {
     await setUpSwapAccounts(page);
   });
@@ -146,30 +154,40 @@ test("swap orders: place, fill part, collect the payback, cancel the rest", asyn
     // Back from the preview finds the form as it was left.
     const dialog = await openFillForm(page);
     await dialog.getByLabel(/^Amount/).fill("10");
-    await dialog.getByRole("button", { name: "Preview" }).click();
-    const preview = page.getByRole("dialog", {
-      name: "Preview fill transaction",
-    });
-    await expect(preview.getByRole("button", { name: "Submit" })).toBeVisible({
-      timeout: MOCK_TIMEOUT,
-    });
+    const preview = await openPreview(page, "the fill's preview", () =>
+      dialog.getByRole("button", { name: "Preview" }).click(),
+    );
+    await expect(preview).toHaveAccessibleName("Preview fill transaction");
     await preview.getByRole("button", { name: "Back" }).click();
     await expect(dialog.getByLabel(/^Amount/)).toHaveValue("10");
     await expect(fieldButton(dialog, "Filling account")).toHaveText("Wallet B");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+    // A hidden tab stops the app's sync (network-badge.tsx), and with it the
+    // notes list, which marks the order consumed a sync after the fill. The
+    // order's actions go at once all the same: they go by the transaction
+    // (`spentNoteIds`).
+    await setTabHidden(page, true);
     await fillOrder(page, {
       account: "Wallet B",
       amount: "10",
       summary:
         "You pay 10 GLD and receive 40 MDN; 60 MDN for 15 GLD stays open.",
     });
-    await expect(orderStatus(page)).toHaveText(
-      "Open: 60 MDN for 15 GLD (current note)",
-      { timeout: MOCK_TIMEOUT },
-    );
     await expect(page.getByRole("button", { name: "Fill order" })).toHaveCount(
       0,
+    );
+    await expect(
+      page.getByRole("button", { name: "Cancel order" }),
+    ).toHaveCount(0);
+    await goToPage(page, "Notes", /\/notes$/);
+    const orders = page.getByRole("row").filter({ hasText: "pswap" });
+    await expect(orders).toHaveCount(1);
+    await expect(orders).toContainText("Committed");
+    await page.goBack();
+    await setTabHidden(page, false);
+    await expect(orderStatus(page)).toHaveText(
+      "Open: 60 MDN for 15 GLD (current note)",
       { timeout: MOCK_TIMEOUT },
     );
     await expectBalances(page, "Wallet B", { [MDN]: "40", [GLD]: "990" });
@@ -199,9 +217,9 @@ test("swap orders: place, fill part, collect the payback, cancel the rest", asyn
 test("swap orders: an open order survives a reload and a saved project", async ({
   page,
 }) => {
-  test.setTimeout(10 * 60_000);
   logBrowserErrors(page);
-  await newMockChainSandbox(page);
+  // The empty sandbox the test starts on: no counter packages needed.
+  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
   await setUpSwapAccounts(page);
 
   await test.step("a fractional fill: 10.5 GLD against 100 MDN for 25 GLD", async () => {
@@ -227,10 +245,7 @@ test("swap orders: an open order survives a reload and a saved project", async (
   });
 
   await test.step("after a reload the remainder can still be filled", async () => {
-    await page.reload();
-    await expect(networkBadge(page)).toContainText(/#\d+/, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openSynced(page, page.url(), MOCK_CHAIN_BADGE);
     await openOrderNote(page);
     await expect(orderStatus(page)).toHaveText("Open: 58 MDN for 14.5 GLD");
     // 4.5 of 14.5 on 58: exactly 18 MDN.
@@ -257,7 +272,7 @@ test("swap orders: an open order survives a reload and a saved project", async (
     await newMockChainSandbox(page);
     await clickProjectsItem(page, "Swap orders MockChain");
     await expect(switcher(page)).toContainText("Swap orders", {
-      timeout: TRANSACTION_TIMEOUT,
+      timeout: MOCK_TIMEOUT,
     });
     await expectBalances(page, "Wallet B", { [MDN]: "60", [GLD]: "985" });
     await openOrderNote(page);
@@ -290,9 +305,9 @@ test("swap orders: an open order survives a reload and a saved project", async (
 test("swap orders: match two orders through a third wallet", async ({
   page,
 }) => {
-  test.setTimeout(10 * 60_000);
   logBrowserErrors(page);
-  await newMockChainSandbox(page);
+  // The empty sandbox the test starts on: no counter packages needed.
+  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
   await setUpSwapAccounts(page);
 
   await test.step("an order with nothing on the other side has no Match orders", async () => {
@@ -453,9 +468,9 @@ test("swap orders: match two orders through a third wallet", async ({
 test("swap orders: remainders matched after a reload and a saved project", async ({
   page,
 }) => {
-  test.setTimeout(10 * 60_000);
   logBrowserErrors(page);
-  await newMockChainSandbox(page);
+  // The empty sandbox the test starts on: no counter packages needed.
+  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
   await setUpSwapAccounts(page);
 
   await test.step("a filled order offers nothing more, at once", async () => {
@@ -507,10 +522,7 @@ test("swap orders: remainders matched after a reload and a saved project", async
   });
 
   await test.step("reloaded, saved, left and reopened: both remainders are open", async () => {
-    await page.reload();
-    await expect(networkBadge(page)).toContainText(/#\d+/, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openSynced(page, page.url(), MOCK_CHAIN_BADGE);
     await clickProjectsItem(page, "Save");
     const save = page.getByRole("dialog", { name: /^Save Project/ });
     await save.getByLabel("Name").fill("Remainders");
@@ -519,7 +531,7 @@ test("swap orders: remainders matched after a reload and a saved project", async
     await newMockChainSandbox(page);
     await clickProjectsItem(page, "Remainders MockChain");
     await expect(switcher(page)).toContainText("Remainders", {
-      timeout: TRANSACTION_TIMEOUT,
+      timeout: MOCK_TIMEOUT,
     });
   });
 
