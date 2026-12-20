@@ -103,6 +103,19 @@ export const validateSwapOrder = ({
   };
 };
 
+// What a fill of `fill` leaves of an order offering `offered` for
+// `requested`, as the summaries end.
+const whatStaysOpen = (
+  sides: { offered: bigint; requested: bigint; fill: bigint },
+  offered: SwapToken,
+  requested: SwapToken,
+) => {
+  const remainder = remainderOf(sides);
+  return remainder
+    ? `${formatToken(remainder.offered, offered)} for ${formatToken(remainder.requested, requested)} stays open`
+    : "the order is filled";
+};
+
 export const validateFill = ({
   order,
   offered,
@@ -149,10 +162,7 @@ export const validateFill = ({
   if (payout === 0n) {
     return { ok: false, error: "This fill is too small to receive anything." };
   }
-  const remainder = remainderOf(sides);
-  const rest = remainder
-    ? `${formatToken(remainder.offered, offered)} for ${formatToken(remainder.requested, requested)} stays open`
-    : "the order is filled";
+  const rest = whatStaysOpen(sides, offered, requested);
   return {
     ok: true,
     fill,
@@ -186,14 +196,11 @@ export const matchSummary = ({
     sideOffered: SwapToken,
     sideRequested: SwapToken,
   ) => {
-    const remainder = remainderOf({
-      offered: side.offeredAmount,
-      requested: side.requestedAmount,
-      fill,
-    });
-    const rest = remainder
-      ? `${formatToken(remainder.offered, sideOffered)} for ${formatToken(remainder.requested, sideRequested)} stays open`
-      : "the order is filled";
+    const rest = whatStaysOpen(
+      { offered: side.offeredAmount, requested: side.requestedAmount, fill },
+      sideOffered,
+      sideRequested,
+    );
     return `${creatorName(side.creatorId)} receives ${formatToken(fill, sideRequested)}; ${rest}.`;
   };
   return [
@@ -247,6 +254,7 @@ const SWAP_ORDER_TRANSACTIONS = new Set<TransactionType>([
   "swap",
   "fill",
   "cancel",
+  "match",
 ]);
 
 // How the preview's Submit describes a failure of a `transactionType`

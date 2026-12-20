@@ -312,7 +312,7 @@ describe("previewFailure", () => {
   test("a swap order's submit says what its preview would", () => {
     // The dialog isn't modal: the order or the vault can change under an
     // open preview, and the submit executes the transaction again.
-    for (const type of ["swap", "fill", "cancel"] as const) {
+    for (const type of ["swap", "fill", "cancel", "match"] as const) {
       assert.equal(previewFailure(type)?.(vaultShort), FILL_BALANCE_ERROR);
     }
   });

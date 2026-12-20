@@ -23,10 +23,11 @@ import useTransactions from "@/hooks/use-transactions";
 import { trackEvent } from "@/lib/analytics";
 import type { CreateTransactionDialogStep } from "@/lib/types/transaction";
 import { formatAddress } from "@/lib/utils/account";
-import { noteConsumed } from "@/lib/utils/note";
+import { isOpenOrder } from "@/lib/utils/note";
 import {
   matchCounterparts,
   mayExecuteMatch,
+  SWAP_ORDER_GONE_ERROR,
   spentNoteIds,
   type SwapOrder,
   swapOrder,
@@ -77,9 +78,7 @@ const MatchOrdersForm = ({
   // Open as the notes list says, and not consumed by a transaction it
   // doesn't show yet.
   const spent = spentNoteIds(transactions);
-  const openNotes = inputNotes.filter(
-    (note) => !noteConsumed(note) && !spent.has(note.id),
-  );
+  const openNotes = inputNotes.filter((note) => isOpenOrder(note, spent));
   const inputNote = openNotes.find(({ id }) => id === noteId);
   const order = inputNote ? swapOrder(inputNote) : undefined;
   const tokens = useFaucetTokens(
@@ -94,13 +93,13 @@ const MatchOrdersForm = ({
         onSubmit={(event) => event.preventDefault()}
       >
         <p role="alert" className="text-destructive text-sm">
-          This order is no longer open.
+          {SWAP_ORDER_GONE_ERROR}
         </p>
       </form>
     );
   }
-  // Orders at another price aren't offered: they would leave assets with no
-  // owner, and the transaction would fail.
+  // The app offers exact matches only, so orders at another price aren't
+  // offered (lib/utils/swap-order.ts, matchFills).
   const counterparts = matchCounterparts(noteId, openNotes).flatMap(
     ({ fills, ...counterpart }) => (fills ? [{ ...counterpart, fills }] : []),
   );
