@@ -23,10 +23,10 @@ import { swapOrderFailure } from "@/lib/utils/swap-order-form";
 // a wallet other than the creator exists, Cancel order when the creator is an
 // account of the workspace, Match orders when another open order offers what
 // this one asks for and asks for what it offers, at the same price, and a
-// wallet other than the two creators can execute the match. On the MockChain only, where the Playground signs
-// for every account, and while the note isn't consumed. Both open the Create
-// Transaction dialog: the fill at its configure step, the cancel at its
-// preview, the match at its configure step.
+// wallet other than the two creators can execute the match. On the MockChain
+// only, where the Playground signs for every account, and while the order is
+// open (`isOpenOrder`). All three open the Create Transaction dialog: the fill
+// and the match at their configure step, the cancel at its preview.
 const SwapOrderButtons = ({
   inputNote,
   order,

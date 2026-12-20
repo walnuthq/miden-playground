@@ -199,7 +199,7 @@ test("swap orders: match two orders through a third wallet", async ({
 
 // An order consumed a moment ago isn't offered to a match; then two
 // remainders matched, after a reload and from a saved project.
-test("swap orders: remainders matched after a reload and a saved project", async ({
+test("swap orders: a consumed order leaves Match orders; remainders matched after a reload and a saved project", async ({
   page,
 }) => {
   logBrowserErrors(page);

@@ -327,24 +327,22 @@ export const openOrderNoteOf = async (
   throw new Error(`No open order of ${creator} offers ${offers}.`);
 };
 
+// The Create Transaction dialog at a match's configure step.
+const matchForm = (page: Page) =>
+  page.getByRole("dialog", { name: "Configure match transaction" });
+
 export const openMatchForm = async (page: Page) => {
   await page.getByRole("button", { name: "Match orders" }).click();
-  return page.getByRole("dialog", { name: "Configure match transaction" });
+  return matchForm(page);
 };
 
 export const pickCounterpart = async (page: Page, label: string) => {
-  const dialog = page.getByRole("dialog", {
-    name: "Configure match transaction",
-  });
-  await fieldButton(dialog, "Other order").click();
+  await fieldButton(matchForm(page), "Other order").click();
   await page.getByRole("menuitemradio", { name: label, exact: true }).click();
 };
 
 export const pickExecutor = async (page: Page, account: string) => {
-  const dialog = page.getByRole("dialog", {
-    name: "Configure match transaction",
-  });
-  await fieldButton(dialog, "Executing account").click();
+  await fieldButton(matchForm(page), "Executing account").click();
   await page.getByRole("menuitemradio", { name: account, exact: true }).click();
 };
 

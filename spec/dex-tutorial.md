@@ -182,7 +182,7 @@ A wallet's transaction menu (`components/account/create-transaction-dropdown-men
 
 ### Matching
 
-`matchFills(a, b)`, for an order `a` (offers X, asks Y) and `b` (offers Y, asks X): `fillA = min(a.requested, b.offered)`, `fillB = fillPayout(a, fillA)`, and the match is offered only when `fillB ≤ b.requested` and `fillPayout(b, fillB) === fillA`, so that nothing is left in flight. That covers equal orders and the unequal case seen in the spike; orders at different prices aren't offered ("These orders don't trade at the same price."). The request is the generic builder's, as in "Spike findings, 3". The executing account is neither creator.
+`matchFills(a, b)`, for an order `a` (offers X, asks Y) and `b` (offers Y, asks X): `fillA = min(a.requested, b.offered)`, `fillB = fillPayout(a, fillA)`, and the match is offered only when `fillB ≤ b.requested` and `fillPayout(b, fillB) === fillA`, so that nothing is left in flight. That covers equal orders and the unequal case seen in the spike; orders at different prices aren't offered: the app offers exact matches only, and "Match orders" shows only for an order with a counterpart at the same price and a wallet that may execute the match (`firstMatch`, see "What PR C found"). The request is the generic builder's, as in "Spike findings, 3". The executing account is neither creator.
 
 ### The generic consume
 
