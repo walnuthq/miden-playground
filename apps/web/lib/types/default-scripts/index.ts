@@ -8,6 +8,7 @@ import feeSponsorship from "@/lib/types/default-scripts/fee-sponsorship";
 import fungibleFaucet from "@/lib/types/default-scripts/fungible-faucet";
 import p2id from "@/lib/types/default-scripts/p2id";
 import protocol from "@/lib/types/default-scripts/protocol";
+import pswap from "@/lib/types/default-scripts/pswap";
 import txFee from "@/lib/types/default-scripts/tx-fee";
 import upgradeManager from "@/lib/types/default-scripts/upgrade-manager";
 
@@ -22,6 +23,7 @@ const defaultScripts = [
   fungibleFaucet,
   p2id,
   protocol,
+  pswap,
   txFee,
   upgradeManager,
 ];

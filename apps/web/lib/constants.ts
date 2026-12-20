@@ -14,11 +14,13 @@ export const FUNGIBLE_FAUCET_CODE =
 
 export const P2ID_NOTE_CODE =
   "0xfb8052cf499c8923513fe112e2a4812b005738194759903e1aa6cab3f7334ada";
+// The partial-fill swap note: a swap order (`NoteScript.pswap()`,
+// spec/dex-tutorial.md).
+export const PSWAP_NOTE_CODE =
+  "0x8caafbeead87a70f6b95ad35caf01fb33ed84e8b05190af0fbd5f67719323fed";
 // Unused at the moment.
 // export const SWAP_NOTE_CODE =
 //   "0x2363589b463de87885a11bebc90dc838785ed80f2bea559d670f103442a3f223";
-// export const PSWAP_NOTE_CODE =
-//   "0x8caafbeead87a70f6b95ad35caf01fb33ed84e8b05190af0fbd5f67719323fed";
 // export const MINT_NOTE_CODE =
 //   "0xb4c2ff092b6e0aebacd11c290f1cafb72dd53a98e489755f00361a0bba986344";
 // export const BURN_NOTE_CODE =
