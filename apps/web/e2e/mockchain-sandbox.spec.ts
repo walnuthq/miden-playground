@@ -11,7 +11,10 @@ import {
 import {
   clientPanics,
   createWallet,
+  expectChainSaveHeld,
   expectNewMockChainSandbox,
+  failChainSaves,
+  holdNextChainSave,
   MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
@@ -22,7 +25,12 @@ import {
   watchImports,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
-import { clickProjectsItem, networkBadge, switcher } from "./projects-menu";
+import {
+  clickProjectsItem,
+  networkBadge,
+  openSynced,
+  switcher,
+} from "./projects-menu";
 import { openWhenReady, submitDialog } from "./settled";
 import {
   changeKeyButton,
@@ -178,6 +186,126 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
     });
     await expect(mdnAmount(page)).toHaveText("250", { timeout: MOCK_TIMEOUT });
   });
+});
+
+// A wallet and a faucet on a MockChain the test started on, at block 2.
+const walletAndFaucet = async (page: Page) => {
+  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
+  await createWallet(page, "Wallet A");
+  await page.getByRole("button", { name: "Create new account" }).click();
+  await page
+    .getByRole("menuitem", { name: "Create new fungible faucet" })
+    .click();
+  await submitDialog(
+    page.getByRole("dialog", { name: "Create Fungible Faucet" }),
+    "Create",
+    MOCK_SUBMIT,
+  );
+};
+
+// The mint dialog of the faucet whose page is open, at its preview: 1,000 MDN
+// to Wallet A.
+const previewMint = async (page: Page) => {
+  await page.getByRole("button", { name: "Create new transaction" }).click();
+  await page.getByRole("menuitem", { name: "New mint transaction" }).click();
+  const dialog = page.getByRole("dialog", { name: /mint transaction$/ });
+  await dialog.getByRole("button", { name: "Select account" }).click();
+  await page.getByRole("menuitemradio", { name: "Wallet A" }).click();
+  await dialog.getByRole("spinbutton", { name: "Amount" }).fill("1000");
+  await dialog.getByRole("button", { name: "Preview" }).click();
+  await expect(dialog.getByText("will be created as a result")).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
+  return dialog;
+};
+
+// Mints again, then Wallet A consumes what it was sent: one note, of the mint
+// made here. The one before it never reached a saved block.
+const mintAndConsumeOneNote = async (page: Page) => {
+  await openAccount(page, "Faucet A");
+  const mint = await previewMint(page);
+  await submitDialog(mint, "Submit", MOCK_SUBMIT);
+  await openAccount(page, "Wallet A");
+  await expect(
+    page.getByRole("row").filter({ hasText: "(Faucet A)" }),
+  ).toHaveCount(1, { timeout: MOCK_TIMEOUT });
+  await page.getByRole("button", { name: "Consume all notes" }).click();
+  const dialog = page.getByRole("dialog", { name: /consume transaction$/ });
+  await expect(dialog.getByText(/1 note will be consumed/)).toBeVisible({
+    timeout: MOCK_TIMEOUT,
+  });
+  await submitDialog(dialog, "Submit", MOCK_SUBMIT);
+  await expect(mdnAmount(page)).toHaveText("1,000", { timeout: MOCK_TIMEOUT });
+};
+
+// A reload between a transaction's execution and the save of its block: the
+// chain is saved without the transaction, which the store keeps pending, with
+// its account ahead of the chain. Left there, the account's next transaction
+// panics the client.
+test("MockChain sandbox: a transaction cut by a reload is discarded, and its account transacts again", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  const panics = clientPanics(page);
+  await walletAndFaucet(page);
+
+  await test.step("a mint is cut before its block is saved", async () => {
+    await openAccount(page, "Faucet A");
+    const dialog = await previewMint(page);
+    await holdNextChainSave(page);
+    await dialog.getByRole("button", { name: "Submit" }).click();
+    await expectChainSaveHeld(page);
+    await page.reload();
+    await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE, {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+  });
+
+  await test.step("the faucet mints again", () => mintAndConsumeOneNote(page));
+  expect(panics).toEqual([]);
+});
+
+// A full disk: the block is proven, and its chain can't be saved. Left in the
+// client's memory, the block is written to the store by the next sync, and a
+// reload then loads a store ahead of its chain, which panics the client on
+// every load.
+test("MockChain sandbox: a block whose chain can't be saved is taken back, and a reload loads", async ({
+  page,
+}) => {
+  logBrowserErrors(page);
+  const panics = clientPanics(page);
+  await walletAndFaucet(page);
+  await expect(networkBadge(page)).toContainText(/#2\b/);
+
+  // Two: the reload below discards both, and their order matters.
+  await test.step("two mints whose blocks can't be saved fail", async () => {
+    await openAccount(page, "Faucet A");
+    await failChainSaves(page);
+    const error = page.locator('[data-sonner-toast][data-type="error"]');
+    for (const _mint of [1, 2]) {
+      const dialog = await previewMint(page);
+      await expect(error).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Submit" }).click();
+      await expect(error).toContainText("quota", { timeout: MOCK_TIMEOUT });
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+  });
+
+  await test.step("no sync writes the block to the store", async () => {
+    // Longer than the auto-sync's 5 s.
+    await page.waitForTimeout(7_000);
+    await expect(networkBadge(page)).toContainText(/#2\b/);
+  });
+
+  await test.step("a reload loads the sandbox, where the faucet mints", async () => {
+    await page.reload();
+    await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE, {
+      timeout: TRANSACTION_TIMEOUT,
+    });
+    await mintAndConsumeOneNote(page);
+  });
+  expect(panics).toEqual([]);
 });
 
 // spec/post-quantum-wallet-tutorial.md, PR A: the Create wallet dialog picks

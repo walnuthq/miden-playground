@@ -21,6 +21,7 @@ import {
 import {
   accountRows,
   expectSetupHeld,
+  expectSyncHeldBack,
   holdSetup,
   switchToTutorial,
 } from "./tutorial-setup";
@@ -168,6 +169,7 @@ test("a reload during a tutorial's setup builds its accounts again", async ({
 }) => {
   logBrowserErrors(page);
   await startHeldTutorial(page);
+  await expectSyncHeldBack(page, 1);
   await page.reload();
   await expectMockChainBadge(page);
   await expectStep(page, 1);
@@ -239,6 +241,7 @@ for (const [index, block] of TRANSFER_SAVES.entries()) {
   }) => {
     logBrowserErrors(page);
     await startHeldTransfer(page, index + 1);
+    await expectSyncHeldBack(page, index + 1);
     await page.reload();
     await expectMockChainBadge(page);
     await expectStep(page, 1);

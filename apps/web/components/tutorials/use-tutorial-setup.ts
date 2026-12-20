@@ -17,6 +17,7 @@ import {
 import useAccounts from "@/hooks/use-accounts";
 import useNetwork from "@/hooks/use-network";
 import { asMockClient, proveMockBlock } from "@/lib/mock-chain";
+import { underMockSyncLock } from "@/lib/mock-sync-lock";
 import type { Account } from "@/lib/types/account";
 import type { TutorialId } from "@/lib/types/tutorial";
 import { trackWorkspaceWork } from "@/lib/utils/workspace-guard";
@@ -154,12 +155,12 @@ const useTutorialSetup = () => {
         await client.syncState();
         await sync();
       };
-      // The accounts of an earlier run whose last transaction was lost: a
-      // reload between a transaction's execution and the save of its block
-      // leaves a chain without it and a store where it stays pending, with
-      // its account ahead of the chain. That account's next transaction
-      // panics the mock client, so it's replaced. After a sync, a pending
-      // transaction is a lost one: nothing else runs yet.
+      // The accounts of an earlier run that failed between a transaction's
+      // execution and its block: the store keeps it pending, with its account
+      // ahead of the chain. That account's next transaction can panic the mock
+      // client, so it's replaced. After a sync, a pending transaction is one
+      // of those: nothing else runs yet. One cut by a reload was discarded when
+      // the client was created (lib/mock-chain.ts), unless that failed.
       const accountIdsAheadOfChain = async () => {
         await syncStore();
         const records = await client.getTransactions(
@@ -207,7 +208,7 @@ const useTutorialSetup = () => {
       }
       // A block per transaction: nothing else produces one on a mock chain.
       const commit = async () => {
-        await proveMockBlock(mockClient);
+        await proveMockBlock(mockClient, underMockSyncLock);
         await syncStore();
       };
       // Gives `wallet` 1,000 tokens of `faucet`, unless its vault holds some

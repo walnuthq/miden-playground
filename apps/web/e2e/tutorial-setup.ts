@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
-import { MOCK_TIMEOUT } from "./mock-chain";
-import { openSubmenu } from "./projects-menu";
+import { expect, type Page } from "@playwright/test";
+import { MOCK_CHAIN_STORE, MOCK_TIMEOUT } from "./mock-chain";
+import { networkBadge, openSubmenu } from "./projects-menu";
 
 // What tutorial-setup.spec.ts and tutorial-15-setup.spec.ts share: holding a
 // MockChain tutorial's setup at one of its chain saves.
@@ -96,6 +96,33 @@ export const expectSetupHeld = (page: Page) =>
   page.waitForFunction(() => window.setupBlocked === true, null, {
     timeout: MOCK_TIMEOUT,
   });
+
+// Once the setup is held at its `save`th save, waits for a sync to be asked for
+// and checks that it waits for the save. One that ran would write the block to
+// the store before the chain that has it is saved, and the client would panic
+// on every load after a reload. The setup proves a block per save, from block 1.
+export const expectSyncHeldBack = async (page: Page, save: number) => {
+  const block = new RegExp(`#${save}\\b`);
+  const syncStatus = async () => {
+    if (block.test(await networkBadge(page).innerText())) {
+      return "wrote the block";
+    }
+    const waits = await page.evaluate(
+      async (name) =>
+        (await navigator.locks.query()).pending?.some(
+          (request) => request.name === name,
+        ),
+      `miden-sync-${MOCK_CHAIN_STORE}`,
+    );
+    return waits ? "waits for the save" : "not asked for";
+  };
+  let status = "";
+  await expect
+    .poll(async () => (status = await syncStatus()), { timeout: MOCK_TIMEOUT })
+    .not.toBe("not asked for");
+  expect(status).toBe("waits for the save");
+  await expect(networkBadge(page)).not.toContainText(block);
+};
 
 // Starts, or resumes, a tutorial from the switcher: without a page load.
 export const switchToTutorial = async (page: Page, title: string) => {

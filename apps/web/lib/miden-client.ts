@@ -1,6 +1,7 @@
 import {
   MidenClient,
   MockWasmWebClient,
+  TransactionFilter,
   WasmWebClient,
 } from "@miden-sdk/miden-sdk";
 import { WalletAdapterNetwork } from "@miden-sdk/miden-wallet-adapter";
@@ -14,6 +15,7 @@ import {
   TESTNET_RPC_URL,
 } from "@/lib/constants";
 import { MOCK_RPC_URL, mockAwareCreateClient } from "@/lib/mock-chain";
+import { underMockSyncLock } from "@/lib/mock-sync-lock";
 import type { NetworkId } from "@/lib/types/network";
 
 // Dev server only: "auto" picks the classic worker on Safari/WebKit, and in dev
@@ -39,6 +41,8 @@ const sdkCreateClient = WasmWebClient.createClient.bind(WasmWebClient);
   createClient: sdkCreateClient,
   createMockClient: (chain, transport) =>
     MockWasmWebClient.createClient(chain, transport),
+  uncommitted: () => TransactionFilter.uncommitted(),
+  underSyncLock: underMockSyncLock,
 });
 
 export const networks = {

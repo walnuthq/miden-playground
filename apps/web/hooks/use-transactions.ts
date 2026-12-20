@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import useGlobalContext from "@/components/global-context/hook";
 import { useParaWallet } from "@/components/providers/para-wallet-context";
 import { asMockClient, proveMockBlock } from "@/lib/mock-chain";
+import { underMockSyncLock } from "@/lib/mock-sync-lock";
 import type { NoteType } from "@/lib/types/note";
 import type { MidenInput, ProcedureExport, Script } from "@/lib/types/script";
 import type {
@@ -492,7 +493,7 @@ const useTransactions = () => {
       // pending until one is proven, and the store learns of it by a sync.
       // `useTransaction` already synced, before the block existed.
       if (mockClient) {
-        await proveMockBlock(mockClient);
+        await proveMockBlock(mockClient, underMockSyncLock);
         await sync();
       }
       return await recordTransaction({
