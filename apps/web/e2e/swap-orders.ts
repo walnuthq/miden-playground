@@ -291,3 +291,95 @@ export const cancelOrder = async (page: Page) => {
   );
   await submitTransactionPreview(page);
 };
+
+// The note page of an open order of `creator` offering `offers` ("100 MDN"),
+// among `count` open orders: each row is opened until its page names them
+// (the Notes table shows no assets, and hides its Sender on a phone).
+export const openOrderNoteOf = async (
+  page: Page,
+  {
+    creator,
+    offers,
+    count,
+  }: { creator: string; offers: string; count: number },
+) => {
+  await goToPage(page, "Notes", /\/notes$/);
+  const rows = page
+    .getByRole("row")
+    .filter({ hasText: "pswap" })
+    .filter({ hasNotText: /consumed/i });
+  await expect(rows).toHaveCount(count, { timeout: MOCK_TIMEOUT });
+  for (let index = 0; index < count; index++) {
+    await rows.nth(index).getByRole("cell").first().click();
+    await expect(page).toHaveURL(/\/notes\/0x[0-9a-f]+$/);
+    const creatorRow = page.getByRole("row", { name: /^Creator/ });
+    await expect(creatorRow).toBeVisible();
+    const offersRow = page.getByRole("row", { name: /^Offers/ });
+    if (
+      (await creatorRow.textContent())?.includes(creator) &&
+      (await offersRow.textContent())?.includes(offers)
+    ) {
+      return;
+    }
+    await goToPage(page, "Notes", /\/notes$/);
+    await expect(rows).toHaveCount(count);
+  }
+  throw new Error(`No open order of ${creator} offers ${offers}.`);
+};
+
+// The Create Transaction dialog at a match's configure step.
+const matchForm = (page: Page) =>
+  page.getByRole("dialog", { name: "Configure match transaction" });
+
+export const openMatchForm = async (page: Page) => {
+  await page.getByRole("button", { name: "Match orders" }).click();
+  return matchForm(page);
+};
+
+export const pickCounterpart = async (page: Page, label: string) => {
+  await fieldButton(matchForm(page), "Other order").click();
+  await page.getByRole("menuitemradio", { name: label, exact: true }).click();
+};
+
+export const pickExecutor = async (page: Page, account: string) => {
+  await fieldButton(matchForm(page), "Executing account").click();
+  await page.getByRole("menuitemradio", { name: account, exact: true }).click();
+};
+
+// "Match orders" on the open order's note page: the other order (its label,
+// "25 GLD for 100 MDN · Wallet B"), the executing account, and the lines of
+// what each creator receives. The preview consumes both orders and creates
+// `created` notes: a payback per order, and a remainder when one is left.
+export const matchOrders = async (
+  page: Page,
+  {
+    counterpart,
+    account,
+    summary,
+    created,
+  }: {
+    counterpart: string;
+    account: string;
+    summary: string[];
+    created: number;
+  },
+) => {
+  const dialog = await openMatchForm(page);
+  await pickCounterpart(page, counterpart);
+  await pickExecutor(page, account);
+  await expect(
+    dialog.getByTestId("match-orders-summary").locator("p"),
+  ).toHaveText([
+    ...summary,
+    `${account} pays nothing and receives nothing: each order fills the other.`,
+  ]);
+  const preview = await openPreview(page, "the match's preview", () =>
+    dialog.getByRole("button", { name: "Preview" }).click(),
+  );
+  await expect(preview).toHaveAccessibleName("Preview match transaction");
+  await expect(preview.getByText(/^2 notes will be consumed/)).toBeVisible();
+  await expect(
+    preview.getByText(new RegExp(`^${created} notes will be created`)),
+  ).toBeVisible();
+  await submitTransactionPreview(page);
+};

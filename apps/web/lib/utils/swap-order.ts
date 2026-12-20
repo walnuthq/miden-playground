@@ -90,10 +90,15 @@ export const remainderOf = ({
 // transaction consuming both notes: `fillA` of `a`'s requested asset comes
 // from `b`'s note and `fillB` of `b`'s from `a`'s (each order's `note_fill`
 // note arg). Undefined unless each offers what the other asks for, at the
-// same price: whatever one note pays out must be exactly what the other's
-// fill takes, or the transaction leaves assets with no owner and the kernel
-// refuses it (spec/dex-tutorial.md, "Matching").
-export const matchFills = (a: SwapOrder, b: SwapOrder) => {
+// same price, so that what one note pays out is exactly what the other's
+// fill takes: the app offers exact matches only (spec/dex-tutorial.md,
+// "Matching").
+export type MatchFills = { fillA: bigint; fillB: bigint };
+
+export const matchFills = (
+  a: SwapOrder,
+  b: SwapOrder,
+): MatchFills | undefined => {
   if (
     a.offeredFaucetId !== b.requestedFaucetId ||
     a.requestedFaucetId !== b.offeredFaucetId ||
@@ -121,6 +126,67 @@ export const matchFills = (a: SwapOrder, b: SwapOrder) => {
     return undefined;
   }
   return { fillA, fillB };
+};
+
+// The open orders on the other side of the order held by note `noteId`: each
+// offers what it asks for and asks for what it offers. `fills` are
+// `matchFills(order, counterpart)`, undefined for one at another price, which
+// the Match orders dialog doesn't offer. `openNotes` are the app state's
+// unconsumed notes (spec/dex-tutorial.md, "Matching").
+export const matchCounterparts = (
+  noteId: string,
+  openNotes: {
+    id: string;
+    standard?: StandardNote;
+    fungibleAssets: FungibleAsset[];
+  }[],
+) => {
+  const own = openNotes.find(({ id }) => id === noteId);
+  const order = own ? swapOrder(own) : undefined;
+  if (!order) {
+    return [];
+  }
+  return openNotes.flatMap((note) => {
+    const counterpart = note.id === noteId ? undefined : swapOrder(note);
+    return counterpart &&
+      counterpart.offeredFaucetId === order.requestedFaucetId &&
+      counterpart.requestedFaucetId === order.offeredFaucetId
+      ? [
+          {
+            noteId: note.id,
+            order: counterpart,
+            fills: matchFills(order, counterpart),
+          },
+        ]
+      : [];
+  });
+};
+
+// What the note page's Match orders opens with: the first open order that
+// settles against the one held by `noteId` and a wallet (among `walletIds`)
+// that may execute the match, or undefined when there is none, and no button.
+export const firstMatch = (
+  noteId: string,
+  openNotes: Parameters<typeof matchCounterparts>[1],
+  walletIds: string[],
+) => {
+  const own = openNotes.find(({ id }) => id === noteId);
+  const ownOrder = own ? swapOrder(own) : undefined;
+  if (!ownOrder) {
+    return undefined;
+  }
+  for (const { noteId: counterpartNoteId, order, fills } of matchCounterparts(
+    noteId,
+    openNotes,
+  )) {
+    const executorId = fills
+      ? walletIds.find((id) => mayExecuteMatch(ownOrder, order, id))
+      : undefined;
+    if (executorId) {
+      return { counterpartNoteId, executorId };
+    }
+  }
+  return undefined;
 };
 
 // The notes the transactions of the app state consumed. A transaction is in
