@@ -4,6 +4,7 @@
 import type {
   MockWasmWebClient,
   TransactionFilter,
+  TransactionRecord,
 } from "@miden-sdk/miden-sdk";
 
 // What `networks.mmck` gives MidenProvider as its `rpcUrl`. The React SDK
@@ -113,6 +114,19 @@ export const saveMockChain = async (
   storage: MockChainStorage = mockChainStorage,
 ) => storage.save(await dumpMockChain(client));
 
+// Replaces the wasm client's chain in place, with a new one when `dump` is
+// null. `createMockClient` is an internal of the SDK, which its own worker
+// calls on every sync.
+const replaceChain = (
+  wasmWebClient: Awaited<ReturnType<MockClient["getWasmWebClient"]>>,
+  dump: MockChainDump | null,
+) =>
+  wasmWebClient.createMockClient(
+    null,
+    dump?.chain ?? null,
+    dump?.transport ?? null,
+  );
+
 // Runs `run` while it holds the lock the SDK's syncs take.
 export type UnderSyncLock = (run: () => Promise<void>) => Promise<void>;
 
@@ -140,14 +154,14 @@ export const syncLockOf =
 // the client on every load (`ForestOutOfBounds`).
 //
 // As in `importMockStore`, nothing under the lock may go through the client's
-// call queue: the wasm client is called directly. These calls don't borrow it,
-// so they can run beside one that does. Nor may anything under it take the
-// React SDK's `runExclusive`, whose holder may be waiting for a sync. The lock
-// isn't reentrant: the caller must not hold it.
+// call queue: the wasm client is called directly. The proof and the dumps don't
+// borrow it, so they can run beside a call that does. Nor may anything under it
+// take the React SDK's `runExclusive`, whose holder may be waiting for a sync.
+// The lock isn't reentrant: the caller must not hold it.
 //
 // A chain that can't be saved (a full disk) must not keep its block either: the
-// next sync would write it to the store. `createMockClient` replaces the chain
-// in place, as in `importMockStore`.
+// next sync would write it to the store. Putting the chain back does borrow the
+// client: beside a call that borrows it too, it can fail, and is then logged.
 export const proveMockBlock = async (
   client: MockWasmWebClient,
   underSyncLock: UnderSyncLock,
@@ -163,19 +177,16 @@ export const proveMockBlock = async (
       // The block is taken back before a sync can write it to the store: the
       // client gets the chain it had, where the block's transactions wait
       // for the next one. The caller gets the save's error either way.
-      await wasmWebClient
-        .createMockClient(null, before.chain, before.transport)
-        .catch((restoreError) =>
-          console.error("ERROR: proveMockBlock restore", restoreError),
-        );
+      await replaceChain(wasmWebClient, before).catch((restoreError) =>
+        console.error("ERROR: proveMockBlock restore", restoreError),
+      );
       throw error;
     }
   });
 
 // Imports a store under the live client and replaces its chain in place, with
 // the one the store was synced with, or a new one when `dump` is null, which
-// writes its genesis to the store. `createMockClient` on the wasm client is an
-// internal of the SDK, which its own worker calls on every sync.
+// writes its genesis to the store.
 //
 // `underSyncLock` holds the lock the SDK's syncs take, so each runs before the
 // swap or after it: one in between reads a store ahead of its chain, which
@@ -204,22 +215,18 @@ export const importMockStore = async ({
   storage?: MockChainStorage;
 }) => {
   const wasmWebClient = await (client as MockClient).getWasmWebClient();
-  const replaceChain = async (chain: MockChainDump | null) => {
-    await wasmWebClient.createMockClient(
-      null,
-      chain?.chain ?? null,
-      chain?.transport ?? null,
-    );
+  const startChain = async (chain: MockChainDump | null) => {
+    await replaceChain(wasmWebClient, chain);
     await saveMockChain(wasmWebClient, storage);
   };
   await underSyncLock(async () => {
     try {
       await importStore();
-      await replaceChain(dump);
+      await startChain(dump);
     } catch (error) {
       try {
         await resetStore();
-        await replaceChain(null);
+        await startChain(null);
       } catch (resetError) {
         console.error("ERROR: importMockStore reset", resetError);
       }
@@ -373,6 +380,25 @@ const watchForCrash = (
   return stop;
 };
 
+// Newest first within an account: each record before the one whose final state
+// it started from.
+const newestFirst = (records: TransactionRecord[]) => {
+  const left = [...records];
+  const sorted: TransactionRecord[] = [];
+  while (left.length > 0) {
+    const newest = left.findIndex((record) =>
+      left.every(
+        (other) =>
+          other === record ||
+          other.initAccountState().toHex() !==
+            record.finalAccountState().toHex(),
+      ),
+    );
+    sorted.push(...left.splice(Math.max(newest, 0), 1));
+  }
+  return sorted;
+};
+
 // Discards the transactions a page load cut between their execution and the
 // save of their block. The saved chain never saw them, and the store keeps
 // them pending, with their accounts ahead of the chain: left there, such an
@@ -380,12 +406,21 @@ const watchForCrash = (
 // the remaining states`). A discard gives the account its state back, and its
 // input notes theirs.
 //
-// A store without a pending transaction is left alone. With one, a sync
-// first: a block saved but not yet read commits its transactions. Whatever is
-// still pending then is in no block, since nothing else uses the client yet.
+// A store without a pending transaction is left alone. With one, a sync first:
+// a block saved but not yet read commits its transactions. Then a block, for
+// one the saved chain holds in no block (a project saved after a save that
+// failed): discarded from the store only, it would come back with the next
+// block. Not the block before the sync: on a store already ahead of its chain,
+// it would hide the crash behind a chain the store never matches.
+//
+// What is still pending then isn't on the chain, since nothing else uses the
+// client yet. The newest goes first: the store's undo of an older transaction
+// leaves what only a newer one changed.
 const discardLostTransactions = async (
   client: MockWasmWebClient,
   uncommitted: () => TransactionFilter,
+  underSyncLock: UnderSyncLock,
+  storage: MockChainStorage,
 ) => {
   // A wasm object is consumed by the call it's passed to: a filter per call.
   const pending = () => client.getTransactions(uncommitted());
@@ -393,7 +428,12 @@ const discardLostTransactions = async (
     return;
   }
   await client.syncState();
-  const lost = await pending();
+  if ((await pending()).length === 0) {
+    return;
+  }
+  await proveMockBlock(client, underSyncLock, storage);
+  await client.syncState();
+  const lost = newestFirst(await pending());
   for (const record of lost) {
     await client.discardPendingTransaction(record.id());
   }
@@ -412,6 +452,7 @@ export const mockAwareCreateClient =
     createClient,
     createMockClient,
     uncommitted,
+    underSyncLock,
     storage = mockChainStorage,
     lock = mockChainTabLock,
     page = globalThis,
@@ -426,6 +467,7 @@ export const mockAwareCreateClient =
       transport?: Uint8Array,
     ) => Promise<MockWasmWebClient>;
     uncommitted: () => TransactionFilter;
+    underSyncLock: UnderSyncLock;
     storage?: MockChainStorage;
     lock?: MockChainLock;
     // Where an uncaught error of the page is reported.
@@ -470,9 +512,12 @@ export const mockAwareCreateClient =
       await saveMockChain(client, storage);
     }
     unwatch = watchForCrash(client, page, now, restarted);
-    // Not fatal: the client is as usable as it was before discards existed.
-    await discardLostTransactions(client, uncommitted).catch((error) =>
-      console.error("ERROR: discardLostTransactions", error),
-    );
+    // Not fatal: only the accounts of those transactions can't be used.
+    await discardLostTransactions(
+      client,
+      uncommitted,
+      underSyncLock,
+      storage,
+    ).catch((error) => console.error("ERROR: discardLostTransactions", error));
     return client;
   };

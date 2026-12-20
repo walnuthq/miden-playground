@@ -203,9 +203,9 @@ const walletAndFaucet = async (page: Page) => {
   );
 };
 
-// The faucet's mint dialog, at its preview: 1,000 MDN to Wallet A.
+// The mint dialog of the faucet whose page is open, at its preview: 1,000 MDN
+// to Wallet A.
 const previewMint = async (page: Page) => {
-  await openAccount(page, "Faucet A");
   await page.getByRole("button", { name: "Create new transaction" }).click();
   await page.getByRole("menuitem", { name: "New mint transaction" }).click();
   const dialog = page.getByRole("dialog", { name: /mint transaction$/ });
@@ -222,6 +222,7 @@ const previewMint = async (page: Page) => {
 // Mints again, then Wallet A consumes what it was sent: one note, of the mint
 // made here. The one before it never reached a saved block.
 const mintAndConsumeOneNote = async (page: Page) => {
+  await openAccount(page, "Faucet A");
   const mint = await previewMint(page);
   await submitDialog(mint, "Submit", MOCK_SUBMIT);
   await openAccount(page, "Wallet A");
@@ -249,6 +250,7 @@ test("MockChain sandbox: a transaction cut by a reload is discarded, and its acc
   await walletAndFaucet(page);
 
   await test.step("a mint is cut before its block is saved", async () => {
+    await openAccount(page, "Faucet A");
     const dialog = await previewMint(page);
     await holdNextChainSave(page);
     await dialog.getByRole("button", { name: "Submit" }).click();
@@ -275,13 +277,19 @@ test("MockChain sandbox: a block whose chain can't be saved is taken back, and a
   await walletAndFaucet(page);
   await expect(networkBadge(page)).toContainText(/#2\b/);
 
-  await test.step("a mint whose block can't be saved fails", async () => {
-    const dialog = await previewMint(page);
+  // Two: the reload below discards both, and their order matters.
+  await test.step("two mints whose blocks can't be saved fail", async () => {
+    await openAccount(page, "Faucet A");
     await failChainSaves(page);
-    await dialog.getByRole("button", { name: "Submit" }).click();
-    await expect(
-      page.locator('[data-sonner-toast][data-type="error"]'),
-    ).toContainText("quota", { timeout: MOCK_TIMEOUT });
+    const error = page.locator('[data-sonner-toast][data-type="error"]');
+    for (const _mint of [1, 2]) {
+      const dialog = await previewMint(page);
+      await expect(error).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Submit" }).click();
+      await expect(error).toContainText("quota", { timeout: MOCK_TIMEOUT });
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
   });
 
   await test.step("no sync writes the block to the store", async () => {
@@ -292,7 +300,7 @@ test("MockChain sandbox: a block whose chain can't be saved is taken back, and a
 
   await test.step("a reload loads the sandbox, where the faucet mints", async () => {
     await page.reload();
-    await expect(networkBadge(page)).toContainText(/#2\b/, {
+    await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE, {
       timeout: TRANSACTION_TIMEOUT,
     });
     await mintAndConsumeOneNote(page);

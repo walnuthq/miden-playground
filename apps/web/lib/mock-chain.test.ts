@@ -46,14 +46,16 @@ const memoryStorage = (initial?: MockChainDump) => {
   return { storage, saved };
 };
 
+// A transaction the store keeps pending: the block that has it, or will (never
+// for one the chain lacks), and its account's state before and after it.
+type Pending = { block: number; from?: string; to?: string };
+const LOST = Number.POSITIVE_INFINITY;
+
 // A mock client as far as this module uses one: its chain is a block count.
-//
-// `pending` are the transactions its store keeps pending, by the block that
-// holds each: one above the chain's is in no block the chain has.
 const fakeMockClient = (
   chain?: Uint8Array,
   transport?: Uint8Array,
-  pending: Record<string, number> = {},
+  pending: Record<string, Pending> = {},
 ) => {
   let blocks = chain?.[0] ?? 0;
   const worker = new EventTarget();
@@ -65,7 +67,7 @@ const fakeMockClient = (
     worker,
     syncState: async () => {
       state.syncs += 1;
-      for (const [id, block] of stored) {
+      for (const [id, { block }] of stored) {
         if (block <= blocks) {
           stored.delete(id);
         }
@@ -73,7 +75,11 @@ const fakeMockClient = (
     },
     getTransactions: async (filter: unknown) => {
       assert.equal(filter, UNCOMMITTED);
-      return [...stored.keys()].map((id) => ({ id: () => id }));
+      return [...stored].map(([id, { from, to }]) => ({
+        id: () => id,
+        initAccountState: () => ({ toHex: () => from ?? `before ${id}` }),
+        finalAccountState: () => ({ toHex: () => to ?? `after ${id}` }),
+      }));
     },
     discardPendingTransaction: async (id: string) => {
       state.discarded.push(id);
@@ -123,7 +129,7 @@ const factory = (
   }: {
     now?: () => number;
     lock?: MockChainLock;
-    pending?: Record<string, number>;
+    pending?: Record<string, Pending>;
   } = {},
 ) => {
   const page = new EventTarget();
@@ -139,6 +145,7 @@ const factory = (
       return fake.client;
     },
     uncommitted: () => UNCOMMITTED,
+    underSyncLock: fakeLock(),
     storage,
     lock,
     page,
@@ -191,6 +198,7 @@ describe("mockAwareCreateClient", () => {
         throw new Error("unexpected end of input");
       },
       uncommitted: () => UNCOMMITTED,
+      underSyncLock: fakeLock(),
       storage,
     });
     await assert.rejects(
@@ -209,7 +217,7 @@ describe("transactions lost by a reload", () => {
   test("one that is in no block of the saved chain is discarded", async () => {
     const { storage } = memoryStorage(saved);
     const { createClient, clients } = factory(storage, {
-      pending: { lost: 5 },
+      pending: { lost: { block: LOST } },
     });
     await createClient(MOCK_RPC_URL);
     assert.deepEqual(clients[0]?.state.discarded, ["lost"]);
@@ -217,12 +225,45 @@ describe("transactions lost by a reload", () => {
 
   // A reload between the save of a block and the sync that reads it.
   test("one whose block was saved is kept: the sync commits it", async () => {
-    const { storage } = memoryStorage(saved);
+    const { storage, saved: saves } = memoryStorage(saved);
     const { createClient, clients } = factory(storage, {
-      pending: { saved: 4, lost: 5 },
+      pending: { saved: { block: 4 } },
+    });
+    await createClient(MOCK_RPC_URL);
+    assert.deepEqual(clients[0]?.state.discarded, []);
+    assert.equal(saves.length, 0);
+  });
+
+  // A project saved after a block that couldn't be: discarded from the store
+  // only, the transaction would come back with the next block.
+  test("one the saved chain holds, in no block yet, gets its block", async () => {
+    const { storage, saved: saves } = memoryStorage(saved);
+    const { createClient, clients } = factory(storage, {
+      pending: { submitted: { block: 5 }, lost: { block: LOST } },
     });
     await createClient(MOCK_RPC_URL);
     assert.deepEqual(clients[0]?.state.discarded, ["lost"]);
+    assert.deepEqual(saves, [{ chain: bytes(5), transport: bytes() }]);
+  });
+
+  // The store's undo of an older one leaves what only the newer one changed.
+  test("several of an account are discarded from the newest", async () => {
+    const { storage } = memoryStorage(saved);
+    const { createClient, clients } = factory(storage, {
+      pending: {
+        second: { block: LOST, from: "b", to: "c" },
+        first: { block: LOST, from: "a", to: "b" },
+        other: { block: LOST },
+        third: { block: LOST, from: "c", to: "d" },
+      },
+    });
+    await createClient(MOCK_RPC_URL);
+    const discarded = clients[0]?.state.discarded ?? [];
+    assert.deepEqual(
+      discarded.filter((id) => id !== "other"),
+      ["third", "second", "first"],
+    );
+    assert.equal(discarded.length, 4);
   });
 
   test("a store with none isn't synced here", async () => {
@@ -238,7 +279,9 @@ describe("transactions lost by a reload", () => {
 
   test("a failure leaves the client to the app", async () => {
     const { storage } = memoryStorage(saved);
-    const fake = fakeMockClient(saved.chain, saved.transport, { lost: 5 });
+    const fake = fakeMockClient(saved.chain, saved.transport, {
+      lost: { block: LOST },
+    });
     fake.client.syncState = async () => {
       throw new Error("sync failed");
     };
@@ -246,6 +289,7 @@ describe("transactions lost by a reload", () => {
       createClient: async () => null,
       createMockClient: async () => fake.client,
       uncommitted: () => UNCOMMITTED,
+      underSyncLock: fakeLock(),
       storage,
       page: new EventTarget(),
     });

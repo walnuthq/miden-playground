@@ -201,6 +201,7 @@ declare global {
 // Holds the next save of the chain, from now until the page goes: a write
 // transaction kept open on the chain's database makes it wait behind it.
 // Resolves once the hold is in place; `expectChainSaveHeld` waits for the save.
+// `holdSetup` (./tutorial-setup.ts) does the same from before the page loads.
 export const holdNextChainSave = (page: Page) =>
   page.evaluate(
     () =>
