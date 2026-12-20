@@ -14,7 +14,13 @@ const Step8: TutorialStep = {
   title: "Match them.",
   Content: () => {
     const completed = useCompleted();
-    const { pair, match } = useSwapAssets();
+    const { pair, match, sides } = useSwapAssets();
+    const b = pair && sides(pair.b.order);
+    // As the dialog labels it: what the order offers, what it asks for, its
+    // creator.
+    const label = b
+      ? `${b.offered} for ${b.requested} · Wallet B`
+      : "25 GLD for 100 MDN · Wallet B";
     // Unequal orders at the same price leave the rest of one open. Once
     // matched, the orders are gone: the match's own notes are counted.
     const created = match?.created ?? pair?.created ?? 2;
@@ -31,7 +37,9 @@ const Step8: TutorialStep = {
         </p>
         <BulletList>
           <li>
-            <em>"Other order"</em>: Wallet B's, picked already.
+            <em>"Other order"</em>: Wallet B's, <strong>{label}</strong>. The
+            dialog picks the first open order at the same price: if it picked
+            another, pick this one.
           </li>
           <li>
             <em>"Executing account"</em>: <strong>Wallet C</strong>, the only
@@ -89,8 +97,12 @@ const Step8: TutorialStep = {
                 order.
               </li>
               <li>
-                Orders at different prices: matched, the spread would need an
-                owner, which takes a Transaction script.
+                Orders at different prices. The Playground matches only orders
+                at the same price, which settle each other exactly. Orders at
+                crossing prices can be matched too, by filling one with more
+                than it asks for: the surplus goes to one creator, with no
+                script. A matcher that keeps the spread for itself takes a
+                Transaction script.
               </li>
               <li>
                 The minimum fill step an order can set: the Playground's orders

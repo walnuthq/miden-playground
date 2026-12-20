@@ -58,11 +58,10 @@ const Step7: TutorialStep = {
           hint={
             price && (
               <p>
-                Your orders are on opposite sides, but not at the same price:
-                filled against each other, some of the assets would be left with
-                no owner, so they can't be matched. Place another order from
-                Wallet B at Wallet A's price, such as {price.requested} for{" "}
-                {price.offered}.
+                Your orders are on opposite sides, but not at the same price,
+                and the Playground matches only orders at the same price, which
+                settle each other exactly. Place another order from Wallet B at
+                Wallet A's price, such as {price.requested} for {price.offered}.
               </p>
             )
           }

@@ -8,7 +8,7 @@ import useAccounts from "@/hooks/use-accounts";
 import useNotes from "@/hooks/use-notes";
 import useScripts from "@/hooks/use-scripts";
 import useTransactions from "@/hooks/use-transactions";
-import { formatAmount } from "@/lib/utils/asset";
+import { formatAmount, formatToken } from "@/lib/utils/asset";
 import type { SwapOrder } from "@/lib/utils/swap-order";
 
 // The tutorial's wallets and orders, found from the app state (orders.ts),
@@ -27,7 +27,9 @@ const useSwapAssets = () => {
     amount: bigint;
   }) => {
     const faucet = faucets.find(({ id }) => id === faucetId);
-    return `${formatAmount({ amount: amount.toString(), decimals: faucet?.decimals })} ${faucet?.symbol ?? ""}`.trim();
+    return faucet
+      ? formatToken(amount, faucet)
+      : formatAmount({ amount: amount.toString() });
   };
   // An order's two sides, written as its note page writes them.
   const sides = (order: SwapOrder) => ({

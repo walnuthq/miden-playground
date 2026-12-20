@@ -68,8 +68,11 @@ const Step3: TutorialStep = {
           </li>
         </BulletList>
         <p>
-          Under the table, a line says where the order stands: open, for{" "}
-          {offered} and {requested}.
+          Under the table, a line says where the order stands:{" "}
+          <em>
+            "Open: {offered} for {requested}"
+          </em>
+          .
         </p>
         <p>
           The script is{" "}
