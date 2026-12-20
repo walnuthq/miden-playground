@@ -191,3 +191,45 @@ export const syncsDuringImports = (page: Page) =>
     window.importSyncs.on = false;
     return window.importSyncs.during;
   });
+
+declare global {
+  interface Window {
+    chainSaveHeld?: boolean;
+  }
+}
+
+// Holds the next save of the chain, from now until the page goes: a write
+// transaction kept open on the chain's database makes it wait behind it.
+// Resolves once the hold is in place; `expectChainSaveHeld` waits for the save.
+export const holdNextChainSave = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("PlaygroundMockChain");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const store = open.result
+            .transaction("chain", "readwrite")
+            .objectStore("chain");
+          // A transaction lives as long as it has requests.
+          const spin = () => {
+            store.count().onsuccess = spin;
+          };
+          spin();
+          const put = IDBObjectStore.prototype.put;
+          IDBObjectStore.prototype.put = function (...args) {
+            if (this.name === "chain") {
+              window.chainSaveHeld = true;
+              IDBObjectStore.prototype.put = put;
+            }
+            return put.apply(this, args);
+          };
+          resolve();
+        };
+      }),
+  );
+
+export const expectChainSaveHeld = (page: Page) =>
+  page.waitForFunction(() => window.chainSaveHeld === true, null, {
+    timeout: MOCK_TIMEOUT,
+  });

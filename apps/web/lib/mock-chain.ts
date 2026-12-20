@@ -1,7 +1,10 @@
 // The MockChain sandbox ("mmck"): the app's client is a mock client, whose
 // chain runs in the browser (spec/mockchain-sandbox.md). This module imports
 // nothing from the SDK at run time: `lib/miden-client.ts` installs the factory.
-import type { MockWasmWebClient } from "@miden-sdk/miden-sdk";
+import type {
+  MockWasmWebClient,
+  TransactionFilter,
+} from "@miden-sdk/miden-sdk";
 
 // What `networks.mmck` gives MidenProvider as its `rpcUrl`. The React SDK
 // can't take a client: it always calls `WasmWebClient.createClient(rpcUrl, …)`,
@@ -353,12 +356,45 @@ const watchForCrash = (
   return stop;
 };
 
+// Discards the transactions a page load cut between their execution and the
+// save of their block. The saved chain never saw them, and the store keeps
+// them pending, with their accounts ahead of the chain: left there, such an
+// account's next transaction panics the client (`cannot transition to any of
+// the remaining states`). A discard gives the account its state back, and its
+// input notes theirs.
+//
+// A store without a pending transaction is left alone. With one, a sync
+// first: a block saved but not yet read commits its transactions. Whatever is
+// still pending then is in no block, since nothing else uses the client yet.
+const discardLostTransactions = async (
+  client: MockWasmWebClient,
+  uncommitted: () => TransactionFilter,
+) => {
+  // A wasm object is consumed by the call it's passed to: a filter per call.
+  const pending = () => client.getTransactions(uncommitted());
+  if ((await pending()).length === 0) {
+    return;
+  }
+  await client.syncState();
+  const lost = await pending();
+  for (const record of lost) {
+    await client.discardPendingTransaction(record.id());
+  }
+  if (lost.length > 0) {
+    console.warn(
+      `MockChain: discarded ${lost.length} transaction(s) cut by a page load before their block was saved.`,
+    );
+  }
+};
+
 // `WasmWebClient.createClient` with a mock client for `MOCK_RPC_URL`: on the
 // chain saved by the last page load, or on a new one, saved at once.
+// `uncommitted` builds the SDK's filter for the pending transactions.
 export const mockAwareCreateClient =
   <Args extends unknown[], Client>({
     createClient,
     createMockClient,
+    uncommitted,
     storage = mockChainStorage,
     lock = mockChainTabLock,
     page = globalThis,
@@ -372,6 +408,7 @@ export const mockAwareCreateClient =
       chain?: Uint8Array,
       transport?: Uint8Array,
     ) => Promise<MockWasmWebClient>;
+    uncommitted: () => TransactionFilter;
     storage?: MockChainStorage;
     lock?: MockChainLock;
     // Where an uncaught error of the page is reported.
@@ -416,5 +453,9 @@ export const mockAwareCreateClient =
       await saveMockChain(client, storage);
     }
     unwatch = watchForCrash(client, page, now, restarted);
+    // Not fatal: the client is as usable as it was before discards existed.
+    await discardLostTransactions(client, uncommitted).catch((error) =>
+      console.error("ERROR: discardLostTransactions", error),
+    );
     return client;
   };

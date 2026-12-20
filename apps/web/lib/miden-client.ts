@@ -1,6 +1,7 @@
 import {
   MidenClient,
   MockWasmWebClient,
+  TransactionFilter,
   WasmWebClient,
 } from "@miden-sdk/miden-sdk";
 import { WalletAdapterNetwork } from "@miden-sdk/miden-wallet-adapter";
@@ -39,6 +40,7 @@ const sdkCreateClient = WasmWebClient.createClient.bind(WasmWebClient);
   createClient: sdkCreateClient,
   createMockClient: (chain, transport) =>
     MockWasmWebClient.createClient(chain, transport),
+  uncommitted: () => TransactionFilter.uncommitted(),
 });
 
 export const networks = {

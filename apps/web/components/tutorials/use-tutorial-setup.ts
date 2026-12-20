@@ -155,12 +155,13 @@ const useTutorialSetup = () => {
         await client.syncState();
         await sync();
       };
-      // The accounts of an earlier run whose last transaction was lost: a
-      // reload between a transaction's execution and the save of its block
+      // The accounts of an earlier run whose last transaction was lost: the
+      // run failed between a transaction's execution and its block, which
       // leaves a chain without it and a store where it stays pending, with
       // its account ahead of the chain. That account's next transaction
       // panics the mock client, so it's replaced. After a sync, a pending
-      // transaction is a lost one: nothing else runs yet.
+      // transaction is a lost one: nothing else runs yet. One lost by a
+      // reload was discarded when the client was created (lib/mock-chain.ts).
       const accountIdsAheadOfChain = async () => {
         await syncStore();
         const records = await client.getTransactions(
