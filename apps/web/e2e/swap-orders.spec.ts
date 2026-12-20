@@ -6,12 +6,7 @@ import {
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { setTabHidden } from "./node-health";
-import {
-  clickProjectsItem,
-  networkBadge,
-  openSynced,
-  switcher,
-} from "./projects-menu";
+import { clickProjectsItem, openSynced, switcher } from "./projects-menu";
 import {
   cancelOrder,
   consumeAllNotes,
@@ -30,7 +25,7 @@ import {
   placeOrder,
   setUpSwapAccounts,
 } from "./swap-orders";
-import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
+import { logBrowserErrors } from "./tutorial";
 
 // spec/dex-tutorial.md, PR B: place, fill and cancel swap orders (the standard
 // PSWAP note) on a MockChain sandbox, the spike's worked example ("Spike
@@ -246,10 +241,7 @@ test("swap orders: an open order survives a reload and a saved project", async (
   });
 
   await test.step("after a reload the remainder can still be filled", async () => {
-    await page.reload();
-    await expect(networkBadge(page)).toContainText(/#\d+/, {
-      timeout: TRANSACTION_TIMEOUT,
-    });
+    await openSynced(page, page.url(), MOCK_CHAIN_BADGE);
     await openOrderNote(page);
     await expect(orderStatus(page)).toHaveText("Open: 58 MDN for 14.5 GLD");
     // 4.5 of 14.5 on 58: exactly 18 MDN.

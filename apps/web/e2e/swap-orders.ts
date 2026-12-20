@@ -92,7 +92,7 @@ const createFaucet = async (page: Page, name: string, symbol: string) => {
 };
 
 // The Create Transaction dialog at its preview step.
-export const previewDialog = (page: Page) =>
+export const transactionPreview = (page: Page) =>
   page.getByRole("dialog", { name: /^Preview / });
 
 // Runs `open`, which brings the Create Transaction dialog to its preview
@@ -103,7 +103,7 @@ export const openPreview = async (
   what: string,
   open: () => Promise<unknown>,
 ) => {
-  const preview = previewDialog(page);
+  const preview = transactionPreview(page);
   const submit = preview.getByRole("button", { name: "Submit" });
   await act(page, what, open, () => submit.isVisible(), MOCK_SUBMIT);
   return preview;
@@ -120,7 +120,7 @@ export const previewAndSubmit = async (page: Page, dialogName: RegExp) => {
 
 // Submits the Create Transaction dialog's preview, once it shows.
 export const submitTransactionPreview = async (page: Page) => {
-  const preview = previewDialog(page);
+  const preview = transactionPreview(page);
   await settled(
     page,
     "the transaction's preview",
