@@ -64,13 +64,14 @@ export const forkPackageForest = ({
       status,
       files,
       commitment,
-      masp,
       exports,
       metadata,
       dependencies,
     }) => {
       const forkedDependencies = dependencies.flatMap(dependency);
       return {
+        // The package it's a copy of.
+        from: id,
         row: {
           id: ids.get(id) ?? "",
           name,
@@ -78,7 +79,6 @@ export const forkPackageForest = ({
           status,
           files,
           commitment,
-          masp,
           exports,
           metadata,
           dependencies: forkedDependencies.map(({ id }) => id),

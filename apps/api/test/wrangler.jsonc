@@ -1,0 +1,9 @@
+{
+  // The bindings of the database tests (test/bindings.ts), all local.
+  "name": "miden-playground-api-test",
+  "compatibility_date": "2026-10-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "test", "database_id": "test" },
+  ],
+  "r2_buckets": [{ "binding": "MASPS", "bucket_name": "test" }],
+}

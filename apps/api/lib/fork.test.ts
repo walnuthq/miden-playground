@@ -33,7 +33,6 @@ test("forkPackages copies a package under a new id, with its owner", () => {
     id: ROOT,
     name: "counter",
     files: { "counter/counter.masm": "source" },
-    masp: "masp",
     commitment: "0xc0",
     status: "compiled",
   });
@@ -47,6 +46,7 @@ test("forkPackages copies a package under a new id, with its owner", () => {
   assert.equal(id, "new-1");
   assert.deepEqual(copies, [
     {
+      from: ROOT,
       row: {
         id: "new-1",
         name: "counter",
@@ -54,7 +54,6 @@ test("forkPackages copies a package under a new id, with its owner", () => {
         status: "compiled",
         files: { "counter/counter.masm": "source" },
         commitment: "0xc0",
-        masp: "masp",
         exports: [],
         metadata: null,
         dependencies: [],

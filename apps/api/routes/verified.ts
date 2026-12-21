@@ -8,7 +8,7 @@ import { MANIFEST_FILE, sourceFilePath } from "@/lib/source-file";
 import { parseMidenProjectToml } from "@/lib/toml";
 import type { MidenProjectToml, PackageSource } from "@/lib/types";
 import { fetchApiRegistry, isAlreadyVerified } from "@/lib/upstream";
-import { isValidUUIDv4 } from "@/lib/uuid";
+import { isValidUUIDv4, storedId } from "@/lib/uuid";
 import {
   isBoundedArray,
   isId,
@@ -181,7 +181,7 @@ const verified = createApp()
         return c.json<VerifyResponse>({ verified });
       } else if (packageIds) {
         const rawPackages = await Promise.all(
-          packageIds.map((packageId) => getPackage(packageId)),
+          packageIds.map((packageId) => getPackage(storedId(packageId))),
         );
         const packages = rawPackages.filter(
           (dbPackage) => dbPackage !== undefined,
@@ -250,7 +250,7 @@ const verified = createApp()
         );
         return c.json<VerifyResponse>({ verified });
       } else if (packageId) {
-        const dbPackage = await getPackage(packageId);
+        const dbPackage = await getPackage(storedId(packageId));
         if (!dbPackage) {
           throw notFound(`Package with ID ${packageId} not found.`);
         }

@@ -4,17 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 3001",
+    "dev": "pnpm run db:migrate:local && wrangler dev --port 3001",
     "build": "wrangler deploy --dry-run --outdir dist --env production",
     "deploy": "wrangler deploy --env production",
     "lint": "oxlint && oxfmt --check",
     "format": "oxlint --fix && oxfmt",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./test/worker-modules.ts --test 'lib/**/*.test.ts' '*.test.ts'",
+    "test": "node --import ./test/worker-modules.ts --test 'lib/**/*.test.ts' 'db/**/*.test.ts' 'routes/**/*.test.ts' 'scripts/**/*.test.ts' '*.test.ts'",
     "cf-typegen": "wrangler types --env-file .env.example --strict-vars=false cloudflare-env.d.ts",
-    "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "wrangler d1 migrations apply DB --env production --remote",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --force",
+    "copy-from-postgres": "node scripts/copy-from-postgres.ts",
     "templates:check": "node scripts/check-templates.ts",
     "masm:verify": "node scripts/check-masm-library.ts"
   },
@@ -22,7 +23,6 @@
     "drizzle-orm": "1.0.0-rc.6",
     "fflate": "0.8.4",
     "hono": "5.0.3",
-    "pg": "8.23.1",
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
@@ -30,6 +30,7 @@
     "@types/pg": "8.23.1",
     "@workspace/typescript-config": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
+    "pg": "8.23.1",
     "typescript": "7.1.2",
     "wrangler": "4.176.0"
   }

@@ -9,7 +9,8 @@ import {
   getPackage,
   getPackageForest,
   getPackageTree,
-  insertPackages,
+  insertPackageCopies,
+  packageMasp,
 } from "@/db/packages";
 import { type AppEnv, createApp } from "@/lib/app";
 import {
@@ -40,7 +41,6 @@ import { templateMetadata, templates } from "@/lib/templates";
 import type {
   CompiledPackage,
   Dependency,
-  Export,
   Package,
   PackageSource,
   ProcedureExport,
@@ -53,7 +53,7 @@ import {
   createPackage,
   scriptFiles,
 } from "@/lib/utils";
-import { isValidUUIDv4 } from "@/lib/uuid";
+import { isValidUUIDv4, storedId } from "@/lib/uuid";
 import {
   isBoundedArray,
   isPackageSources,
@@ -98,6 +98,8 @@ type GetScriptResponse = {
   > & {
     files: ScriptFiles;
     dependencies: Dependency[];
+    // The compiled package in base64, empty without one.
+    masp: string;
     // Whether the caller's owner token could change the package: false for
     // another owner's, which the web app then shows read-only.
     writable: boolean;
@@ -140,13 +142,20 @@ type ForkScriptsResponse = {
   packages: CompiledPackage[];
 };
 
-// A copy as the web app takes a compiled script.
-const forkedPackage = ({
-  row,
-  dependencies,
-}: ReturnType<
-  typeof forkPackageForest
->["copies"][number]): CompiledPackage => ({
+type PackageCopy = ReturnType<typeof forkPackageForest>["copies"][number];
+
+// Stores the copies, and answers them as the web app takes compiled scripts.
+const storeCopies = async (copies: PackageCopy[]) => {
+  const masps = await insertPackageCopies(copies);
+  return copies.map((copy) =>
+    forkedPackage(copy, masps.get(copy.row.id) ?? ""),
+  );
+};
+
+const forkedPackage = (
+  { row, dependencies }: PackageCopy,
+  masp: string,
+): CompiledPackage => ({
   id: row.id,
   name: row.name,
   type: row.type,
@@ -160,7 +169,7 @@ const forkedPackage = ({
   error: "",
   warnings: "",
   commitment: row.commitment,
-  masp: row.masp,
+  masp,
   exports: row.exports,
   metadata: row.metadata,
   dependencies,
@@ -221,7 +230,7 @@ const packageId = (id: string) => {
   if (!isValidUUIDv4(id)) {
     throw notFound("Error: Package not found.");
   }
-  return id;
+  return storedId(id);
 };
 
 const invalidBody = () => badRequest("Error: Invalid request body.");
@@ -311,7 +320,7 @@ const scripts = createApp()
       ) {
         throw invalidBody();
       }
-      const rootIds = [...new Set(ids)];
+      const rootIds = [...new Set(ids.map(storedId))];
       const ownerKeyHash = await requireKeyHash(c);
       const { packages, missing } = await getPackageForest(
         rootIds,
@@ -331,13 +340,13 @@ const scripts = createApp()
         newId: () => crypto.randomUUID(),
         ownerKeyHash,
       });
-      await insertPackages(copies.map(({ row }) => row));
+      const forked = await storeCopies(copies);
       return c.json<ForkScriptsResponse>({
         roots: rootIds.map((id) => ({
           id,
           forkedId: forkedIds.get(id) ?? null,
         })),
-        packages: copies.map(forkedPackage),
+        packages: forked,
       });
     } catch (error) {
       return errorResponse(c, error);
@@ -378,7 +387,7 @@ const scripts = createApp()
       if (!dbPackage) {
         throw notFound("Error: Package not found.");
       }
-      const exports = dbPackage.exports as Export[];
+      const { exports } = dbPackage;
       const { ownerKeyHash, ...publicPackage } = dbPackage;
       const dependencies =
         dbPackage.dependencies.length > 0
@@ -388,6 +397,7 @@ const scripts = createApp()
         package: {
           ...publicPackage,
           files: scriptFiles(dbPackage.name, dbPackage.files),
+          masp: await packageMasp(dbPackage),
           // In the stored order, without the ones deleted since.
           dependencies: dbPackage.dependencies.flatMap((dependencyId) => {
             const dependency = dependencies.find(
@@ -419,15 +429,15 @@ const scripts = createApp()
     try {
       const id = packageId(c.req.param("id"));
       const tokenHash = await requireKeyHash(c);
-      const { files, dependencies } = await c.req
+      const { files, dependencies: sentDependencies } = await c.req
         .json<CompileScriptRequestBody>()
         .catch(() => {
           throw invalidBody();
         });
       if (
-        !isBoundedArray(dependencies) ||
-        !isStringArray(dependencies) ||
-        !dependencies.every(
+        !isBoundedArray(sentDependencies) ||
+        !isStringArray(sentDependencies) ||
+        !sentDependencies.every(
           (dependency) =>
             isValidUUIDv4(dependency) ||
             Object.hasOwn(defaultDependenciesRecords, dependency),
@@ -447,7 +457,7 @@ const scripts = createApp()
       const compiledPackage = await compilePackage({
         id,
         source,
-        dependencies,
+        dependencies: sentDependencies.map(storedId),
         signal: c.req.raw.signal,
       });
       return c.json<CompileScriptResponse>({ package: compiledPackage });
@@ -492,10 +502,10 @@ const scripts = createApp()
         newId: () => crypto.randomUUID(),
         ownerKeyHash,
       });
-      await insertPackages(copies.map(({ row }) => row));
+      const forked = await storeCopies(copies);
       return c.json<ForkScriptResponse>({
         package: { id },
-        packages: copies.map(forkedPackage),
+        packages: forked,
       });
     } catch (error) {
       return errorResponse(c, error);
