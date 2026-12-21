@@ -10,7 +10,7 @@
     "lint": "oxlint && oxfmt --check",
     "format": "oxlint --fix && oxfmt",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'lib/**/*.test.ts'",
+    "test": "node --import ./test/worker-modules.ts --test 'lib/**/*.test.ts' '*.test.ts'",
     "cf-typegen": "wrangler types --env-file .env.example --strict-vars=false cloudflare-env.d.ts",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",

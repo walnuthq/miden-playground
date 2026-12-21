@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { createApp } from "@/lib/app";
 import { WEB_URL } from "@/lib/constants";
 import { MAX_BODY_SIZE } from "@/lib/validation";
+import { refuseWhilePaused } from "@/lib/writes-paused";
 import root from "@/routes/root";
 import scripts from "@/routes/scripts";
 import verified from "@/routes/verified";
@@ -34,6 +35,9 @@ const app = createApp()
       maxAge: 7200,
     }),
   )
+  // After CORS, so that the web app can read the refusal. Before the body limit,
+  // which reads a body of unknown length, the rate limit and the database.
+  .use("/scripts/*", refuseWhilePaused)
   .use(
     bodyLimit({
       maxSize: MAX_BODY_SIZE,

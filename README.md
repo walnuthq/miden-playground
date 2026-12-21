@@ -94,6 +94,19 @@ After editing `apps/api/db/schema.ts`, generate a migration with `pnpm --filter 
 
 The first migration, `*_baseline`, is the schema production had when migrations were introduced (production had been set up with `db:push`). It was recorded as applied there by hand, without running it. On a local database created with `db:push` before then, `db:migrate` fails (`type "package_status" already exists`): reset it with `docker compose -f apps/api/docker-compose.yml down -v`, then `up -d` and `db:migrate`.
 
+### Pausing writes
+
+For a maintenance that must find the stored scripts unchanged, such as moving the database, set the API's `WRITES_PAUSED` secret to anything. Every route that creates, compiles, forks, imports or deletes a script then answers `503` with `Retry-After: 60` and `{ "error": "…" }`, before the rate limit, the body and the database. Reading, exporting and verifying go on. Unset or empty, nothing is paused; any other value pauses, `0` and `false` included.
+
+It's a secret, not a variable of `wrangler.jsonc`: setting or deleting it takes effect at once, with the code already deployed, and a deploy in between keeps it. From `apps/api`:
+
+```sh
+pnpm exec wrangler secret put WRITES_PAUSED --env production      # pause: type any value
+pnpm exec wrangler secret delete WRITES_PAUSED --env production   # resume
+```
+
+A write already under way when the pause starts still changes the scripts. A compile is given up after 2 minutes, but an import compiles up to 16 scripts in turn. Locally, set `WRITES_PAUSED` in `apps/api/.env.local`.
+
 To try a build of `apps/web` before merging, upload it as a preview version with the `qa` alias and test it on `https://qa-miden-playground.walnuthq.workers.dev`:
 
 ```sh

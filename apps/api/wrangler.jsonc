@@ -66,6 +66,9 @@
         "WEB_URL": "https://playground.miden.xyz",
         "API_COMPILE_URL": "https://miden-source-code-verification-api-compile.walnut.dev",
         "API_REGISTRY_URL": "https://miden-source-code-verification-api-registry.walnut.dev",
+        // WRITES_PAUSED is deliberately not here: it's a secret, so that pausing
+        // and resuming need no deploy of the code, and a deploy doesn't resume
+        // (README, "Pausing writes").
       },
       "hyperdrive": [
         {
