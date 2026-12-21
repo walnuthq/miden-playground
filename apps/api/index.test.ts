@@ -4,7 +4,13 @@ import app from "./index.ts";
 import type { AppEnv } from "./lib/app.ts";
 
 const ORIGIN = "https://miden-playground.walnut.dev";
-const ID = "3f2b8c1e-5d47-4a9b-8e21-7c6d5e4f3a2b";
+
+const PARAMS: Record<string, string> = {
+  id: "3f2b8c1e-5d47-4a9b-8e21-7c6d5e4f3a2b",
+  exampleId: "none",
+  network: "mtst",
+  name: "unknown",
+};
 
 // The routes that write to the database. The next test fails when the app has
 // a route that is neither here nor in OTHER_ROUTES.
@@ -29,8 +35,8 @@ const OTHER_ROUTES = [
 ];
 
 // Bindings that note when a request reaches the rate limit or the database: a
-// paused write must be refused before both. Neither works, so a request let
-// through ends in an error, but never a 503.
+// paused write must be refused before both. Neither works, so a request that
+// needs one ends in an error, but never a 503.
 const env = (writesPaused?: string) => {
   const reached: string[] = [];
   const bindings = {
@@ -55,7 +61,7 @@ const send = (route: string, writesPaused?: string, body?: BodyInit) => {
   const [method = "", path = ""] = route.split(" ");
   const { bindings, reached } = env(writesPaused);
   const request = new Request(
-    `http://api.test${path.replace(":id", ID).replace(":exampleId", "none").replace(":network", "mtst").replace(":name", "unknown")}`,
+    `http://api.test${path.replace(/:(\w+)/g, (_, name: string) => PARAMS[name] ?? "")}`,
     {
       method,
       headers: { Origin: ORIGIN, "cf-connecting-ip": "203.0.113.7" },
