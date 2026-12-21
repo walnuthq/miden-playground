@@ -104,7 +104,7 @@ Use that alias, not a version's own preview URL: Para's production key rejects a
 
 ### Pausing writes
 
-For a maintenance that must find the stored scripts unchanged, such as moving the database, set the API's `WRITES_PAUSED` secret to anything. Every route that creates, compiles, forks, imports or deletes a script then answers `503` with `Retry-After: 60` and `{ "error": "…" }`, before the rate limit, the body and the database. Reading, exporting and verifying go on. Unset or empty, nothing is paused; any other value pauses, `0` and `false` included.
+For a maintenance that must find the stored scripts unchanged, such as moving the database, set the API's `WRITES_PAUSED` secret to anything. Every route that creates, compiles, forks, imports or deletes a script then answers `503` with `Retry-After: 60` and a plain text message, before the rate limit, the body and the database. Reading, exporting and verifying go on. Unset or empty, nothing is paused; any other value pauses, `0` and `false` included.
 
 It's a secret, not a variable of `wrangler.jsonc`: setting or deleting it takes effect at once, with the code already deployed, and a deploy in between keeps it. From `apps/api`:
 

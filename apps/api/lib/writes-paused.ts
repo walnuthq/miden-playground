@@ -15,8 +15,8 @@ export const refuseWhilePaused = createMiddleware<AppEnv>(async (c, next) => {
   if (!c.env.WRITES_PAUSED || READ_METHODS.has(c.req.method)) {
     return next();
   }
-  return c.json(
-    { error: "Scripts can't be changed for a few minutes. Try again later." },
+  return c.text(
+    "Error: Scripts can't be changed for a few minutes. Try again later.",
     503,
     { "Retry-After": String(RETRY_AFTER_SECONDS) },
   );

@@ -96,9 +96,10 @@ for (const route of WRITING_ROUTES) {
     const { status, headers } = await response;
     assert.equal(status, 503);
     assert.equal(headers.get("Retry-After"), "60");
-    assert.deepEqual(await (await response).json(), {
-      error: "Scripts can't be changed for a few minutes. Try again later.",
-    });
+    assert.equal(
+      await (await response).text(),
+      "Error: Scripts can't be changed for a few minutes. Try again later.",
+    );
     // The web app can read the refusal.
     assert.equal(headers.get("Access-Control-Allow-Origin"), ORIGIN);
     assert.deepEqual(reached, []);

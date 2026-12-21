@@ -28,7 +28,7 @@ Settled. Don't reopen them; if one turns out not to work, stop and say so.
 3. **A short write freeze for the cutover**, with reads served throughout. No dual write.
 4. **The deploy token applies the migrations**, with `wrangler d1 migrations apply`. It needs the D1 Edit permission: the user confirms that for this repository's `CLOUDFLARE_API_TOKEN` before the freeze.
 5. **The compiled packages go to an R2 bucket**, as the registry's do, and `packages.masp` goes. See [The compiled package](#the-compiled-package).
-6. **A paused API answers `503`** with `Retry-After: 60` and a JSON error, on every route that writes. Before the freeze, report to the user what the editor shows today when a save or a compile answers `503` (read `apps/web`, don't guess), so they can judge whether it needs a message.
+6. **A paused API answers `503`** with `Retry-After: 60` and a plain text error, like the API's other errors (the web app shows the body as is), on every route that writes. Before the freeze, report to the user what the editor shows today when a save or a compile answers `503` (read `apps/web`, don't guess), so they can judge whether it needs a message.
 7. **Every row is copied.** If the size query shows the database over 5 GB, or the rehearsal a copy longer than the user accepts, stop and propose a cut; don't cut on your own.
 8. **Three PRs**, as the registry did: the pause, the move, the cleanup.
 
