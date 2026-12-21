@@ -93,6 +93,7 @@ From Cloudflare's documentation and from the registry's move, December 2026:
   - Fork and import: copy or write the objects under the new ids, then insert the rows in one batch. If the batch fails, delete the new objects.
   - Delete: delete the row, then the object. A failed object delete is logged and leaves an orphan, which costs storage and nothing else.
 - A window remains where a row and its object disagree (new artifact, old commitment) if the row update fails after the `put`. The request fails and the next compile overwrites both. Accepted; say so in the ADR.
+- Two compiles of one script that finish at the same moment, from two tabs for example, can also leave the row and the object of different builds, or a compiled row without its object, until the next compile. Accepted by the user on 2026-12-21; say so in the ADR.
 - One small module owns the key and the base64 conversion (`lib/masp-store.ts` or the like): three functions on the bucket, not an interface with implementations.
 
 ### Writes that span statements
