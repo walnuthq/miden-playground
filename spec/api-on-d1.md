@@ -212,6 +212,13 @@ On a scratch D1 (`wrangler d1 create <name> --location <region> --update-config=
 
 The copy time plus the check time is the length of the freeze. Tell the user that figure.
 
+Done on 2026-12-21 and 22, on `miden-playground-api-scratch` and `miden-playground-masp-scratch` (WEUR):
+
+- The copy of production (161 rows, 155 artifacts) took 421 s from the user's connection, whose upload carries 70 to 220 KB/s; `--check` took 78 s and found no difference. A first try, with 8 uploads at a time, lost its connection: the script now sends 2 at a time and retries a dropped request. The freeze is about 8.5 minutes of copy and check, plus the wait of step 2; a faster upload shortens it.
+- The Worker run locally on them answered all 161 scripts and their exports exactly as production did, `masp` included.
+- In a Worker deployed on them: a fork of the 16 largest real scripts took 0.7 s; 16 rows of 1.89 MB, each with a 900 KB artifact, were read in one answer (0.2 s) and forked in one batch (1.3 s). Full rows can be read at once.
+- A row of 1,900,000 bytes is stored and read back; one byte more answers `413`; reads of 51 and 100 ids answer every row. D1 also stored a row of 2,100,000 bytes, past its documented 2,000,000: the API's limit stays on the documented one.
+
 ### Cutover, each step approved by the user
 
 Before step 2: the deploy token has D1 Edit and can deploy a Worker bound to the bucket (the user confirms both); the user has seen what the editor shows on a `503`; PR 1 is deployed.
