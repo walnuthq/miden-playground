@@ -19,8 +19,7 @@ export const packageStatuses = ["draft", "compiled", "error"] as const;
 export const NO_COMMITMENT =
   "0x0000000000000000000000000000000000000000000000000000000000000000";
 
-// A time, in whole milliseconds, set in code: SQLite's own clock has no
-// default that Drizzle reads back as a `Date`.
+// A time, in whole milliseconds, set in code like the ids.
 const time = (name: string) =>
   integer(name, { mode: "timestamp_ms" })
     .notNull()

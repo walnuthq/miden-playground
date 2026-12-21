@@ -10,6 +10,7 @@ import {
 import { tooLarge } from "@/lib/errors";
 import { deleteMasp, putMasp, readMasp } from "@/lib/masp-store";
 import type { NewPackage, Package } from "@/lib/types";
+import { UpstreamError } from "@/lib/upstream";
 import { isValidUUIDv4 } from "@/lib/uuid";
 
 // A package is a row, and an object of the MASPS bucket once it's compiled
@@ -114,10 +115,15 @@ export const insertPackageCopies = async (
   const masps = new Map<string, string>();
   const copyArtifact = async (from: string, id: string) => {
     const masp = await readMasp(bucket, from);
-    masps.set(id, masp);
-    if (masp !== "") {
-      await putMasp(bucket, id, masp);
+    if (masp === "") {
+      // Deleted, or its next build failed, since the row was read.
+      throw new UpstreamError(
+        "Error: The compiled package is gone. Try again.",
+        502,
+      );
     }
+    masps.set(id, masp);
+    await putMasp(bucket, id, masp);
   };
   try {
     // All settled before a failure is handled, so that no artifact is written

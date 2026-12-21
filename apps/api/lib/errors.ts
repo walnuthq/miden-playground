@@ -1,10 +1,12 @@
 import type { Context } from "hono";
 import { UpstreamError, upstreamErrorResponse } from "./upstream.ts";
 
+type ClientErrorStatus = 400 | 401 | 403 | 404 | 413;
+
 // A request the client got wrong: answered with its status and message.
 export class HttpError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 413;
-  constructor(status: 400 | 401 | 403 | 404 | 413, message: string) {
+  readonly status: ClientErrorStatus;
+  constructor(status: ClientErrorStatus, message: string) {
     super(message);
     this.status = status;
   }
@@ -47,5 +49,5 @@ export const errorResponse = (c: Context, error: unknown) => {
     return upstream;
   }
   const { status, message } = errorStatusAndMessage(error);
-  return c.text(message, status as 400 | 401 | 403 | 404 | 409 | 413 | 500);
+  return c.text(message, status as ClientErrorStatus | 409 | 500);
 };

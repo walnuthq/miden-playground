@@ -160,11 +160,17 @@ const isTooLarge = (error: unknown) =>
   error instanceof HttpError && error.status === 413;
 
 test("a row may hold 1,900,000 bytes, and is refused past them", async () => {
+  // "large" takes 5 bytes, and `{"a":""}` 8.
+  const source = "x".repeat(1_899_987);
   const id = await run(() =>
-    insertPackage({ name: "large", files: { a: sourceFor(1_899_500) } }),
+    insertPackage({ name: "large", files: { a: source } }),
   );
-  const stored = await run(() => getPackage(id));
-  assert.equal(stored?.files.a?.length, 949_750);
+  assert.equal((await run(() => getPackage(id)))?.files.a, source);
+  await assert.rejects(
+    run(() => insertPackage({ name: "large", files: { a: `${source}x` } })),
+    isTooLarge,
+  );
+  // The limit is in bytes, not in characters.
   await assert.rejects(
     run(() =>
       insertPackage({ name: "large", files: { a: sourceFor(1_900_000) } }),
@@ -212,7 +218,7 @@ test("a package too large to store keeps its last build", async () => {
   );
 });
 
-// The bindings, with one of the bucket's methods, or the database, failing.
+// The bindings, with one of the bucket's methods failing.
 const failingBucket = (method: "put" | "delete") => {
   const { DB, MASPS } = bindings();
   return {
@@ -238,6 +244,42 @@ test("a build whose artifact can't be stored changes nothing", async (t) => {
     UpstreamError,
   );
   assert.equal((await run(() => getPackage(id)))?.status, "draft");
+});
+
+test("a build whose row can't be updated keeps the row of the last one", async () => {
+  const id = await run(() => insertPackage({ name: "counter" }));
+  await run(() => saveCompiledPackage(compiled(id, "b2xk")));
+  const { MASPS } = bindings();
+  const failing = {
+    MASPS,
+    DB: {
+      prepare: () => {
+        throw new Error("D1 is down");
+      },
+    } as unknown as D1Database,
+  };
+  await assert.rejects(
+    inRequest(failing, () => saveCompiledPackage(compiled(id, "bmV3", "0xc1"))),
+  );
+  // Accepted: the new artifact under the old commitment, until a compile.
+  const stored = await run(() => getPackage(id));
+  assert.equal(stored?.commitment, "0xc0");
+  assert.equal(
+    await run(() => packageMasp({ id, status: "compiled" })),
+    "bmV3",
+  );
+});
+
+test("a failed build is recorded even if the last artifact stays", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const id = await run(() => insertPackage({ name: "counter" }));
+  await run(() => saveCompiledPackage(compiled(id, "b2xk")));
+  await inRequest(failingBucket("delete"), () =>
+    saveFailedBuild({ id, files: {}, dependencies: [], metadata: null }),
+  );
+  const stored = await run(() => getPackage(id));
+  assert.equal(stored?.status, "error");
+  assert.equal(await run(() => packageMasp(stored)), "");
 });
 
 test("a failed build leaves neither the artifact nor its commitment", async () => {
@@ -307,6 +349,17 @@ test("copies are stored with their artifacts", async () => {
   );
   assert.equal((await run(() => getPackages([uuid(11), uuid(12)]))).length, 2);
   assert.deepEqual(await objectKeys(), [`${uuid(1)}.masp`, `${uuid(11)}.masp`]);
+});
+
+test("a compiled package whose artifact is gone isn't copied", async () => {
+  const both = await copies();
+  // As when it's deleted while it's forked.
+  await run(() => deletePackage(uuid(1)));
+  await assert.rejects(
+    run(() => insertPackageCopies(both)),
+    UpstreamError,
+  );
+  assert.deepEqual(await run(() => getPackages([uuid(11), uuid(12)])), []);
 });
 
 test("copies are stored all or none: a row that fails", async () => {

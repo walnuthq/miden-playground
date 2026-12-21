@@ -145,7 +145,7 @@ type ForkScriptsResponse = {
 type PackageCopy = ReturnType<typeof forkPackageForest>["copies"][number];
 
 // Stores the copies, and answers them as the web app takes compiled scripts.
-const storeCopies = async (copies: PackageCopy[]) => {
+const storeAndAnswerCopies = async (copies: PackageCopy[]) => {
   const masps = await insertPackageCopies(copies);
   return copies.map((copy) =>
     forkedPackage(copy, masps.get(copy.row.id) ?? ""),
@@ -340,7 +340,7 @@ const scripts = createApp()
         newId: () => crypto.randomUUID(),
         ownerKeyHash,
       });
-      const forked = await storeCopies(copies);
+      const forked = await storeAndAnswerCopies(copies);
       return c.json<ForkScriptsResponse>({
         roots: rootIds.map((id) => ({
           id,
@@ -502,7 +502,7 @@ const scripts = createApp()
         newId: () => crypto.randomUUID(),
         ownerKeyHash,
       });
-      const forked = await storeCopies(copies);
+      const forked = await storeAndAnswerCopies(copies);
       return c.json<ForkScriptResponse>({
         package: { id },
         packages: forked,

@@ -1,6 +1,8 @@
 # The API's database moves to Cloudflare D1
 
-Status: decided 2026-12-21, not started.
+Status: decided 2026-12-21. PR 1 is merged (#979); PR 2 waits for the cutover.
+
+Decided since: a failed compile also resets the commitment, and an import stays as it was (drafts, then a compile each): only a fork lands whole or not at all.
 
 ## Goal
 

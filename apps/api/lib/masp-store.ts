@@ -4,7 +4,7 @@ import { UpstreamError } from "./upstream.ts";
 // `.masp`'s bytes. The API takes them from api-compile and answers them in
 // base64. D1 and R2 share no transaction: db/packages.ts has the order of
 // their writes.
-const maspKey = (id: string) => `${id}.masp`;
+export const maspKey = (id: string) => `${id}.masp`;
 
 // The failure, with R2's own message in the logs only.
 const storeError = (action: string, error: unknown) => {

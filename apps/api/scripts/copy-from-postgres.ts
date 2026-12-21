@@ -26,6 +26,7 @@
 import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import pg from "pg";
+import { maspKey, putMasp } from "../lib/masp-store.ts";
 import { openTarget, type Target } from "./cloudflare-target.ts";
 
 type Value = string | number | null;
@@ -49,7 +50,7 @@ const COLUMNS = [
   { name: "updated_at", kind: "time" },
 ] as const satisfies Column[];
 
-type Row = Record<(typeof COLUMNS)[number]["name"], Value>;
+type Row = Record<(typeof COLUMNS)[number]["name"], Value> & { id: string };
 
 // A package of Postgres: the row D1 gets, and its artifact in base64.
 export type SourceRow = Row & { masp: string };
@@ -99,8 +100,6 @@ const readPostgres = async (connectionString: string) => {
     await client.end();
   }
 };
-
-const maspKey = (id: Value) => `${id}.masp`;
 
 // R2 requests at a time.
 const CONCURRENCY = 8;
@@ -186,9 +185,7 @@ export const copy = async (
   for (const batch of batchesOf(source)) {
     await inParallel(batch, async ({ id, masp }) => {
       if (masp !== "") {
-        await bucket.put(maspKey(id), Buffer.from(masp, "base64"), {
-          httpMetadata: { contentType: "application/octet-stream" },
-        });
+        await putMasp(bucket, id, masp);
         artifacts++;
       }
     });
@@ -289,8 +286,8 @@ export const check = async (
   const withMasp = source.filter(({ masp }) => masp !== "");
   const differences = [
     ...compare(
-      new Map(source.map((row) => [String(row.id), hashOfRow(row)])),
-      new Map(rows.map((row) => [String(row.id), hashOfRow(row)])),
+      new Map(source.map((row) => [row.id, hashOfRow(row)])),
+      new Map(rows.map((row) => [row.id, hashOfRow(row)])),
     ),
     ...compare(
       new Map(
