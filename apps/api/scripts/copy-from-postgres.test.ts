@@ -97,3 +97,43 @@ test("the check finds a row that only D1 has", async (t) => {
   await copy(DB, MASPS, source());
   assert.equal(await check(DB, MASPS, source().slice(0, -1)), false);
 });
+
+// The bucket, dropping one request in five, as a slow connection does.
+const flaky = (bucket: R2Bucket) => {
+  let requests = 0;
+  const drop = () => {
+    if (requests++ % 5 === 0) {
+      throw new Error("Network connection lost.");
+    }
+  };
+  return {
+    list: (options?: R2ListOptions) => bucket.list(options),
+    put: async (key: string, value: Uint8Array) => {
+      drop();
+      return bucket.put(key, value);
+    },
+    get: async (key: string) => {
+      drop();
+      return bucket.get(key);
+    },
+  } as unknown as R2Bucket;
+};
+
+test("a dropped request is sent again, by the copy and by the check", async (t) => {
+  quiet(t);
+  const { DB, MASPS } = bindings();
+  const some = source().slice(0, 6);
+  assert.equal(await copy(DB, flaky(MASPS), some), true);
+  assert.equal(await check(DB, flaky(MASPS), some), true);
+});
+
+test("a copy whose requests all fail stops, with no row", async (t) => {
+  quiet(t);
+  const { DB, MASPS } = bindings();
+  const down = {
+    list: () => MASPS.list(),
+    put: () => Promise.reject(new Error("Network connection lost.")),
+  } as unknown as R2Bucket;
+  await assert.rejects(copy(DB, down, source().slice(0, 1)));
+  assert.equal(await check(DB, MASPS, []), true);
+});

@@ -24,6 +24,7 @@
 // objects, which the next run refuses: empty both first.
 
 import { createHash } from "node:crypto";
+import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import pg from "pg";
 import { maspKey, putMasp } from "../lib/masp-store.ts";
@@ -101,8 +102,25 @@ const readPostgres = async (connectionString: string) => {
   }
 };
 
-// R2 requests at a time.
-const CONCURRENCY = 8;
+// R2 requests at a time. More of them share the same upload speed, and on a
+// slow connection each then lasts long enough to be dropped.
+const CONCURRENCY = 2;
+const ATTEMPTS = 5;
+
+// An R2 request, sent again when it fails: each can be repeated safely.
+const retried = async <T>(request: () => Promise<T>): Promise<T> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      if (attempt === ATTEMPTS) {
+        throw error;
+      }
+      console.log(`An R2 request failed, trying again (${attempt}).`);
+      await setTimeout(attempt * 500);
+    }
+  }
+};
 
 const inParallel = async <T>(items: T[], work: (item: T) => Promise<void>) => {
   const queue = items.values();
@@ -185,8 +203,11 @@ export const copy = async (
   for (const batch of batchesOf(source)) {
     await inParallel(batch, async ({ id, masp }) => {
       if (masp !== "") {
-        await putMasp(bucket, id, masp);
+        await retried(() => putMasp(bucket, id, masp));
         artifacts++;
+        if (artifacts % 10 === 0) {
+          console.log(`${artifacts} artifacts`);
+        }
       }
     });
     await d1.batch(
@@ -278,10 +299,12 @@ export const check = async (
   const keys = await objectKeys(bucket);
   const artifacts = new Map<string, string>();
   await inParallel(keys, async (key) => {
-    const object = await bucket.get(key);
-    if (object) {
-      artifacts.set(key, hash(new Uint8Array(await object.arrayBuffer())));
-    }
+    await retried(async () => {
+      const object = await bucket.get(key);
+      if (object) {
+        artifacts.set(key, hash(new Uint8Array(await object.arrayBuffer())));
+      }
+    });
   });
   const withMasp = source.filter(({ masp }) => masp !== "");
   const differences = [
