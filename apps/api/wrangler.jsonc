@@ -85,9 +85,7 @@
         {
           "binding": "DB",
           "database_name": "miden-playground-api",
-          // No database yet: the real id goes here at cutover step 1
-          // (spec/api-on-d1.md). Until then a deploy stops at its migrations.
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "16a4bf44-2c71-4293-b18d-d67e06b1e64a",
           "migrations_dir": "drizzle",
           "migrations_pattern": "drizzle/*/migration.sql",
         },
