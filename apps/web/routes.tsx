@@ -8,6 +8,8 @@ const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
   Component: (await load()).default,
 });
 
+// No path may end in a file name (`/x.y`): the Worker answers those with a 404
+// when there's no such file (lib/serve-asset.ts).
 const router = createBrowserRouter([
   {
     // Lazy, like the layout and the pages: the root layout's providers pull

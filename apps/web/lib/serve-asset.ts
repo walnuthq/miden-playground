@@ -11,8 +11,12 @@ export const serveAsset = async (request: Request, assets: Assets) => {
     return response;
   }
   const { pathname } = new URL(request.url);
-  if (!/\.[^./]+$/.test(pathname)) {
-    return assets.fetch(new Request(new URL("/", request.url), request));
+  if (!/^\/assets\/|\.[^./]+$/.test(pathname)) {
+    // Without the body, which the first fetch used up.
+    const { method, headers } = request;
+    return assets.fetch(
+      new Request(new URL("/", request.url), { method, headers }),
+    );
   }
   // public/_headers has /assets/* kept for a year, a 404 included.
   const headers = new Headers(response.headers);

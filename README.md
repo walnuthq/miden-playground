@@ -80,7 +80,7 @@ When running the app locally, you can use the playground against a local node by
 
 Both apps run on [Cloudflare Workers](https://workers.cloudflare.com/) and are deployed by GitHub Actions when a PR is merged to `main`, each only when its sources change:
 
-- [`deploy-web-cloudflare.yml`](.github/workflows/deploy-web-cloudflare.yml) builds `apps/web` with Vite and deploys the `miden-playground-web` Worker (`cf deploy`, configured in `apps/web/cloudflare.config.ts`), which serves the build as static assets (with SPA fallback) and records analytics events (`/ingest`). Its build variables are committed in `apps/web/.env.production`.
+- [`deploy-web-cloudflare.yml`](.github/workflows/deploy-web-cloudflare.yml) builds `apps/web` with Vite and deploys the `miden-playground-web` Worker (`cf deploy`, configured in `apps/web/cloudflare.config.ts`), which serves the build as static assets, does the SPA fallback and records analytics events (`/ingest`). Its build variables are committed in `apps/web/.env.production`.
 - [`deploy-api-cloudflare.yml`](.github/workflows/deploy-api-cloudflare.yml) applies the pending database migrations, then deploys the `miden-playground-api` Worker (`wrangler deploy --env production`). Its variables, D1 and R2 bindings, and custom domain are in `env.production` in `apps/api/wrangler.jsonc`.
 
 Both workflows can also be run manually (_Run workflow_ in the Actions tab), and need the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. The token needs the D1 Edit permission, for the api workflow's migrations.
