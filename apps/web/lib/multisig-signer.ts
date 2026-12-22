@@ -1,8 +1,4 @@
-import {
-  AccountId,
-  AuthSecretKey,
-  type WasmWebClient,
-} from "@miden-sdk/miden-sdk";
+import { AuthSecretKey } from "@miden-sdk/miden-sdk";
 import { FalconSigner } from "@openzeppelin/miden-multisig-client";
 import {
   isSignerKey,
@@ -36,26 +32,6 @@ export const signerFromKey = (secretKey: AuthSecretKey) => {
     );
   }
   return toSigner(secretKey);
-};
-
-// A guardian wallet's signer key, read from the keystore, or null when the
-// Playground doesn't hold it. The app's client reads what the multisig
-// client's own client wrote: both open the same store.
-export const readSignerKey = async (
-  client: WasmWebClient,
-  accountId: string,
-) => {
-  const [commitment] = await client.getPublicKeyCommitmentsOfAccount(
-    AccountId.fromHex(accountId),
-  );
-  if (!commitment) {
-    return null;
-  }
-  try {
-    return await client.getAccountAuthByPubKeyCommitment(commitment);
-  } catch {
-    return null;
-  }
 };
 
 export const signerKeyHex = (secretKey: AuthSecretKey) =>

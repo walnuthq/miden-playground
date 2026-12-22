@@ -25,6 +25,7 @@ import {
   type MockChainDump,
 } from "@/lib/mock-chain";
 import { underMockSyncLock } from "@/lib/mock-sync-lock";
+import { readSignerKey } from "@/lib/signer-key-store";
 import type { Account } from "@/lib/types/account";
 import type { NetworkId } from "@/lib/types/network";
 import type { InputNote } from "@/lib/types/note";
@@ -32,6 +33,7 @@ import type { Script } from "@/lib/types/script";
 import type { State, WorkspaceStarter } from "@/lib/types/state";
 import type { Transaction } from "@/lib/types/transaction";
 import { midenFaucetAccount } from "@/lib/utils/account";
+import { withHeldSignerKeys } from "@/lib/utils/account-multisig";
 import {
   COUNTER_EXAMPLE_ID,
   counterExampleStarter,
@@ -337,7 +339,11 @@ const useAppState = () => {
       dispatch({
         type: "SYNC_STATE",
         payload: {
-          accounts: syncedAccounts,
+          accounts: await withHeldSignerKeys(
+            syncedAccounts,
+            async (accountId) =>
+              (await readSignerKey(client, accountId))?.serialize() ?? null,
+          ),
           previousAccounts,
           inputNotes: syncedInputNotes,
           transactions: syncTransactions({
