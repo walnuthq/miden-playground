@@ -13,11 +13,14 @@ export default defineConfig({
     previewUrls: true,
     // Deploys attach the custom domains listed here.
     domains: ["miden-playground.walnut.dev"],
-    // The Vite build. Unknown paths get index.html, for the client-side router.
-    // Only the analytics route and the client WASM (precompressed) run the
-    // Worker, everything else is served straight from the assets.
+    // The Vite build. The analytics route and the client WASM (precompressed)
+    // run the Worker, and so does a path that matches no asset: it answers a
+    // page's URL with index.html, for the client-side router, and a missing file
+    // with a 404 (lib/serve-asset.ts). Every other file is served straight from
+    // the assets. "single-page-application" would answer both with index.html,
+    // before the Worker runs.
     assets: {
-      notFoundHandling: "single-page-application",
+      notFoundHandling: "none",
       runWorkerFirst: ["/ingest", "/assets/*.wasm"],
     },
     env: {
