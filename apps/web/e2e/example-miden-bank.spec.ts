@@ -133,7 +133,7 @@ const createBankNote = (
 // until the note is offered. Ends once the note is no longer listed, with its
 // short ID.
 const consumeNote = async (page: Page, script: string) => {
-  // Which the dialog's options end with.
+  // The dialog's options end with it.
   const id = await bankNoteId(page, script).innerText();
   await expect(async () => {
     const open = page
