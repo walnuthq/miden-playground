@@ -36,6 +36,11 @@ describe("offersPlainConsume", () => {
     assert.equal(offersPlainConsume(note("expected")), false);
   });
 
+  test("a note a submitted transaction is consuming doesn't, before the commit", () => {
+    assert.equal(offersPlainConsume(note("processing-authenticated")), false);
+    assert.equal(offersPlainConsume(note("processing-unauthenticated")), false);
+  });
+
   test("a swap order never does: it's filled, cancelled or matched", () => {
     assert.equal(
       offersPlainConsume(
@@ -76,6 +81,13 @@ describe("isOpenOrder", () => {
   test("an order the notes list shows consumed isn't", () => {
     assert.equal(
       isOpenOrder(note("consumed-external", pswap), new Set()),
+      false,
+    );
+  });
+
+  test("an order the notes list shows being consumed isn't", () => {
+    assert.equal(
+      isOpenOrder(note("processing-authenticated", pswap), new Set()),
       false,
     );
   });

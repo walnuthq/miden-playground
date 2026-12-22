@@ -39,7 +39,7 @@ import {
   counterExampleStarter,
 } from "@/lib/utils/counter-example";
 import { mainnetSandboxStarter } from "@/lib/utils/mainnet-sandbox";
-import { noteConsumed } from "@/lib/utils/note";
+import { noteConsumable } from "@/lib/utils/note";
 import { noteTargetId } from "@/lib/utils/note-target";
 import { defaultState } from "@/lib/utils/state";
 import { defaultStore, storeName } from "@/lib/utils/store";
@@ -81,7 +81,7 @@ const syncAccounts = ({
   // }
   const consumableP2IDNotes = inputNotes.filter(
     (inputNote) =>
-      !noteConsumed(inputNote) && inputNote.scriptRoot === P2ID_NOTE_CODE,
+      noteConsumable(inputNote) && inputNote.scriptRoot === P2ID_NOTE_CODE,
   );
   const accountConsumableP2IDNoteIds = (accountId: string) =>
     consumableP2IDNotes
@@ -103,7 +103,7 @@ const syncAccounts = ({
     const consumableInputNoteIds = inputNotes
       .filter(
         (inputNote) =>
-          !noteConsumed(inputNote) &&
+          noteConsumable(inputNote) &&
           inputNote.tag === addressNoteTag.asU32().toString(),
       )
       .map(({ id }) => id);
