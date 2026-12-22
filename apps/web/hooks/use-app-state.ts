@@ -328,7 +328,7 @@ const useAppState = () => {
         updatedAt: lastSyncTime,
         // connectedWallet,
       });
-      const syncedAccounts = syncAccounts({
+      const accounts = syncAccounts({
         previousAccounts,
         wasmAccounts,
         updatedAt: lastSyncTime,
@@ -336,14 +336,19 @@ const useAppState = () => {
         connectedWallet,
         midenWalletAssets,
       });
+      const syncedAccounts = await withHeldSignerKeys(
+        accounts,
+        async (accountId) => {
+          const key = await readSignerKey(client, accountId);
+          const bytes = key?.serialize() ?? null;
+          key?.free();
+          return bytes;
+        },
+      );
       dispatch({
         type: "SYNC_STATE",
         payload: {
-          accounts: await withHeldSignerKeys(
-            syncedAccounts,
-            async (accountId) =>
-              (await readSignerKey(client, accountId))?.serialize() ?? null,
-          ),
+          accounts: syncedAccounts,
           previousAccounts,
           inputNotes: syncedInputNotes,
           transactions: syncTransactions({

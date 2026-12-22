@@ -24,7 +24,8 @@ export type AccountMultisig = {
   };
   proposals: Proposal[];
   // Whether the client's keystore holds the guardian wallet's signer key
-  // (lib/multisig-signer.ts): set when the Playground deployed or restored it.
+  // (lib/multisig-signer.ts): set when the Playground deployed or restored it,
+  // and by the sync when it was lost (withHeldSignerKeys).
   // Unset on a guardian wallet from an older state, signed by Bread Wallet,
   // which keeps it listed without actions.
   signerKeyHeld?: boolean;

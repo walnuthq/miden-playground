@@ -26,7 +26,10 @@ export const withHeldSignerKeys = (
       if (!multisig || multisig.signerKeyHeld) {
         return account;
       }
-      const key = await readKey(id).catch(() => null);
+      const key = await readKey(id).catch((error) => {
+        console.error("ERROR: readSignerKey", error);
+        return null;
+      });
       return key && isSignerKey(key)
         ? { ...account, multisig: { ...multisig, signerKeyHeld: true } }
         : account;
