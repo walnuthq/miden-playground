@@ -23,7 +23,6 @@
     "builtin": true
   },
   "ignorePatterns": [
-    "**/cloudflare-env.d.ts",
     ".agents",
     ".claude/skills",
     "packages/ui/src/components",
