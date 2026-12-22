@@ -13,6 +13,6 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", ".cloudflare/types"],
   "exclude": ["node_modules", "dist", ".wrangler"]
 }

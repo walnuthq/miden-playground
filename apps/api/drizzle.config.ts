@@ -1,6 +1,6 @@
 import { defineConfig } from "drizzle-kit";
 
-// Only generates migrations, which needs no database: Wrangler applies them
+// Only generates migrations, which needs no database: `cf` applies them
 // (`pnpm db:migrate`).
 export default defineConfig({
   out: "./drizzle",

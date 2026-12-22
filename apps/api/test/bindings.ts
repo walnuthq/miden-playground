@@ -11,7 +11,7 @@ type Bindings = Pick<AppEnv["Bindings"], "DB" | "MASPS">;
 
 const MIGRATIONS_DIR = join(import.meta.dirname, "../drizzle");
 
-// The migrations as Wrangler applies them: each folder's migration.sql, in the
+// The migrations as `cf` applies them: each folder's migration.sql, in the
 // order of the folders' names, a statement at a time.
 const migrationStatements = () =>
   readdirSync(MIGRATIONS_DIR)

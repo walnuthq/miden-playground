@@ -2,7 +2,7 @@
 // packages, one directory per package under examples/<dir>, compiled through
 // api-compile when the example is launched: a MASM build takes milliseconds,
 // so no snapshot is kept. The sources are bundled as strings by the Text rule
-// in wrangler.jsonc.
+// in wrangler.config.ts.
 
 import counterAccount from "@/examples/counter-contract/counter-account/counter_account.masm";
 import incrementNote from "@/examples/counter-contract/increment-note/increment_note.masm";

@@ -4,17 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm run db:migrate:local && wrangler dev --port 3001",
-    "build": "wrangler deploy --dry-run --outdir dist --env production",
-    "deploy": "wrangler deploy --env production",
+    "dev": "pnpm run db:migrate:local && cf dev --port 3001",
+    "build": "cf build --mode production",
+    "deploy": "cf deploy --mode production --force",
     "lint": "oxlint && oxfmt --check",
     "format": "oxlint --fix && oxfmt",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "cf workers types && tsc --noEmit",
     "test": "node --import ./test/worker-modules.ts --test 'lib/**/*.test.ts' 'db/**/*.test.ts' 'routes/**/*.test.ts' '*.test.ts'",
-    "cf-typegen": "wrangler types --env-file .env.example --strict-vars=false cloudflare-env.d.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply DB --env production --remote",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local --force",
+    "db:migrate": "cf d1 migrations apply 16a4bf44-2c71-4293-b18d-d67e06b1e64a --dir drizzle --pattern \"drizzle/*/migration.sql\"",
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir drizzle --pattern \"drizzle/*/migration.sql\"",
     "templates:check": "node scripts/check-templates.ts",
     "masm:verify": "node scripts/check-masm-library.ts"
   },
@@ -27,6 +26,7 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "@workspace/typescript-config": "workspace:*",
+    "cf": "1.2.0",
     "drizzle-kit": "1.0.0-rc.6",
     "typescript": "7.1.2",
     "wrangler": "4.176.1"

@@ -1,7 +1,7 @@
 // Lets the unit tests, which run on plain node, import the Worker's own
 // modules: `node --import ./test/worker-modules.ts --test …`, from apps/api.
 // Resolves the `@/` alias of tsconfig.json, reads a `.masm` file as a string
-// as wrangler.jsonc's Text rule does, and stands in for `cloudflare:workers`,
+// as wrangler.config.ts's Text rule does, and stands in for `cloudflare:workers`,
 // which only exists in the Workers runtime.
 import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";

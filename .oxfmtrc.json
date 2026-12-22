@@ -3,7 +3,6 @@
   "printWidth": 80,
   "sortImports": { "newlinesBetween": false },
   "ignorePatterns": [
-    "**/cloudflare-env.d.ts",
     "pnpm-lock.yaml",
     "skills-lock.json",
     ".agents",
