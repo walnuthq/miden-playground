@@ -7,6 +7,7 @@ Before working in one of these areas, read its file in `docs/claude/`. Their rul
 - Saved projects, the Projects submenu, resumable tutorials, `PlaygroundProjects`, network resets, two tabs and the workspace claim: `saved-projects.md`.
 - Mainnet sandbox (`mm`), Bread Wallet, fees, network notes, built-in note scripts, note verification: `mainnet-sandbox.md`.
 - MockChain sandbox (`mmck`), `lib/mock-chain.ts`, the mock client as the app's client, its saved chain: `mockchain-sandbox.md`.
+- Guardian wallets (`hooks/use-multisig.ts`, `lib/multisig-*.ts`): the Guardian bullets of `upgrading-miden.md`. Bread Wallet as their signer is planned, not built: `spec/bread-guardian-signer.md`, to implement only when the user asks.
 - Home-page examples, `apps/api/examples`: `examples.md`.
 - Read-only procedures, the Invoke button: `read-only-procedures.md`.
 - Account upgrades, the Upgrade Manager built-in, `accountBuilderFor`, the deploy dialog's Upgradable checkbox: `account-upgrades.md`.
