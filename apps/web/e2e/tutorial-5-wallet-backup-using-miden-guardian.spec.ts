@@ -80,6 +80,16 @@ test("tutorial 5: wallet backup using Miden Guardian", async ({ page }) => {
     );
     await openMenu();
     await page.getByRole("menuitem", { name: "Execute proposal" }).click();
+    await settled(page, "the proposal to be executed", async () =>
+      panel.nextStepButton.isEnabled({ timeout: 1_000 }),
+    );
+    // The guardian wallet is still signed by the key the Playground holds.
+    await expect(
+      page.getByRole("button", { name: "Copy signer key" }),
+    ).toBeEnabled();
+    await expect(
+      panel.root.getByText("This tutorial has changed."),
+    ).toHaveCount(0);
     // Moving on deletes the guardian wallet from the Playground.
     await nextStep(page);
   });

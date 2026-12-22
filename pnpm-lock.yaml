@@ -335,8 +335,8 @@ importers:
         specifier: 1.9.1
         version: 1.9.1
       '@openzeppelin/miden-multisig-client':
-        specifier: 0.21.0
-        version: 0.21.0
+        specifier: 0.22.0
+        version: 0.22.0
       '@tanstack/react-query':
         specifier: 5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -1702,12 +1702,12 @@ packages:
     resolution: {integrity: sha512-aOP45mbcOKbQVvFWfQmgoOPT8R2iwbbbgl83k4CujGV9BrJhFr3qG55MFpwFs4YLabpuW3HhzUY9eQxPlDqaZw==}
     engines: {node: '>=14'}
 
-  '@openzeppelin/guardian-client@0.21.0':
-    resolution: {integrity: sha512-k0fm67ov0FheSnQSHaLMhmTWbc98O9zItTtnWu6YQAx0wczLvhLvE05ewCGRHInC8Nq6ZDbm6hohbn+4gYHnsQ==}
+  '@openzeppelin/guardian-client@0.22.0':
+    resolution: {integrity: sha512-G1IiQ+C8WM46Q/fAcPzUYSji73FPhMAobmUNS3Gp9Vf9/E4g+4OfuXRONM20onAsA6nEeZgTlyHHbggyDtUJbg==}
     engines: {node: '>=20'}
 
-  '@openzeppelin/miden-multisig-client@0.21.0':
-    resolution: {integrity: sha512-IVUBHbbFGwV8kdBP7QQ6+BmeP/USzRgU/4bJ6T+CiOpoPIN5m5nlYn/RshQ3j6j1ZNa+ejKlEOVcR3uEDY/xdg==}
+  '@openzeppelin/miden-multisig-client@0.22.0':
+    resolution: {integrity: sha512-PqMGWehJjX9zDcwCIkOMnVyHzNVvhTxdq6evnV+OHQWwUfvCE9dJRnwIfFSnQVwYf30T9af89Qki9Ou0W3zTaQ==}
     engines: {node: '>=20'}
 
   '@oxc-project/types@0.163.0':
@@ -7208,14 +7208,14 @@ snapshots:
 
   '@opentelemetry/semantic-conventions@1.45.0': {}
 
-  '@openzeppelin/guardian-client@0.21.0': {}
+  '@openzeppelin/guardian-client@0.22.0': {}
 
-  '@openzeppelin/miden-multisig-client@0.21.0':
+  '@openzeppelin/miden-multisig-client@0.22.0':
     dependencies:
       '@miden-sdk/miden-sdk': 0.19.2
       '@noble/curves': 1.9.7
       '@noble/hashes': 2.4.0
-      '@openzeppelin/guardian-client': 0.21.0
+      '@openzeppelin/guardian-client': 0.22.0
 
   '@oxc-project/types@0.163.0': {}
 
