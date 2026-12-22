@@ -12,7 +12,7 @@ A running log of every workaround the playground carries because of one of the M
 | `@miden-sdk/vite-plugin`              | 0.19.2    | `0xMiden/web-sdk`                                          |
 | `@openzeppelin/miden-multisig-client` | 0.22.0    | `OpenZeppelin/guardian` (`packages/miden-multisig-client`) |
 
-Next to them: Para 3.33.0 (`@getpara/*`), Bread Wallet 1.19.7 (on SDK 0.19.2), Vite 8.4.5. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0, 0.19.1 or 0.19.2.
+Next to them: Para 3.33.0 (`@getpara/*`), Bread Wallet 1.19.7 (on SDK 0.19.2), Vite 8.4.5. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0, 0.19.1, 0.19.2 or a multisig client version.
 
 ## How to read this
 
@@ -526,6 +526,10 @@ Fixed in the multisig client before our audit (`guardian#542`, merged 2026-10-21
 - **Ask.** Read the endpoint from the injected client, and add a `dispose()`.
 - **Status (multisig client 0.22.0).** Stands (read): `MultisigClient` still takes `midenRpcEndpoint`, and neither class has a way to release anything.
 
+### Pending executions in 0.22.0
+
+Nothing to change on our side. The release records a proposal's transaction as pending when the app asks Guardian to execute it (`requestGuardianExecution`); we execute locally (`executeProposal`, unchanged). `load` and `syncState`, which we do call, now also roll back a pending transaction of the account that lost to another one: only when the chain holds Guardian's state and the local account differs from it.
+
 ### M4. `Multisig.getConsumableNotes()` returns payments only since SDK 0.17.9
 
 - **Kind:** Improvement. **Evidence:** Read (`dist/multisig.js`: it calls `midenClient.notes.listAvailable`, which the SDK filters to P2ID and P2IDE since 0.17.9, see S13).
@@ -535,10 +539,10 @@ Fixed in the multisig client before our audit (`guardian#542`, merged 2026-10-21
 
 ### M5. `MidenWalletSigner` expects raw-word signatures, which Bread Wallet no longer gives a dApp
 
-- **Settled (2026-12-03), nothing left to do on our side.** Since Bread 1.17.12 (`wallet#2161`, released in 1.18.0), `signBytes(data, "word")` signs under a domain tag, so `MidenWalletSigner.signWord`'s signatures no longer recover against the raw word ("the ECDSA public key does not match the signer commitment"). Since Bread 1.18.1 (`wallet#2139`) Bread refuses before any prompt every request that would fit ("INVALID_PARAMS: This wallet signs only arbitrary signing inputs that carry their preimage…": a raw word, a blind commitment, a transaction summary, a Guardian lookup's layout). The multisig client 0.20.0's signer is byte-identical to 0.19.1's; Guardian's own `examples/web` fails the same way.
+- **Settled (2026-12-03), nothing we have to do on our side; a wallet signer is possible again (last point below).** Since Bread 1.17.12 (`wallet#2161`, released in 1.18.0), `signBytes(data, "word")` signs under a domain tag, so `MidenWalletSigner.signWord`'s signatures no longer recover against the raw word ("the ECDSA public key does not match the signer commitment"). Since Bread 1.18.1 (`wallet#2139`) Bread refuses before any prompt every request that would fit ("INVALID_PARAMS: This wallet signs only arbitrary signing inputs that carry their preimage…": a raw word, a blind commitment, a transaction summary, a Guardian lookup's layout). The multisig client 0.20.0's signer is byte-identical to 0.19.1's; Guardian's own `examples/web` fails the same way.
 - **Upstream.** `guardian#611` (filed 2026-11-22) is open with no maintainer reply; our last comment asks for a note on `MidenWalletSigner` and in `examples/web` that it doesn't work with Bread 1.18.1+, or to close it. `wallet#2491` (2026-12-01) was answered: Bread has no dApp request for Guardian cosigning and the refusal is intentional; we closed it.
 - **On our side.** Tutorial 5 and sandbox Guardian wallets sign with a key the playground generates and keeps in the keystore (`spec/guardian-tutorial-local-signer.md`, #906 and #907): an ECDSA one at first (`EcdsaSigner`), a Falcon one since #936 (`FalconSigner`). A wallet as the signer can come back only if Bread ships dedicated Guardian requests and the multisig client adopts them.
-- **Half of that is there (2026-12-22).** The multisig client 0.22.0 (`guardian#649`) uses a wallet's `requestGuardianAuth` and `requestProposalApproval` when it offers them, instead of raw-word signing. Its release notes say the wallet side (`wallet#2679`) is not released yet. Look again when a Bread release ships it.
+- **Both halves now exist (2026-12-22), untried by us.** The multisig client 0.22.0 (`guardian#649`) uses a wallet's `requestGuardianAuth` and `requestProposalApproval` when it is given them, instead of raw-word signing. Bread has had the matching requests since 1.19.6 (`wallet#2679`, closed by `wallet#2683`; Guardian's 0.22.0 release notes still call it unreleased), and `requestGuardianAuth` works since 1.19.7. Bread names the second one `requestMultisigProposalApproval` and answers in bytes: the client's README has the mapping ("Wallets that refuse raw words"). The wallet adapter 0.19.2 exposes neither, so an app reaches them on Bread's injected provider. Going back to a wallet signer is a product decision, not a fix: the playground's own key needs no wallet and no prompt.
 
 ### Follow-up on our side
 
@@ -572,9 +576,9 @@ Fixed in 0.18.1 (`web-sdk#601`): `preserveSymlinks` is an option, off by default
 ### V5. Only `@miden-sdk/miden-sdk` and `@miden-sdk/react` are deduped
 
 - **Kind:** Improvement. **Evidence:** Read (`dedupe: [...wasmPackages, "react", "react-dom", "react/jsx-runtime", "@miden-sdk/react"]`).
-- **What happens.** A package that depends on a different SDK version still gets its own copy unless the app also overrides the version: `@openzeppelin/miden-multisig-client` pins 0.17.3 (M2). `dedupe` hides that at bundle time while the package manager installs two versions.
+- **What happens.** A package that depends on a different SDK version still gets its own copy unless the app also overrides the version: `@openzeppelin/miden-multisig-client` pins one exact version (M2). `dedupe` hides that at bundle time while the package manager installs two versions.
 - **Ask.** Warn at build start when more than one version of a `wasmPackages` entry is installed. That turns a `WASM_CLASS_MISMATCH` at runtime into a message at build time.
-- **Status (0.18.2).** Stands (read); the multisig client pins 0.17.8 now, in 0.20.0 too.
+- **Status (0.18.2).** Stands (read); M2 has the version the multisig client pins now.
 
 ### V6. A dev proxy to testnet is on by default
 
