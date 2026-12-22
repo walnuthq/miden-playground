@@ -16,8 +16,6 @@ const allowedOrigins = [
   // The web Worker's `qa` preview alias (`cf workers versions create
   // --preview-alias qa`), for QA before a deploy.
   "https://qa-miden-playground-web.walnuthq.workers.dev",
-  // The same of the Worker it replaces. Remove it once that one is deleted.
-  "https://qa-miden-playground.walnuthq.workers.dev",
   "https://testnet.midenscan.com",
   "https://devnet.midenscan.com",
   "https://explorer.devnet.miden.io",
