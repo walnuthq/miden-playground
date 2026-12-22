@@ -8,7 +8,7 @@ enabled on `walnut.dev` yet, which blocks everything after it (see
 > Since 2026-12-22 the web Worker is configured in `apps/web/cloudflare.config.ts`
 > (`cf`, not Wrangler) and named `miden-playground-web`: below, read `workersDev`
 > for `workers_dev`, `domains` and `triggers` for `routes`, and the new name in the
-> workers.dev URL once the Vercel rewrite points to it.
+> workers.dev URL.
 
 ## Current setup (the hack)
 
@@ -18,7 +18,7 @@ enabled on `walnut.dev` yet, which blocks everything after it (see
   (`5176408c992b5e2b.vercel-dns-016.com`).
 - On Vercel, <https://github.com/saimeunt/miden-playground-redirect> is a
   stock create-next-app whose only logic is a `beforeFiles` rewrite in
-  `next.config.ts`: `/:path*` → `https://miden-playground.walnuthq.workers.dev/:path*`.
+  `next.config.ts`: `/:path*` → `https://miden-playground-web.walnuthq.workers.dev/:path*`.
 - The web Worker (`apps/web/wrangler.jsonc`, account Walnut
   `bc9b33d0085cd132a6a2f6b86235245f`) has the custom domain
   `miden-playground.walnut.dev`, and keeps `workers_dev: true` only so that
