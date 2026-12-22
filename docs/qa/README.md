@@ -25,7 +25,7 @@ How to QA the Playground tutorials end to end with a headless browser, Bread Wal
 
 ### Local dev
 
-- `apps/web`: `pnpm dev` (port 3000). `apps/api`: `pnpm dev` (port 3001) with the compile service (Docker) running; its database is Wrangler's local one. Scripts created in tutorials 7, 8, 11, 12, 13 and 14 (and outside tutorials) go through the API, and tutorials 6, 9 and 10 have it assemble the counter when they start: creating one hangs on "Creating…" with "Failed to fetch" if it's down, and so do exporting and verifying (tutorial 12).
+- `apps/web`: `pnpm dev` (port 3000). `apps/api`: `pnpm dev` (port 3001) with the compile service (Docker) running; its database is `cf dev`'s local one. Scripts created in tutorials 7, 8, 11, 12, 13 and 14 (and outside tutorials) go through the API, and tutorials 6, 9 and 10 have it assemble the counter when they start: creating one hangs on "Creating…" with "Failed to fetch" if it's down, and so do exporting and verifying (tutorial 12).
 - A different origin (localhost vs production) means a fresh Playground state and a new Bread connection request.
 
 ## 2. Pitfalls (read before driving the UI)

@@ -1,4 +1,4 @@
-// Bundled as strings by the Text rule in wrangler.jsonc. The hand-written
+// Bundled as strings by the Text rule in wrangler.config.ts. The hand-written
 // schemas of the templates that have one are next to them
 // (templates/*.schema.ts, lib/template-schemas.ts).
 

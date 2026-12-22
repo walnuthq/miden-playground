@@ -2,7 +2,7 @@ import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "@/lib/app";
 import type { RateLimitResult } from "@/lib/rate-limit-counter";
 
-// The client's address, as Cloudflare reports it. `wrangler dev` sets it too,
+// The client's address, as Cloudflare reports it. `cf dev` sets it too,
 // to the loopback address, unless the request already has one.
 const clientAddress = (headers: Headers) =>
   headers.get("cf-connecting-ip") ?? undefined;

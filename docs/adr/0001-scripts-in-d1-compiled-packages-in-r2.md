@@ -10,7 +10,7 @@ The API's scripts moved on 2026-12-22 from a managed Postgres, which ran all day
 - **Only a `compiled` row has a package to read** (`packageMasp`); any other answers `masp: ""` without asking R2.
 - **A row is refused past 1,900,000 bytes** of serialised values, with `413`, before anything is written. D1 stored a row of 2,100,000 bytes when tried, but its documented limit is the one the API keeps to.
 - **Ids from requests are lowercased** (`storedId`): Postgres's `uuid` ignored case, SQLite's text doesn't. Times are whole milliseconds, as the API already answered them.
-- **The deploy token applies the migrations** (`wrangler d1 migrations apply`, D1 Edit) before each deploy.
+- **The deploy token applies the migrations** (`cf d1 migrations apply`, D1 Edit) before each deploy.
 - **`WRITES_PAUSED` stays**: the pause built for the move answers `503` on every route that writes, for any later maintenance that must find the scripts unchanged (README, "Pausing writes").
 
 ## Accepted
