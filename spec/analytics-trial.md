@@ -73,7 +73,7 @@ undone.
 
 ## Testing locally
 
-`vite build --mode development && wrangler dev --port 3000 --var ANALYTICS_HOSTNAME:miden-playground.walnut.dev`.
-The hostname isn't a typo: `wrangler dev` rewrites a local `Origin` to the route in
-`wrangler.jsonc`, so `localhost` gets a 403. Production doesn't do this. That build
-has no beacon, whose token is only in `.env.production`.
+`pnpm preview` serves the built Worker, which accepts only the site's `Origin`:
+the app's own events from localhost get a 403, so post one by hand, with
+`-H 'Origin: https://playground.miden.xyz'`, to `http://localhost:3000/ingest`.
+A build made with `--mode development` has no beacon, whose token is only in `.env.production`.

@@ -6,9 +6,9 @@ export default defineConfig({
     entrypoint: "worker/index.ts",
     compatibilityDate: "2026-12-17",
     compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
-    // playground.miden.xyz is proxied by Vercel to the workers.dev URL, which
-    // carries this Worker's name: renaming it needs the rewrite of
-    // saimeunt/miden-playground-redirect changed too.
+    // Vercel proxies playground.miden.xyz to a workers.dev URL, which carries the
+    // Worker's name (the rewrite of saimeunt/miden-playground-redirect): never
+    // rename or delete the Worker it names before changing it.
     workersDev: true,
     previewUrls: true,
     // Deploys attach the custom domains listed here.

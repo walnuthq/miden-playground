@@ -151,10 +151,14 @@ for (const [state, value] of [
   });
 }
 
-// The web Worker's `qa` preview alias, under its name (miden-playground-web):
-// a build tried before a merge calls this API.
-test("the web Worker's qa preview may call the API", async () => {
-  const origin = "https://qa-miden-playground-web.walnuthq.workers.dev";
-  const response = await app.request("/", { headers: { Origin: origin } });
-  assert.equal(response.headers.get("access-control-allow-origin"), origin);
-});
+// A build tried before a merge calls this API from the web Worker's `qa` preview
+// alias: the current Worker's, and the one's it replaces until that is deleted.
+for (const origin of [
+  "https://qa-miden-playground-web.walnuthq.workers.dev",
+  "https://qa-miden-playground.walnuthq.workers.dev",
+]) {
+  test(`${origin} may call the API`, async () => {
+    const response = await app.request("/", { headers: { Origin: origin } });
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  });
+}

@@ -1,8 +1,8 @@
 import { toDataPoint } from "../lib/analytics-events";
 
-// Serves the SPA from static assets (cloudflare.config.ts `assets`), the client WASM
-// precompressed, and records analytics events in Analytics Engine. Only the
-// paths in `assets.runWorkerFirst` reach this Worker.
+// Serves the SPA from static assets (cloudflare.config.ts `assets`), the client
+// WASM precompressed, and records analytics events in Analytics Engine. Only
+// the paths in `assets.runWorkerFirst` reach this Worker.
 
 // Serves the client WASM's brotli level 11 file, which the build writes next to
 // it (precompressWasm in vite.config.ts), instead of Cloudflare's on-the-fly

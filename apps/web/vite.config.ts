@@ -241,7 +241,10 @@ const precompressWasm = {
   name: "precompress-wasm",
   apply: "build",
   applyToEnvironment: clientOnly,
-  writeBundle: async ({ dir = "dist" }) => {
+  writeBundle: async ({ dir }) => {
+    if (!dir) {
+      throw new Error("precompress-wasm: the build has no output directory");
+    }
     const assets = join(dir, "assets");
     const wasmFiles = (await readdir(assets)).filter((file) =>
       file.endsWith(".wasm"),

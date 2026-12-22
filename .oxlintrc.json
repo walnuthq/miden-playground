@@ -24,7 +24,6 @@
   },
   "ignorePatterns": [
     "**/cloudflare-env.d.ts",
-    "**/worker-configuration.d.ts",
     ".agents",
     ".claude/skills",
     "packages/ui/src/components",
