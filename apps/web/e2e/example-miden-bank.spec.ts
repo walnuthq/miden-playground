@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { type Bread, expect, test } from "./bread";
 import { breadUsdcxBalance } from "./bread-wallet";
 import { componentRow, launchExample } from "./example";
-import { act, settled, submitDialog } from "./settled";
+import { act, ActionFailed, settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
   pickAccount,
@@ -58,6 +58,10 @@ const bankNotes = (page: Page, script: string) =>
     .filter({ has: page.getByRole("button", { name: "Open menu" }) })
     .filter({ has: page.getByRole("link", { name: script, exact: true }) });
 
+// The short ID of the bank's note made with `script`: the button of its row.
+const bankNoteId = (page: Page, script: string) =>
+  bankNotes(page, script).getByRole("button", { name: /^0x/ });
+
 // The USDCX in the bank's vault, on its Information tab.
 const bankVault = async (page: Page) =>
   Number(
@@ -76,11 +80,14 @@ const NOTHING_SENT = "Bread Wallet didn't send the transaction.";
 // Creates a note for the bank with Bread, whose dialog `fill` completes, and
 // waits on the bank's page until it's listed. Bread proves and submits after
 // its approval, so it can still fail then, which the app reports with a toast.
+// `spent` holds the short IDs of the notes the bank consumed: one listed again
+// fails the test, rather than passing for the new note.
 const createBankNote = (
   page: Page,
   bread: Bread,
   bankUrl: string,
   script: string,
+  spent: string[],
   fill: (dialog: Locator) => Promise<void>,
 ) =>
   act(
@@ -110,18 +117,24 @@ const createBankNote = (
         .click();
       await expect(page).toHaveURL(bankUrl);
     },
-    async () => (await bankNotes(page, script).count()) === 1,
+    async () => {
+      const ids = await bankNoteId(page, script).allInnerTexts();
+      const again = ids.find((id) => spent.includes(id));
+      if (again) {
+        throw new ActionFailed(`the consumed note ${again} is listed again`);
+      }
+      return ids.length === 1;
+    },
     { retryIf: (error) => error.includes(NOTHING_SENT) },
   );
 
 // The dialog reads the account's consumable notes once, as it opens: the
 // page can list a note before the client finds it consumable. Open it again
-// until the note is offered. Ends once the note is no longer listed.
+// until the note is offered. Ends once the note is no longer listed, with its
+// short ID.
 const consumeNote = async (page: Page, script: string) => {
-  // Its short ID, which the dialog's options end with.
-  const id = await bankNotes(page, script)
-    .getByRole("button", { name: /^0x/ })
-    .innerText();
+  // Which the dialog's options end with.
+  const id = await bankNoteId(page, script).innerText();
   await expect(async () => {
     const open = page
       .getByRole("dialog")
@@ -143,6 +156,7 @@ const consumeNote = async (page: Page, script: string) => {
   await expect(bankNotes(page, script)).toHaveCount(0, {
     timeout: TRANSACTION_TIMEOUT,
   });
+  return id;
 };
 
 test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
@@ -150,6 +164,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
   const funded = bread.fund();
   let bankUrl = "";
   let ownFunds = 0;
+  const spent: string[] = [];
 
   await test.step("launch the example", async () => {
     await launchExample(page, {
@@ -181,6 +196,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
       bread,
       bankUrl,
       "deposit-note",
+      spent,
       async (dialog) => {
         await dialog.getByRole("button", { name: "Add note assets" }).click();
         await dialog.getByRole("button", { name: "Select asset" }).click();
@@ -191,7 +207,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
   });
 
   await test.step("consume the deposit note with the bank", async () => {
-    await consumeNote(page, "deposit-note");
+    spent.push(await consumeNote(page, "deposit-note"));
     // Balances are in base units: USDCX has 6 decimals.
     await expectStorageSlot(page, BALANCES, /1000000$/);
   });
@@ -226,7 +242,14 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
           .getByLabel("NoteType (0 PRIVATE, 1 PUBLIC)")
           .fill(payment === "public" ? "1" : "0");
       };
-      await createBankNote(page, bread, bankUrl, "withdraw-request-note", fill);
+      await createBankNote(
+        page,
+        bread,
+        bankUrl,
+        "withdraw-request-note",
+        spent,
+        fill,
+      );
     });
 
     await test.step(`the bank pays it back in a P2ID note (${payment})`, async () => {
@@ -239,7 +262,7 @@ test("example: miden bank deposit and withdrawal", async ({ page, bread }) => {
           SEND.test(route.request().url()) ? route.abort() : route.continue(),
         );
       }
-      await consumeNote(page, "withdraw-request-note");
+      spent.push(await consumeNote(page, "withdraw-request-note"));
       await expectStorageSlot(page, BALANCES, balances);
       const undelivered = page
         .getByRole("listitem")

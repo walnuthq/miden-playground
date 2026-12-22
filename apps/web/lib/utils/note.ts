@@ -19,8 +19,15 @@ import { swapOrder } from "@/lib/utils/swap-order";
 //   updatedAt: Date.now(),
 // });
 
+// Whether a note can't be consumed (any more, or yet). "processing": a local
+// transaction consuming it was submitted and isn't committed yet. The sync
+// rebuilds the accounts' consumable notes from this, and would list the note
+// again until the commit. If the transaction is discarded, the client puts the
+// note back to committed.
 export const noteConsumed = ({ state }: InputNote) =>
-  state.includes("consumed") || state === "expected";
+  state.includes("consumed") ||
+  state.startsWith("processing") ||
+  state === "expected";
 
 // Whether a note's page and the Notes table offer "Consume note" (to the
 // account that can): never for a swap order, whose only ways out are a fill,
