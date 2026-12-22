@@ -4,11 +4,11 @@
     "lib": ["ES2023"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": ["@cloudflare/workers-types"],
+    "types": [],
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "declaration": false,
     "declarationMap": false
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../cloudflare.config.ts", "../.cloudflare/types"]
 }

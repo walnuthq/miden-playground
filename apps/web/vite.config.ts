@@ -5,6 +5,7 @@ import {
   brotliCompress as brotliCompressCallback,
   constants as zlibConstants,
 } from "node:zlib";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -19,6 +20,12 @@ const brotliCompress = promisify(brotliCompressCallback);
 // it in for ours is untried. Para's stubs all but @opentelemetry/context-zone
 // below (added upstream by web-sdk#714).
 // docs/claude/vite-build.md has the details.
+
+// The build has two environments, the site's ("client") and the Worker's
+// (worker/index.ts, which @cloudflare/vite-plugin adds): a plugin that checks or
+// completes the site's output runs in the first only.
+const clientOnly = (environment: { name: string }) =>
+  environment.name === "client";
 
 const stubPackages = [
   "@getpara/solana-wallet-connectors",
@@ -120,6 +127,7 @@ const cloudflareBeacon = (): Plugin => {
 const shellIsSdkFree = {
   name: "shell-is-sdk-free",
   apply: "build",
+  applyToEnvironment: clientOnly,
   generateBundle: (_options, bundle) => {
     const chunks = Object.values(bundle).filter(
       (output) => output.type === "chunk",
@@ -232,7 +240,11 @@ const preloadLazyLayouts = {
 const precompressWasm = {
   name: "precompress-wasm",
   apply: "build",
-  writeBundle: async ({ dir = "dist" }) => {
+  applyToEnvironment: clientOnly,
+  writeBundle: async ({ dir }) => {
+    if (!dir) {
+      throw new Error("precompress-wasm: the build has no output directory");
+    }
     const assets = join(dir, "assets");
     const wasmFiles = (await readdir(assets)).filter((file) =>
       file.endsWith(".wasm"),
@@ -270,6 +282,8 @@ export default defineConfig({
     shellIsSdkFree,
     preloadLazyLayouts,
     precompressWasm,
+    // Builds and runs the Worker, from cloudflare.config.ts.
+    cloudflare(),
   ],
   resolve: {
     alias: [{ find: "@", replacement: import.meta.dirname }],

@@ -4,16 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "cf dev",
+    "build": "cf build",
     "lint": "oxlint && oxfmt --check",
     "format": "oxlint --fix && oxfmt",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p worker --noEmit",
-    "preview": "vite build && wrangler dev",
-    "deploy-staging": "vite build && wrangler deploy --env staging",
-    "deploy": "vite build && wrangler deploy",
-    "upload": "vite build && wrangler versions upload",
-    "cf-typegen": "wrangler types --include-runtime=false worker/worker-configuration.d.ts",
+    "typecheck": "cf workers types && tsc --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p worker --noEmit",
+    "preview": "cf build && vite preview",
+    "deploy": "cf deploy --force",
+    "upload": "cf workers versions create",
     "test": "node --import ./test/alias.ts --test 'lib/**/*.test.ts' 'components/**/*.test.ts'",
     "test:e2e": "playwright test",
     "test:e2e:quick": "E2E_QUICK=1 playwright test",
@@ -54,7 +52,7 @@
     "wagmi": "3.7.12"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261217.1",
+    "@cloudflare/vite-plugin": "2.2.1",
     "@miden-sdk/vite-plugin": "0.19.2",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
@@ -63,10 +61,10 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@workspace/typescript-config": "workspace:*",
+    "cf": "1.2.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.5",
-    "vite-plugin-node-polyfills": "0.28.0",
-    "wrangler": "4.176.1"
+    "vite-plugin-node-polyfills": "0.28.0"
   }
 }

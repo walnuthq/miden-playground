@@ -4,7 +4,6 @@
   "sortImports": { "newlinesBetween": false },
   "ignorePatterns": [
     "**/cloudflare-env.d.ts",
-    "**/worker-configuration.d.ts",
     "pnpm-lock.yaml",
     "skills-lock.json",
     ".agents",

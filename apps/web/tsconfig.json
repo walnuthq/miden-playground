@@ -28,6 +28,7 @@
     "scripts",
     "**/*.test.ts",
     "playwright.config.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "cloudflare.config.ts"
   ]
 }

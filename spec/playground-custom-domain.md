@@ -5,6 +5,11 @@ half done: the fallback DNS record exists, but Cloudflare for SaaS isn't
 enabled on `walnut.dev` yet, which blocks everything after it (see
 "Progress").
 
+> Since 2026-12-22 the web Worker is configured in `apps/web/cloudflare.config.ts`
+> (`cf`, not Wrangler) and named `miden-playground-web`: below, read `workersDev`
+> for `workers_dev`, `domains` and `triggers` for `routes`, and the new name in the
+> workers.dev URL once the Vercel rewrite points to it.
+
 ## Current setup (the hack)
 
 - `playground.miden.xyz` is a record in the `miden.xyz` zone, which is on
