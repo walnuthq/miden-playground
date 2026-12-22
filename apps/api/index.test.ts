@@ -152,13 +152,17 @@ for (const [state, value] of [
 }
 
 // A build tried before a merge calls this API from the web Worker's `qa` preview
-// alias: the current Worker's, and the one's it replaces until that is deleted.
-for (const origin of [
-  "https://qa-miden-playground-web.walnuthq.workers.dev",
-  "https://qa-miden-playground.walnuthq.workers.dev",
-]) {
-  test(`${origin} may call the API`, async () => {
-    const response = await app.request("/", { headers: { Origin: origin } });
-    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+// alias.
+test("the web Worker's qa preview may call the API", async () => {
+  const origin = "https://qa-miden-playground-web.walnuthq.workers.dev";
+  const response = await app.request("/", { headers: { Origin: origin } });
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
+});
+
+// The Worker that miden-playground-web replaced is deleted, and its name is free.
+test("the deleted web Worker's qa preview may not call the API", async () => {
+  const response = await app.request("/", {
+    headers: { Origin: "https://qa-miden-playground.walnuthq.workers.dev" },
   });
-}
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+});
