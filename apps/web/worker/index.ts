@@ -1,8 +1,10 @@
 import { toDataPoint } from "../lib/analytics-events";
+import { serveAsset } from "../lib/serve-asset";
 
 // Serves the SPA from static assets (cloudflare.config.ts `assets`), the client
 // WASM precompressed, and records analytics events in Analytics Engine. Only
-// the paths in `assets.runWorkerFirst` reach this Worker.
+// the paths in `assets.runWorkerFirst` and those that match no asset (a page's
+// URL, a missing file) reach this Worker.
 
 // Serves the client WASM's brotli level 11 file, which the build writes next to
 // it (precompressWasm in vite.config.ts), instead of Cloudflare's on-the-fly
@@ -25,12 +27,7 @@ const serveWasm = async (request: Request, env: Env, url: URL) => {
         headers,
       }),
     );
-    // A missing file gets index.html and a 200 (`notFoundHandling`).
-    const found =
-      precompressed.status === 304 ||
-      (precompressed.ok &&
-        !precompressed.headers.get("content-type")?.startsWith("text/html"));
-    if (found) {
+    if (precompressed.ok || precompressed.status === 304) {
       const responseHeaders = new Headers(precompressed.headers);
       responseHeaders.set("content-type", "application/wasm");
       responseHeaders.set("content-encoding", "br");
@@ -42,7 +39,7 @@ const serveWasm = async (request: Request, env: Env, url: URL) => {
       });
     }
   }
-  return env.ASSETS.fetch(request);
+  return serveAsset(request, env.ASSETS);
 };
 
 const MAX_INGEST_BYTES = 1024;
@@ -106,6 +103,6 @@ export default {
     ) {
       return serveWasm(request, env, url);
     }
-    return env.ASSETS.fetch(request);
+    return serveAsset(request, env.ASSETS);
   },
 } satisfies ExportedHandler<Env>;
