@@ -41,9 +41,13 @@ const env = (writesPaused?: string) => {
   const reached: string[] = [];
   const bindings = {
     ...(writesPaused !== undefined && { WRITES_PAUSED: writesPaused }),
-    get HYPERDRIVE() {
+    get DB() {
       reached.push("database");
-      return { connectionString: "postgres://localhost:1/none" };
+      return {
+        prepare: () => {
+          throw new Error("no database");
+        },
+      };
     },
     RATE_LIMITER: {
       getByName: () => ({

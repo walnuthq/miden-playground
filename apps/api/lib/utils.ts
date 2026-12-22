@@ -3,7 +3,8 @@ import {
   getDependenciesDeep,
   getPackage,
   insertPackage,
-  updatePackage,
+  saveCompiledPackage,
+  saveFailedBuild,
 } from "@/db/packages";
 import { examplePackageSource } from "@/examples";
 import { isExamplePackageRef } from "@/examples/ids";
@@ -26,7 +27,6 @@ import type {
   CompiledPackage,
   Dependency,
   Diagnostic,
-  Export,
   Manifest,
   PackageMetadata,
   NoteSchemaSource,
@@ -85,7 +85,6 @@ export const createPackage = async ({
   source,
   dependencies = [],
   metadata = null,
-  compiled,
   ownerKeyHash,
 }: {
   name: string;
@@ -95,14 +94,6 @@ export const createPackage = async ({
   // A template's hand-written schemas (lib/template-schemas.ts), which the
   // package keeps while its source matches them.
   metadata?: PackageMetadata | null;
-  // Compile output known ahead of time (an example's snapshot): the package
-  // is inserted compiled instead of as a draft.
-  compiled?: {
-    masp: string;
-    commitment: string;
-    exports: Export[];
-    metadata: PackageMetadata | null;
-  };
   // The hash of the creator's owner token (lib/owner.ts).
   ownerKeyHash: string;
 }) => {
@@ -114,7 +105,6 @@ export const createPackage = async ({
     files,
     ownerKeyHash,
     metadata,
-    ...(compiled && { status: "compiled" as const, ...compiled }),
   });
   return { id, files: scriptFiles(name, files) };
 };
@@ -249,14 +239,7 @@ export const compilePackage = async ({
     // The schemas a package has stay through a failed build, whatever its
     // source; what the last build read from the code doesn't.
     const metadata = failedBuildMetadata(dbPackage.metadata);
-    await updatePackage({
-      id,
-      status: "error",
-      files: updatedFiles,
-      dependencies,
-      exports: [],
-      metadata,
-    });
+    await saveFailedBuild({ id, files: updatedFiles, dependencies, metadata });
     return {
       id,
       name,
@@ -300,9 +283,8 @@ export const compilePackage = async ({
     callsForeign,
     parameters,
   });
-  await updatePackage({
+  await saveCompiledPackage({
     id,
-    status: "compiled",
     files: updatedFiles,
     masp,
     commitment,

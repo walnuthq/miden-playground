@@ -13,7 +13,8 @@ on:
       - ".github/workflows/deploy-api-cloudflare.yml"
   workflow_dispatch:
 
-# The job only checks out the repository: the deploy uses the Cloudflare token.
+# The job only checks out the repository: the migration (D1 Edit) and the deploy
+# use the Cloudflare token.
 permissions:
   contents: read
 
@@ -62,10 +63,11 @@ jobs:
         working-directory: apps/api
         run: pnpm db:migrate
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      # Deploys `env.production` of apps/api/wrangler.jsonc (vars, Hyperdrive
-      # binding and custom domain).
+      # Deploys `env.production` of apps/api/wrangler.jsonc (vars, D1 and
+      # R2 bindings, and custom domain).
       # `pnpm run`, not `pnpm deploy`, which is a pnpm command of its own.
       - name: Deploy api to Cloudflare
         working-directory: apps/api

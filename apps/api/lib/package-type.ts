@@ -1,5 +1,5 @@
 import type { PackageType } from "@/lib/types";
-import { packageTypeEnum } from "../db/schema.ts";
+import { packageTypes } from "../db/schema.ts";
 
 // The `[lib] kind` names Miden accepts for the package types the playground
 // supports, mapped to their canonical names. They mirror `TargetType`'s
@@ -12,8 +12,6 @@ const aliases: Record<string, PackageType> = {
   account: "account-component",
   "tx-script": "transaction-script",
 };
-
-const packageTypes: readonly PackageType[] = packageTypeEnum.enumValues;
 
 export const packageTypeNames = packageTypes.join(", ");
 

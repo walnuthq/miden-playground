@@ -8,7 +8,7 @@
   "main": "index.ts",
   "compatibility_date": "2026-10-01",
   // nodejs_compat fills `process.env` from vars and secrets (read by
-  // lib/constants.ts) and provides the Node APIs `pg` needs.
+  // lib/constants.ts) and provides `Buffer` (lib/masp-store.ts).
   // enable_request_signal aborts `request.signal` when the client disconnects,
   // which cancels the upstream compile/verify calls it is passed to.
   "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
@@ -18,13 +18,21 @@
     "API_COMPILE_URL": "http://localhost:8080",
     "API_REGISTRY_URL": "http://localhost:8081",
   },
-  "hyperdrive": [
+  // The scripts (db/schema.ts). `wrangler dev` keeps a local database, migrated
+  // by `pnpm db:migrate:local`, under this id, which is no real database's.
+  "d1_databases": [
     {
-      "binding": "HYPERDRIVE",
-      "id": "27b933dd0e7c47bf9a29803a28b62b85",
-      // Local database: DATABASE_URL in .env (override it in .env.local),
-      // through CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+      "binding": "DB",
+      "database_name": "miden-playground-api-local",
+      "database_id": "miden-playground-api-local",
+      "migrations_dir": "drizzle",
+      "migrations_pattern": "drizzle/*/migration.sql",
     },
+  ],
+  // The compiled packages, one object each (lib/masp-store.ts). Local too, and
+  // named apart from production's.
+  "r2_buckets": [
+    { "binding": "MASPS", "bucket_name": "miden-playground-masp-local" },
   ],
   // Counts each client's requests to the routes that compile, verify or create
   // rows, one object per client and budget (lib/rate-limit.ts).
@@ -70,13 +78,20 @@
         // and resuming need no deploy of the code, and a deploy doesn't resume
         // (README, "Pausing writes").
       },
-      "hyperdrive": [
+      // The deploy workflow applies the pending migrations before each deploy
+      // (`pnpm db:migrate`). Read replication stays off: the API reads back
+      // what it just wrote.
+      "d1_databases": [
         {
-          "binding": "HYPERDRIVE",
-          // `miden-playground-api` (caching disabled: the API reads back what
-          // it just wrote, sslmode=require).
-          "id": "27b933dd0e7c47bf9a29803a28b62b85",
+          "binding": "DB",
+          "database_name": "miden-playground-api",
+          "database_id": "16a4bf44-2c71-4293-b18d-d67e06b1e64a",
+          "migrations_dir": "drizzle",
+          "migrations_pattern": "drizzle/*/migration.sql",
         },
+      ],
+      "r2_buckets": [
+        { "binding": "MASPS", "bucket_name": "miden-playground-masp" },
       ],
       // Counts each client's requests to the routes that compile, verify or create
       // rows, one object per client and budget (lib/rate-limit.ts).

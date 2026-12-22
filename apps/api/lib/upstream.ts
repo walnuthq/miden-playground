@@ -1,6 +1,7 @@
 import { API_COMPILE_URL, API_REGISTRY_URL } from "./constants.ts";
 
-// A failed call to api-compile or api-registry, with the status it answered.
+// A failed call to api-compile or api-registry, with the status it answered, or
+// to the bucket of compiled packages (lib/masp-store.ts, a 502).
 // When it could not be reached, or did not answer with JSON, the status is 502.
 export class UpstreamError extends Error {
   readonly status: number;

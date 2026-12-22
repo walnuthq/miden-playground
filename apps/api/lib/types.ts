@@ -1,8 +1,4 @@
-import type {
-  packageStatusEnum,
-  packagesTable,
-  packageTypeEnum,
-} from "@/db/schema";
+import type { packageStatuses, packagesTable, packageTypes } from "@/db/schema";
 import type { ExamplePackageRef } from "@/examples/ids";
 
 export type ScriptExample =
@@ -38,14 +34,7 @@ export type MidenProjectToml = {
 
 export type NewPackage = typeof packagesTable.$inferInsert;
 
-export type Package = Omit<
-  typeof packagesTable.$inferSelect,
-  "files" | "exports" | "metadata"
-> & {
-  files: Record<string, string>;
-  exports: Export[];
-  metadata: PackageMetadata | null;
-};
+export type Package = typeof packagesTable.$inferSelect;
 
 // An account component's storage slots. A MASM package has no storage
 // schema: the API writes this one by hand for its own templates (plan 02 of
@@ -109,7 +98,6 @@ export const defaultPackage = (): Package => ({
   readOnly: true,
   files: {},
   commitment: "",
-  masp: "",
   exports: [],
   dependencies: [],
   metadata: null,
@@ -120,9 +108,9 @@ export const defaultPackage = (): Package => ({
 
 // A package's type: Miden's `TargetType` names (miden-mast-package), plus the
 // playground's authentication-component.
-export type PackageType = (typeof packageTypeEnum.enumValues)[number];
+export type PackageType = (typeof packageTypes)[number];
 
-export type PackageStatus = (typeof packageStatusEnum.enumValues)[number];
+export type PackageStatus = (typeof packageStatuses)[number];
 
 type ProcedureSignature = { abi: number; params: string[]; results: string[] };
 
@@ -217,15 +205,10 @@ export type Diagnostic = {
 
 export type CompiledPackage = Pick<
   Package,
-  | "id"
-  | "name"
-  | "type"
-  | "status"
-  | "commitment"
-  | "masp"
-  | "exports"
-  | "metadata"
+  "id" | "name" | "type" | "status" | "commitment" | "exports" | "metadata"
 > & {
+  // The compiled package in base64, empty without one.
+  masp: string;
   // api-compile's output, passed through as it answered: its diagnostics,
   // and the assembler's rendering of them in `stderr`. None of it is stored.
   diagnostics: Diagnostic[];
