@@ -1,6 +1,6 @@
 # The API keeps its scripts in D1 and their compiled packages in R2
 
-The API's scripts moved on 2026-12-22 from a managed Postgres, which ran all day and was reached through Hyperdrive, to D1, Cloudflare's serverless SQLite, which has no idle cost and needs no connection. A compiled package (`.masp`) can pass D1's 2,000,000 bytes a row, so packages left the row for the R2 bucket `MASPS`, one object per script at `<id>.masp`. The registry (`walnuthq/miden-source-code-verification`, its ADR 0018) made the same move the day before.
+The API's scripts moved on 2026-12-22 from a managed Postgres, which ran all day and was reached through Hyperdrive, to D1, Cloudflare's serverless SQLite, which has no idle cost and needs no connection. A compiled package (`.masp`) can pass D1's 2,000,000 bytes a row, so packages left the row for the R2 bucket `miden-playground-masp` (binding `MASPS`), one object per package at `<id>.masp`. The registry (`walnuthq/miden-source-code-verification`, its ADR 0018) made the same move the day before.
 
 ## Decisions
 
@@ -16,9 +16,9 @@ The API's scripts moved on 2026-12-22 from a managed Postgres, which ran all day
 ## Accepted
 
 - If a compile's row update fails after its `put`, the row describes the new object (old commitment, new package) until the next compile. The request fails.
-- Two compiles of one script that finish at the same moment, from two tabs for example, can leave the row and the object of different builds, or a compiled row without its object, until the next compile. A failed compile racing a successful one can also delete the other's object.
+- Accepted by the owner on 2026-12-21: two compiles of one script that finish at the same moment, from two tabs for example, can leave the row and the object of different builds, or a compiled row without its object, until the next compile. A failed compile racing a successful one can also delete the other's object.
 - Local scripts in a developer's old Postgres weren't carried over: everyone started from an empty local D1.
 
 ## The move
 
-Writes were paused for 17.5 minutes. A one-off script copied every row and object from Postgres (161 scripts, 155 packages), objects before rows, then compared both sides by hash: no difference. After the deploy, the 161 scripts and their exports answered exactly as they had on Postgres. The rehearsal on a scratch database and bucket showed that a fork of 16 rows at the size limit, each with a 900 KB package, is read in one answer and inserted in one batch, inside a Worker. The copy script left with the Postgres instance; it is in the history at `apps/api/scripts/copy-from-postgres.ts`, before this ADR's commit.
+Writes were paused for 17.5 minutes (00:17:29 to 00:34:56 UTC). A one-off script copied every row and object from Postgres (161 scripts, 155 packages), objects before rows, then compared both sides by hash: no difference. After the deploy, the 161 scripts and their exports answered exactly as they had on Postgres. The rehearsal on a scratch database and bucket showed that a fork of 16 rows at the size limit, each with a 900 KB package, is read in one answer and inserted in one batch, inside a Worker. The copy script was removed after the move; it is in the history at `apps/api/scripts/copy-from-postgres.ts`, before this ADR's commit.
