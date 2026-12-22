@@ -12,6 +12,7 @@ import {
 // A guardian wallet in a Testnet sandbox, signed by a key the Playground holds
 // (lib/multisig-signer.ts): deploys one, copies its signer key, deletes it
 // from the workspace, then restores it from Miden Guardian with the key alone.
+// In between, it reloads a state that lost the wallet's `signerKeyHeld`.
 // Needs VITE_GUARDIAN_ENDPOINT_URL (apps/web/.env.development.local) on a
 // Guardian that serves Testnet.
 
@@ -74,6 +75,41 @@ test("guardian wallet: deploy, copy the signer key, restore by key", async ({
         page.getByRole("button", { name: "Create new transaction" }),
       );
     });
+  });
+
+  // Executing a proposal used to drop the flag from the persisted state: the
+  // sync sets it again, from the key the keystore still holds.
+  await test.step("get the signer key back in a state that lost its flag", async () => {
+    await page.addInitScript(() => {
+      const value = localStorage.getItem("state");
+      if (!value || sessionStorage.getItem("signer-key-flag-dropped")) {
+        return;
+      }
+      const state = JSON.parse(value) as {
+        accounts: { multisig?: { signerKeyHeld?: boolean } }[];
+      };
+      const guardianWallet = state.accounts.find(({ multisig }) => multisig);
+      if (!guardianWallet?.multisig?.signerKeyHeld) {
+        return;
+      }
+      delete guardianWallet.multisig.signerKeyHeld;
+      localStorage.setItem("state", JSON.stringify(state));
+      sessionStorage.setItem("signer-key-flag-dropped", "1");
+    });
+    await page.reload();
+    expect(
+      await page.evaluate(() =>
+        sessionStorage.getItem("signer-key-flag-dropped"),
+      ),
+    ).toBe("1");
+    await page.getByRole("tab", { name: "Guardian" }).click();
+    const copy = page.getByRole("button", { name: "Copy signer key" });
+    await expect(copy).toBeEnabled();
+    await copy.click();
+    await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+    // Compared as a boolean: a failure must not print the key.
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied === signerKey).toBe(true);
   });
 
   await test.step("delete it from the workspace", async () => {

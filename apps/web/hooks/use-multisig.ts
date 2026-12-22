@@ -18,12 +18,12 @@ import {
 import { initMultisigClient } from "@/lib/multisig-client";
 import {
   newSigner,
-  readSignerKey,
   SIGNER_SCHEME,
   signerFromHex,
   signerFromKey,
   signerKeyHex,
 } from "@/lib/multisig-signer";
+import { readSignerKey } from "@/lib/signer-key-store";
 import type { Account } from "@/lib/types/account";
 import { withProposals } from "@/lib/utils/account-multisig";
 import { wasmAccountToAccount } from "@/lib/web-client";

@@ -64,7 +64,9 @@ very thing Bread now blocks.
    out of reach in practice. They come back on Mainnet if a Mainnet endpoint
    is configured.
 6. **Bread-signed guardian wallets from older states stay listed, without
-   actions** (`signerKeyHeld` unset). No migration, no deletion. A tutorial
+   actions** (`signerKeyHeld` unset). No migration, no deletion. A wallet that
+   lost the flag to a bug fixed on 2026-12-22 (#983) gets it back at the next
+   sync, when the keystore holds its Falcon key (`withHeldSignerKeys`). A tutorial
    run saved before the change shows a "Restart the tutorial" alert on steps
    2 to 6 (`signer-key-alert.tsx`); no e2e reaches it, since it needs a state
    saved before the change.
