@@ -14,10 +14,14 @@ import {
   saveProjectAs,
   switcher,
 } from "./projects-menu";
-import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
+import {
+  logBrowserErrors,
+  startTutorial,
+  TRANSACTION_TIMEOUT,
+} from "./tutorial";
 
 const tutorial2 = "Transfer assets between wallets";
-// On Testnet, with an account in its state from the start.
+// On Testnet, with an account from the start.
 const tutorial10 = "Foreign procedure invocation";
 
 // Waits for the app to be live on `network` after a switch to it: the switch
@@ -388,30 +392,33 @@ test("a deploy still running doesn't reach the next workspace", async ({
   ).toHaveCount(0);
 });
 
-// The tutorial snapshot saved when leaving it: its app state and its store,
-// read from the saved projects' database (tutorials have no `meta` entry).
+// The tutorial snapshot saved when leaving it: its app state, its store and when
+// it was saved, read from the saved projects' database (tutorials have no `meta` entry).
 const savedTutorial = (page: Page, id: string) =>
   page.evaluate(
     (id) =>
-      new Promise<{ state: string; store: string }>((resolve, reject) => {
-        const open = indexedDB.open("PlaygroundProjects");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const database = open.result;
-          const get = database
-            .transaction("projects")
-            .objectStore("projects")
-            .get(`tutorial:${id}`);
-          get.onsuccess = () => {
-            database.close();
-            if (!get.result) {
-              reject(new Error(`No saved tutorial "${id}".`));
-              return;
-            }
-            resolve({ state: get.result.state, store: get.result.store });
+      new Promise<{ state: string; store: string; savedAt: number }>(
+        (resolve, reject) => {
+          const open = indexedDB.open("PlaygroundProjects");
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const database = open.result;
+            const get = database
+              .transaction("projects")
+              .objectStore("projects")
+              .get(`tutorial:${id}`);
+            get.onsuccess = () => {
+              database.close();
+              if (!get.result) {
+                reject(new Error(`No saved tutorial "${id}".`));
+                return;
+              }
+              const { state, store, savedAt } = get.result;
+              resolve({ state, store, savedAt });
+            };
           };
-        };
-      }),
+        },
+      ),
     id,
   );
 
@@ -422,7 +429,10 @@ const savedTutorial = (page: Page, id: string) =>
 // is in, and the deploy submits after that. So the prover is held only until
 // the switch asks for the old store to be deleted: released before, the deploy
 // could submit first; held longer, it would hold the switch too, and run into
-// the prover's deadline. The submit is held until the next tutorial's `Counter
+// the prover's deadline. Starting tutorial 10 has the API compile its scripts,
+// which took 8 of that deadline's 10 s (production, 2026-12-22), so the test
+// starts it beforehand and resumes it for the switch, with the API cut: its
+// scripts and its account come from its snapshot. The submit is held until the next tutorial's `Counter
 // Contract` is listed (its store is imported). The test asserts the submit was
 // answered after the import, then that nothing of the deploy shows up in the
 // tutorial or in its saved store.
@@ -478,9 +488,18 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
       (response) => response.status(),
       () => null,
     );
+  await startTutorial(page, tutorial10);
+  await expect(counterLinks).toHaveCount(1, { timeout: 60_000 });
+  // Saves the tutorial, as it leaves it.
   await startExample(page);
   await proverStarted;
 
+  // The requests that start a tutorial's scripts: a template's, an example's.
+  for (const url of ["**/scripts", "**/scripts/examples/*"]) {
+    await page.route(url, (route) =>
+      route.request().method() === "POST" ? route.abort() : route.fallback(),
+    );
+  }
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "Tutorials" }).click();
   // Dexie's message, when a store it holds open is to be deleted.
@@ -491,7 +510,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   await storeDeleted;
   releaseProver();
   await expect(switcher(page)).toContainText(tutorial10, { timeout: 60_000 });
-  // The tutorial's own Counter Contract, in its state from the start.
+  // The tutorial's own Counter Contract, in its snapshot.
   await expect(counterLinks).toHaveCount(1, { timeout: 60_000 });
   imported = true;
   expect(await submitAnswer, "the node never answered the submit").toBe(200);
@@ -524,7 +543,9 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
 
   // Leaving the tutorial saves its snapshot, whose store lists accounts by
   // id (hex, as the app state's accounts do): none may be missing from the
-  // state, which the deploy's account would be.
+  // state, which the deploy's account would be. It replaces the snapshot the
+  // tutorial was resumed from.
+  const resumed = await savedTutorial(page, "foreign-procedure-invocation");
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
   await expect(switcher(page)).toContainText("Testnet sandbox", {
@@ -533,10 +554,11 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   await expect(networkBadge(page)).toContainText(/#\d+/, {
     timeout: TRANSACTION_TIMEOUT,
   });
-  const { state, store } = await savedTutorial(
+  const { state, store, savedAt } = await savedTutorial(
     page,
     "foreign-procedure-invocation",
   );
+  expect(savedAt).toBeGreaterThan(resumed.savedAt);
   const normalize = (id: string) => id.toLowerCase().replace(/^0x/, "");
   const stateIds = new Set(
     (JSON.parse(state) as { accounts: { id: string }[] }).accounts.map(
