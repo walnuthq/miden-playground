@@ -4,3 +4,6 @@
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# cf: build output, generated types, local state
+/.cloudflare/

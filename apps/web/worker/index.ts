@@ -1,8 +1,8 @@
 import { toDataPoint } from "../lib/analytics-events";
 
-// Serves the SPA from static assets (wrangler.jsonc `assets`), the client WASM
+// Serves the SPA from static assets (cloudflare.config.ts `assets`), the client WASM
 // precompressed, and records analytics events in Analytics Engine. Only the
-// paths in `assets.run_worker_first` reach this Worker.
+// paths in `assets.runWorkerFirst` reach this Worker.
 
 // Serves the client WASM's brotli level 11 file, which the build writes next to
 // it (precompressWasm in vite.config.ts), instead of Cloudflare's on-the-fly
@@ -25,7 +25,7 @@ const serveWasm = async (request: Request, env: Env, url: URL) => {
         headers,
       }),
     );
-    // A missing file gets index.html and a 200 (`not_found_handling`).
+    // A missing file gets index.html and a 200 (`notFoundHandling`).
     const found =
       precompressed.status === 304 ||
       (precompressed.ok &&
@@ -60,7 +60,7 @@ const isFromSite = (request: Request, hostname: string) => {
 // Records an event from the app (lib/analytics.ts). Analytics Engine gets only
 // what toDataPoint lets through: no IP, user agent or cookie.
 const ingest = async (request: Request, env: Env) => {
-  // Disabled when the hostname is unset (local `wrangler dev`).
+  // Disabled when the hostname is unset (`pnpm dev`, .dev.vars).
   if (!env.ANALYTICS_HOSTNAME) {
     return new Response("Not found", { status: 404 });
   }

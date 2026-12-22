@@ -150,3 +150,11 @@ for (const [state, value] of [
     }
   });
 }
+
+// The web Worker's `qa` preview alias, under its name (miden-playground-web):
+// a build tried before a merge calls this API.
+test("the web Worker's qa preview may call the API", async () => {
+  const origin = "https://qa-miden-playground-web.walnuthq.workers.dev";
+  const response = await app.request("/", { headers: { Origin: origin } });
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
+});

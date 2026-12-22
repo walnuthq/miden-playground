@@ -56,8 +56,9 @@ jobs:
       - name: Test
         run: pnpm --filter miden-playground-web test
 
-      # Builds with Vite (`vite build` reads the build variables from
-      # apps/web/.env.production) and deploys the Worker and its assets.
+      # Builds with Vite (which reads the build variables from
+      # apps/web/.env.production) and deploys the Worker of
+      # apps/web/cloudflare.config.ts and its assets.
       # `pnpm run`, not `pnpm deploy`, which is a pnpm command of its own.
       - name: Deploy web to Cloudflare
         working-directory: apps/web

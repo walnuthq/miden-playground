@@ -1,5 +1,7 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  // No longer read: the Worker is configured in cloudflare.config.ts, as
+  // miden-playground-web. This is the Worker it replaces, kept as a way back
+  // until playground.miden.xyz is served by the new one, then deleted.
   "main": "worker/index.ts",
   "name": "miden-playground",
   "preview_urls": true,
