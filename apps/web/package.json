@@ -10,7 +10,7 @@
     "format": "oxlint --fix && oxfmt",
     "typecheck": "cf workers types && tsc --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p worker --noEmit",
     "preview": "cf build && vite preview",
-    "deploy": "cf deploy",
+    "deploy": "cf deploy --force",
     "upload": "cf workers versions create",
     "test": "node --import ./test/alias.ts --test 'lib/**/*.test.ts' 'components/**/*.test.ts'",
     "test:e2e": "playwright test",
