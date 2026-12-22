@@ -25,6 +25,7 @@ import {
   signerKeyHex,
 } from "@/lib/multisig-signer";
 import type { Account } from "@/lib/types/account";
+import { withProposals } from "@/lib/utils/account-multisig";
 import { wasmAccountToAccount } from "@/lib/web-client";
 
 // Guardian wallets signed by a key the Playground holds (lib/multisig-signer.ts):
@@ -210,10 +211,7 @@ const useMultisig = () => {
       await multisig.createConsumeNotesProposal(noteIds);
       updateAccount({
         ...previousAccount,
-        multisig: {
-          ...previousMultisig,
-          proposals: multisig.listProposals(),
-        },
+        multisig: withProposals(previousMultisig, multisig.listProposals()),
       });
     });
   };
@@ -239,10 +237,7 @@ const useMultisig = () => {
       await multisig.createP2idProposal(recipientId, faucetId, BigInt(amount));
       updateAccount({
         ...previousAccount,
-        multisig: {
-          ...previousMultisig,
-          proposals: multisig.listProposals(),
-        },
+        multisig: withProposals(previousMultisig, multisig.listProposals()),
       });
     });
   };
@@ -264,10 +259,7 @@ const useMultisig = () => {
       await multisig.signProposal(proposal.id);
       updateAccount({
         ...previousAccount,
-        multisig: {
-          ...previousMultisig,
-          proposals: multisig.listProposals(),
-        },
+        multisig: withProposals(previousMultisig, multisig.listProposals()),
       });
     });
   };
@@ -304,10 +296,7 @@ const useMultisig = () => {
         wasmAccount: localAccount,
         name: previousAccount.name,
         components: previousAccount.components,
-        multisig: {
-          config: previousMultisig.config,
-          proposals: multisig.listProposals(),
-        },
+        multisig: withProposals(previousMultisig, multisig.listProposals()),
         updatedAt: lastSyncTime,
       });
       updateAccount(account);
