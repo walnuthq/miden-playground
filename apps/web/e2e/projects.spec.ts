@@ -14,11 +14,16 @@ import {
   saveProjectAs,
   switcher,
 } from "./projects-menu";
-import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
+import {
+  logBrowserErrors,
+  startTutorial,
+  TRANSACTION_TIMEOUT,
+} from "./tutorial";
 
 const tutorial2 = "Transfer assets between wallets";
-// On Testnet, with an account in its state from the start.
+// On Testnet, with an account from the start.
 const tutorial10 = "Foreign procedure invocation";
+const tutorial10Id = "foreign-procedure-invocation";
 
 // Waits for the app to be live on `network` after a switch to it: the switch
 // replaces the page with the app shell, whose badge names the new network
@@ -388,30 +393,33 @@ test("a deploy still running doesn't reach the next workspace", async ({
   ).toHaveCount(0);
 });
 
-// The tutorial snapshot saved when leaving it: its app state and its store,
-// read from the saved projects' database (tutorials have no `meta` entry).
+// The tutorial snapshot saved when leaving it: its app state, its store and
+// when it was saved, read from the saved projects' database.
 const savedTutorial = (page: Page, id: string) =>
   page.evaluate(
     (id) =>
-      new Promise<{ state: string; store: string }>((resolve, reject) => {
-        const open = indexedDB.open("PlaygroundProjects");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const database = open.result;
-          const get = database
-            .transaction("projects")
-            .objectStore("projects")
-            .get(`tutorial:${id}`);
-          get.onsuccess = () => {
-            database.close();
-            if (!get.result) {
-              reject(new Error(`No saved tutorial "${id}".`));
-              return;
-            }
-            resolve({ state: get.result.state, store: get.result.store });
+      new Promise<{ state: string; store: string; savedAt: number }>(
+        (resolve, reject) => {
+          const open = indexedDB.open("PlaygroundProjects");
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const database = open.result;
+            const get = database
+              .transaction("projects")
+              .objectStore("projects")
+              .get(`tutorial:${id}`);
+            get.onsuccess = () => {
+              database.close();
+              if (!get.result) {
+                reject(new Error(`No saved tutorial "${id}".`));
+                return;
+              }
+              const { state, store, savedAt } = get.result;
+              resolve({ state, store, savedAt });
+            };
           };
-        };
-      }),
+        },
+      ),
     id,
   );
 
@@ -426,6 +434,12 @@ const savedTutorial = (page: Page, id: string) =>
 // Contract` is listed (its store is imported). The test asserts the submit was
 // answered after the import, then that nothing of the deploy shows up in the
 // tutorial or in its saved store.
+//
+// Starting tutorial 10 has the API compile its scripts, which took 8 of that
+// deadline's 10 s (production, 2026-12-22). So the test starts it beforehand
+// and resumes it for the switch: its scripts and its account come from its
+// snapshot. Resuming asks the API for the scripts too, for the state to fall
+// back on, hence the API cut meanwhile.
 test("a deploy that succeeds after leaving its example doesn't reach the next workspace", async ({
   page,
 }) => {
@@ -470,6 +484,12 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
     importedBeforeSubmit = imported;
     await route.continue();
   });
+  await startTutorial(page, tutorial10);
+  await expect(counterLinks).toHaveCount(1, { timeout: 60_000 });
+  // Saves the tutorial, as it leaves it.
+  await startExample(page);
+  await proverStarted;
+  // Awaited from here, so that starting the tutorial doesn't use up its timeout.
   const submitAnswer = page
     .waitForResponse((response) => SUBMIT_ROUTE.test(response.url()), {
       timeout: 120_000,
@@ -478,9 +498,13 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
       (response) => response.status(),
       () => null,
     );
-  await startExample(page);
-  await proverStarted;
 
+  // The requests that start a tutorial's scripts: a template's, an example's.
+  for (const url of ["**/scripts", "**/scripts/examples/*"]) {
+    await page.route(url, (route) =>
+      route.request().method() === "POST" ? route.abort() : route.fallback(),
+    );
+  }
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "Tutorials" }).click();
   // Dexie's message, when a store it holds open is to be deleted.
@@ -491,7 +515,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   await storeDeleted;
   releaseProver();
   await expect(switcher(page)).toContainText(tutorial10, { timeout: 60_000 });
-  // The tutorial's own Counter Contract, in its state from the start.
+  // The tutorial's own Counter Contract, in its snapshot.
   await expect(counterLinks).toHaveCount(1, { timeout: 60_000 });
   imported = true;
   expect(await submitAnswer, "the node never answered the submit").toBe(200);
@@ -525,6 +549,7 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   // Leaving the tutorial saves its snapshot, whose store lists accounts by
   // id (hex, as the app state's accounts do): none may be missing from the
   // state, which the deploy's account would be.
+  const resumed = await savedTutorial(page, tutorial10Id);
   await switcher(page).click();
   await page.getByRole("menuitem", { name: "New Testnet sandbox" }).click();
   await expect(switcher(page)).toContainText("Testnet sandbox", {
@@ -533,9 +558,10 @@ test("a deploy that succeeds after leaving its example doesn't reach the next wo
   await expect(networkBadge(page)).toContainText(/#\d+/, {
     timeout: TRANSACTION_TIMEOUT,
   });
-  const { state, store } = await savedTutorial(
-    page,
-    "foreign-procedure-invocation",
+  const { state, store, savedAt } = await savedTutorial(page, tutorial10Id);
+  // Not the snapshot the tutorial was resumed from.
+  expect(savedAt, "leaving the tutorial didn't save it again").toBeGreaterThan(
+    resumed.savedAt,
   );
   const normalize = (id: string) => id.toLowerCase().replace(/^0x/, "");
   const stateIds = new Set(
