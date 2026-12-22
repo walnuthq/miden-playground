@@ -3,7 +3,9 @@ import { bindings, defineConfig, exports } from "cf/config";
 // Production's settings, and the local ones, which are what every command uses
 // without `--mode production`: `cf dev` can't reach production's database. The
 // local name only matters if someone deploys without the mode: that makes a
-// separate Worker instead of overwriting production with local values.
+// separate Worker instead of overwriting production with local values. But
+// `cf deploy --prebuilt` ships the last build in the mode it was made with, and
+// `pnpm build` makes production's.
 const PRODUCTION = {
   name: "miden-playground-api",
   // Deploys attach the custom domains listed here.

@@ -21,6 +21,7 @@ Before working in one of these areas, read its file in `docs/claude/`. Their rul
 - `apps/web/cloudflare.config.ts`, `apps/web/vite.config.ts` and its build plugins, Vite/Para/SDK bumps, testing the built app: `vite-build.md`.
 - `apps/api/db/schema.ts` (every change ships with its migration), D1 and R2 (`apps/api/db/packages.ts`, `lib/masp-store.ts`), Drizzle migrations, `drizzle-kit` bumps: `database-migrations.md`.
 - `.env*` files, `.dev.vars`: `environment-variables.md`.
+- `apps/api/cloudflare.config.ts`, `apps/api/wrangler.config.ts`: `environment-variables.md`, `database-migrations.md`.
 - Node scripts, `process.loadEnvFile`, the root `build`/`dev`/`typecheck` scripts (`pnpm -r`), `pnpm add`/`remove`, Node and `@types/node` bumps: `node-tooling.md`.
 
 # Rules that bite outside their area

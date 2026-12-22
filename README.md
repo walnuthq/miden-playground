@@ -43,12 +43,12 @@ pnpm dev
 
 Every variable is optional locally: unset ones fall back to local defaults (localhost services), or disable the feature (Para, analytics). Each app documents its variables in a committed `.env.example`, to copy to `.env.local` for local overrides:
 
-|                   | `apps/web` (Vite SPA + Worker)             | `apps/api` (Hono on Workers)                                                          | `apps/status-page` (Vite, probe scripts)                     |
-| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Local overrides   | `.env.local`                               | `.env.local`                                                                          | `.env.local`                                                 |
-| Local defaults    | `lib/constants.ts`                         | `LOCAL` in `cloudflare.config.ts`                                                     | `scripts/probe.ts`, `vite.config.ts`                         |
-| Production values | `.env.production`, inlined by `vite build` | `PRODUCTION` in `cloudflare.config.ts`, `WRITES_PAUSED` as a secret                   | `env` in `deploy-status-page.yml`, Slack webhook as a secret |
-| Types             | `vite-env.d.ts`                            | generated from `cloudflare.config.ts` by `pnpm typecheck`; the secret in `lib/app.ts` | `process-env.d.ts`                                           |
+|                   | `apps/web` (Vite SPA + Worker)             | `apps/api` (Hono on Workers)                                                                                 | `apps/status-page` (Vite, probe scripts)                     |
+| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Local overrides   | `.env.local`                               | `.env.local`                                                                                                 | `.env.local`                                                 |
+| Local defaults    | `lib/constants.ts`                         | `LOCAL` in `cloudflare.config.ts`                                                                            | `scripts/probe.ts`, `vite.config.ts`                         |
+| Production values | `.env.production`, inlined by `vite build` | `PRODUCTION` in `cloudflare.config.ts`, `WRITES_PAUSED` as a secret                                          | `env` in `deploy-status-page.yml`, Slack webhook as a secret |
+| Types             | `vite-env.d.ts`                            | generated from `cloudflare.config.ts` by `pnpm typecheck`; the secret and the rate limiter's in `lib/app.ts` | `process-env.d.ts`                                           |
 
 Keep an app's files in sync when adding a variable. `apps/web/.dev.vars` only holds the Worker's `ANALYTICS_HOSTNAME`, for `pnpm dev`; the app's `VITE_*` variables come from the `.env` files (local `.env*.local` files with the old `NEXT_PUBLIC_*` names are silently ignored, so the app falls back to its defaults). Don't add one to `apps/api`: `cf dev` ignores `.env` files there when a `.dev.vars` exists.
 
@@ -84,6 +84,8 @@ Both apps run on [Cloudflare Workers](https://workers.cloudflare.com/) and are d
 - [`deploy-api-cloudflare.yml`](.github/workflows/deploy-api-cloudflare.yml) applies the pending database migrations, then deploys the `miden-playground-api` Worker (`cf deploy --mode production`). Its variables, D1 and R2 bindings, and custom domain are in `apps/api/cloudflare.config.ts`.
 
 Both workflows can also be run manually (_Run workflow_ in the Actions tab), and need the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. The token needs the D1 Edit permission, for the api workflow's migrations.
+
+The API's Worker declares its Durable Object under `exports`, and Cloudflare refuses a later deploy that goes back to Wrangler's `migrations`. To return it to Wrangler, restore `apps/api/wrangler.jsonc` with `"exports": { "RateLimiter": { "type": "durable-object", "storage": "sqlite" } }` in place of `migrations`.
 
 ### Database migrations
 
