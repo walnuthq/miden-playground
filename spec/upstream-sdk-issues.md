@@ -12,7 +12,7 @@ A running log of every workaround the playground carries because of one of the M
 | `@miden-sdk/vite-plugin`              | 0.19.2    | `0xMiden/web-sdk`                                          |
 | `@openzeppelin/miden-multisig-client` | 0.21.0    | `OpenZeppelin/guardian` (`packages/miden-multisig-client`) |
 
-Next to them: Para 3.33.0 (`@getpara/*`), Bread Wallet 1.19.6 (on SDK 0.19.2), Vite 8.4.4. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0, 0.19.1 or 0.19.2.
+Next to them: Para 3.33.0 (`@getpara/*`), Bread Wallet 1.19.7 (on SDK 0.19.2), Vite 8.4.4. api-compile assembles on `miden-assembly` 0.36.6 and `miden-protocol` 0.19.0 (`miden-source-code-verification#169`; the SDK's own assembler is 0.36.3 on the same protocol). The statuses below are for 0.18.2 unless they name 0.19.0, 0.19.1 or 0.19.2.
 
 ## How to read this
 
@@ -113,6 +113,7 @@ What each release and pass changed for this list. The detail of each fix is unde
   - _Its one fix doesn't reach us:_ a transaction recorded with `insertPending` is no longer discarded as stale when Guardian is slow to submit it (`web-sdk#741`, `rust-sdk#2866`). We don't call it: `multisig.executeProposal` executes and submits from the playground's own client.
   - _Local e2e (2026-12-17, Mainnet excluded):_ 110 passed, 6 flaky, 11 failed on a connection that dropped during the run; each of those 17 then passed on a rerun. The Miden Bank example took the longest: one rerun failed on a Testnet submit timeout, another on Bread 1.19.5 not consuming a delivered private note while its Guardian was "still settling the previous delta".
   - _Bread:_ 1.19.6 (SDK 0.19.2), pinned on 2026-12-21. Local e2e, Mainnet excluded: 170 passed, 3 flaky, none failed, with no e2e change. The Miden Bank example's first try timed out waiting for Bread's balance after the private resent withdrawal, during testnet note-transport timeouts (`FetchNotes` `DeadlineExceeded` in the trace). It passed on retry, and that step passed in 3 more runs. Both Mainnet specs passed on the in-place QA profile (`--workers=1`).
+  - _Bread:_ 1.19.7 (SDK 0.19.2), pinned on 2026-12-22. Local e2e, Mainnet excluded, with no e2e change: every test passed, over two runs. In the first, 125 passed, 1 was flaky and 47 failed, all of them still running when the Mac was put to sleep five minutes in, or started after it: OrbStack paused the compile service, which then answered `too many requests in progress`. The 47 were rerun: 46 passed, and tutorial 8 passed on retry. Its first try failed while funding the wallet: Bread didn't solve the Testnet faucet's proof of work within its 30 s limit, in code that is the same in 1.19.6 (the wallet's sources at both tags). Both Mainnet specs passed on the in-place QA profile (`--workers=1`).
 
 ## `@miden-sdk/miden-sdk`
 
