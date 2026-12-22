@@ -10,12 +10,11 @@
     "lint": "oxlint && oxfmt --check",
     "format": "oxlint --fix && oxfmt",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./test/worker-modules.ts --test 'lib/**/*.test.ts' 'db/**/*.test.ts' 'routes/**/*.test.ts' 'scripts/**/*.test.ts' '*.test.ts'",
+    "test": "node --import ./test/worker-modules.ts --test 'lib/**/*.test.ts' 'db/**/*.test.ts' 'routes/**/*.test.ts' '*.test.ts'",
     "cf-typegen": "wrangler types --env-file .env.example --strict-vars=false cloudflare-env.d.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply DB --env production --remote",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --force",
-    "copy-from-postgres": "node scripts/copy-from-postgres.ts",
     "templates:check": "node scripts/check-templates.ts",
     "masm:verify": "node scripts/check-masm-library.ts"
   },
@@ -27,10 +26,8 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "@types/pg": "8.23.1",
     "@workspace/typescript-config": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
-    "pg": "8.23.1",
     "typescript": "7.1.2",
     "wrangler": "4.176.0"
   }

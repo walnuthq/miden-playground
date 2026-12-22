@@ -1,6 +1,6 @@
 # Database migrations
 
-The API's scripts are in D1, Cloudflare's SQLite (`apps/api/db/schema.ts`, `drizzle-orm/sqlite-core`), and their compiled packages in the R2 bucket `MASPS`. Drizzle generates the migrations (`apps/api/drizzle`); Wrangler applies them and never reads `snapshot.json`. README "Database migrations" has the rules, `spec/api-on-d1.md` the decisions.
+The API's scripts are in D1, Cloudflare's SQLite (`apps/api/db/schema.ts`, `drizzle-orm/sqlite-core`), and their compiled packages in the R2 bucket `miden-playground-masp` (binding `MASPS`). Drizzle generates the migrations (`apps/api/drizzle`); Wrangler applies them and never reads `snapshot.json`. README "Database migrations" has the rules, `docs/adr/0001-scripts-in-d1-compiled-packages-in-r2.md` the decisions and what was accepted.
 
 - Every change to `apps/api/db/schema.ts` ships with its migration: `pnpm db:generate --name <what_it_does>` in `apps/api`, committed unedited unless it needs a data step. No one-off migration scripts, and no DDL through `wrangler d1 execute --remote`: a data backfill goes in the migration's SQL.
 - `pnpm db:migrate:local` migrates the local database (`pnpm dev` runs it first; `wrangler dev` alone never migrates, and every script route then answers 500). `pnpm db:migrate` migrates production: the deploy workflow runs it, before `wrangler deploy`, with the Cloudflare token (D1 Edit).
