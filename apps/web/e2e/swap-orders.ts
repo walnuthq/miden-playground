@@ -1,10 +1,15 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { rename, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   createWallet,
-  MOCK_ACCOUNT_URL,
+  goToPage,
+  MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
+  openAccount,
 } from "./mock-chain";
+import { openSynced } from "./projects-menu";
 import { act, settled, submitDialog } from "./settled";
 
 // Swap orders on a MockChain sandbox (spec/dex-tutorial.md): two 6-decimal
@@ -17,44 +22,6 @@ export const fieldButton = (dialog: Locator, label: string) =>
   dialog
     .getByText(label, { exact: true })
     .locator("xpath=following::button[1]");
-
-// Opens one of the sidebar's pages without a reload, which would start the
-// Miden client again (README.md, "Mobile": a couple of seconds locally, about
-// 30 s in WebKit against production). On a phone the sidebar is a sheet,
-// opened first; following a link closes it.
-export const goToPage = async (
-  page: Page,
-  title: "Accounts" | "Notes",
-  url: RegExp,
-) => {
-  const link = page
-    .locator('[data-sidebar="sidebar"]')
-    .getByRole("link", { name: title, exact: true })
-    .filter({ visible: true });
-  // A toggle can land while the sheet animates or a toast covers it: retried.
-  await expect(async () => {
-    if ((await link.count()) === 0) {
-      await page
-        .locator("header")
-        .getByRole("button", { name: "Toggle Sidebar" })
-        .click({ timeout: 5_000 });
-    }
-    await link.first().click({ timeout: 5_000 });
-  }).toPass({ timeout: 60_000 });
-  await expect(page).toHaveURL(url);
-  await expect(
-    page.locator('[data-sidebar="sidebar"][data-mobile="true"]'),
-  ).toBeHidden();
-};
-
-export const openAccount = async (page: Page, name: string) => {
-  await goToPage(page, "Accounts", /\/accounts$/);
-  await page.getByRole("cell", { name, exact: true }).click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
-  await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(
-    new RegExp(`^Name\\s*${name}$`),
-  );
-};
 
 // The open account's balance of the token whose faucet is `faucet`: the last
 // cell of its assets row, which reads "<symbol> (<faucet name>) … <amount>".
@@ -164,7 +131,7 @@ export const consumeAllNotes = async (
 };
 
 // The start-up state above, built through the UI.
-export const setUpSwapAccounts = async (page: Page) => {
+const setUpSwapAccounts = async (page: Page) => {
   await createFaucet(page, "MDN Faucet", "MDN");
   await createFaucet(page, "GLD Faucet", "GLD");
   for (const name of ["Wallet A", "Wallet B", "Wallet C"]) {
@@ -190,6 +157,37 @@ export const setUpSwapAccounts = async (page: Page) => {
       timeout: MOCK_TIMEOUT,
     });
     await consumeAllNotes(page, wallet, 1);
+  }
+  await expectBalances(page, "Wallet A", { "MDN Faucet": "1,000" });
+  await expectBalances(page, "Wallet B", { "GLD Faucet": "1,000" });
+};
+
+const openSandbox = (page: Page) =>
+  openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
+
+// Opens the app on the start-up state above. The UI takes 15 s to build it, more
+// on a phone, so the first test of a run saves it (the app's local storage, the
+// client's store and its chain) and the next ones start from it, on any engine.
+// Two tests that start together both build it. It's kept in the run's output
+// folder, which the next run empties, so it never outlives a build of the app
+// or a version of the SDK for long.
+export const openSwapAccounts = async (page: Page) => {
+  const { outputDir } = test.info().project;
+  const saved = path.join(outputDir, "swap-accounts.json");
+  if (await stat(saved).catch(() => null)) {
+    await page.context().setStorageState(saved);
+    await openSandbox(page);
+  } else {
+    await openSandbox(page);
+    await setUpSwapAccounts(page);
+    // Saved with the app closed, so that no sync is writing.
+    await page.goto("about:blank");
+    const state = await page.context().storageState({ indexedDB: true });
+    // Renamed into place: another test never reads half a file.
+    const partial = `${saved}.${test.info().testId}`;
+    await writeFile(partial, JSON.stringify(state));
+    await rename(partial, saved);
+    await openSandbox(page);
   }
   await expectBalances(page, "Wallet A", { "MDN Faucet": "1,000" });
   await expectBalances(page, "Wallet B", { "GLD Faucet": "1,000" });

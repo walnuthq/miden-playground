@@ -1,10 +1,9 @@
 import { expect, type Page } from "@playwright/test";
-import { expectMockChainBadge, MOCK_TIMEOUT } from "./mock-chain";
+import { expectMockChainBadge, MOCK_TIMEOUT, openAccount } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import {
   expectBalances,
   fillOrder,
-  openAccount,
   openOrderNote,
   placeOrder,
 } from "./swap-orders";

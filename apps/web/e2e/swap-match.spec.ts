@@ -3,6 +3,7 @@ import {
   MOCK_CHAIN_BADGE,
   MOCK_TIMEOUT,
   newMockChainSandbox,
+  openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { setTabHidden } from "./node-health";
@@ -15,19 +16,18 @@ import {
   fieldButton,
   fillOrder,
   matchOrders,
-  openAccount,
   openMatchForm,
   openOrderNote,
   openOrderNoteOf,
+  openSwapAccounts,
   orderStatus,
   placeOrder,
-  setUpSwapAccounts,
 } from "./swap-orders";
 import { logBrowserErrors } from "./tutorial";
 
 // spec/dex-tutorial.md, PR C: matching two swap orders (PSWAP notes) on the
 // MockChain sandbox the test starts on, after creating two faucets and three
-// wallets through the UI (e2e/swap-orders.ts). Apart from swap-orders.spec.ts
+// wallets (`openSwapAccounts`, e2e/swap-orders.ts). Apart from swap-orders.spec.ts
 // so that two workers share the four tests.
 
 const MDN = "MDN Faucet";
@@ -39,9 +39,7 @@ test("swap orders: match two orders through a third wallet", async ({
   page,
 }) => {
   logBrowserErrors(page);
-  // The empty sandbox the test starts on: no counter packages needed.
-  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
-  await setUpSwapAccounts(page);
+  await openSwapAccounts(page);
 
   await test.step("an order with nothing on the other side has no Match orders", async () => {
     await placeOrder(page, {
@@ -203,9 +201,7 @@ test("swap orders: a consumed order leaves Match orders; remainders matched afte
   page,
 }) => {
   logBrowserErrors(page);
-  // The empty sandbox the test starts on: no counter packages needed.
-  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
-  await setUpSwapAccounts(page);
+  await openSwapAccounts(page);
 
   await test.step("an order consumed a moment ago isn't offered to a match", async () => {
     await placeOrder(page, {

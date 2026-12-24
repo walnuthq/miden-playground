@@ -9,6 +9,22 @@ export const switcher = (page: Page) =>
     .locator('[data-sidebar="sidebar"]')
     .getByRole("button", { name: /Miden Playground/ });
 
+// Opens the sidebar where it's a sheet: on a phone, or a narrow window. Toasts
+// show at the top there, over the header and the top of the page, and one under
+// the mouse stays, which rests where it last clicked. From here on clicks and
+// the mouse go through them, until the next page load: a click would wait for
+// each to go (3 s), or time out. They can still be read.
+export const toggleSidebar = async (page: Page) => {
+  await page.addStyleTag({
+    content:
+      "[data-sonner-toaster], [data-sonner-toaster] * { pointer-events: none !important }",
+  });
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Toggle Sidebar" })
+    .click({ timeout: 5_000 });
+};
+
 export const networkBadge = (page: Page) =>
   page.locator('header [data-slot="badge"]');
 // The badge on Testnet: what to wait for after a switch to it, since the

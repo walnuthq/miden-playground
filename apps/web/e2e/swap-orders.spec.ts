@@ -3,6 +3,8 @@ import {
   MOCK_CHAIN_BADGE,
   MOCK_TIMEOUT,
   newMockChainSandbox,
+  goToPage,
+  openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { setTabHidden } from "./node-health";
@@ -13,17 +15,15 @@ import {
   expectBalances,
   fieldButton,
   fillOrder,
-  goToPage,
-  openAccount,
   openCurrentNote,
   openFillForm,
   openOrderNote,
   openPreview,
+  openSwapAccounts,
   openSwapOrderForm,
   orderStatus,
   pickFiller,
   placeOrder,
-  setUpSwapAccounts,
 } from "./swap-orders";
 import { logBrowserErrors } from "./tutorial";
 
@@ -38,11 +38,7 @@ test("swap orders: place, fill part, collect the payback, cancel the rest", asyn
   page,
 }) => {
   logBrowserErrors(page);
-  // The empty sandbox the test starts on: no counter packages needed.
-  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
-  await test.step("set up two faucets and three wallets", async () => {
-    await setUpSwapAccounts(page);
-  });
+  await openSwapAccounts(page);
 
   await test.step("the swap form refuses what it can't place", async () => {
     const dialog = await openSwapOrderForm(page, "Wallet A");
@@ -214,9 +210,7 @@ test("swap orders: an open order survives a reload and a saved project", async (
   page,
 }) => {
   logBrowserErrors(page);
-  // The empty sandbox the test starts on: no counter packages needed.
-  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
-  await setUpSwapAccounts(page);
+  await openSwapAccounts(page);
 
   await test.step("a fractional fill: 10.5 GLD against 100 MDN for 25 GLD", async () => {
     await placeOrder(page, {

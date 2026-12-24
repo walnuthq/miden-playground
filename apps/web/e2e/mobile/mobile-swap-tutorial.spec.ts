@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { expectMockChainBadge, MOCK_TIMEOUT } from "../mock-chain";
 import { test } from "../mock-chain-start";
 import {
@@ -28,10 +28,6 @@ import {
 // (mobile-small): every page it visits and the panel's steps fit the screen.
 // The swap, fill and match dialogs are checked by mobile-swap-orders.spec.ts;
 // the desktop spec covers leaving and resuming the tutorial.
-// On a phone toasts show at the top, over the header's sidebar toggle, and a
-// toast under the mouse stays (Playwright's mouse rests where it last
-// clicked): moved away from them, they expire.
-const leaveToasts = (page: Page) => page.mouse.move(1, 300);
 
 test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
   logBrowserErrors(page);
@@ -48,7 +44,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
 
   await test.step("2. place an order", async () => {
     await closePanel(page, 2);
-    await leaveToasts(page);
     await placeOrder(page, {
       account: "Wallet A",
       offered: "MDN",
@@ -65,7 +60,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
 
   await test.step("3. read the order", async () => {
     await closePanel(page, 3);
-    await leaveToasts(page);
     await openOrderNote(page);
     await expectNoHorizontalOverflow(page);
     await openPanel(page);
@@ -75,7 +69,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
 
   await test.step("4. fill part of it", async () => {
     await closePanel(page, 4);
-    await leaveToasts(page);
     await fillOrder(page, {
       account: "Wallet B",
       amount: "10",
@@ -90,7 +83,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
 
   await test.step("5. collect the payback", async () => {
     await closePanel(page, 5);
-    await leaveToasts(page);
     await consumeAllNotes(page, "Wallet A", 1);
     await expectNoHorizontalOverflow(page);
     await openPanel(page);
@@ -100,7 +92,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
 
   await test.step("6. cancel the remainder", async () => {
     await closePanel(page, 6);
-    await leaveToasts(page);
     await openOrderNote(page);
     await expect(page.getByRole("row", { name: /^Fill round/ })).toContainText(
       "1",
@@ -114,7 +105,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
 
   await test.step("7. two opposite orders", async () => {
     await closePanel(page, 7);
-    await leaveToasts(page);
     await placeOrder(page, {
       account: "Wallet A",
       offered: "MDN",
@@ -122,7 +112,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
       requested: "GLD",
       requestedAmount: "25",
     });
-    await leaveToasts(page);
     await placeOrder(page, {
       account: "Wallet B",
       offered: "GLD",
@@ -137,7 +126,6 @@ test("mobile: tutorial 15, trade assets with swap orders", async ({ page }) => {
 
   await test.step("8. match them, then the ending", async () => {
     await closePanel(page, 8);
-    await leaveToasts(page);
     await openOrderNoteOf(page, {
       creator: "Wallet A",
       offers: "100 MDN",

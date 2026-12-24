@@ -3,9 +3,10 @@ import { compileAndWait, waitForEditorText } from "../editor";
 import { componentRow, invoke, invokeAndSubmit } from "../example";
 import {
   expectMockChainBadge,
-  MOCK_ACCOUNT_URL,
+  goToPage,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
+  openAccount,
 } from "../mock-chain";
 import { test } from "../mock-chain-start";
 import { submitDialog } from "../settled";
@@ -42,18 +43,6 @@ const expectCount = async (page: Page, count: number) => {
   }).toPass({ timeout: MOCK_TIMEOUT });
 };
 
-const openAccount = async (page: Page) => {
-  await page.goto("/accounts");
-  // The row's link is the account's ID.
-  await page
-    .getByRole("row")
-    .filter({ hasText: ACCOUNT_NAME })
-    .getByRole("link")
-    .first()
-    .click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
-};
-
 test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
@@ -83,7 +72,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
 
   await test.step("2. deploy it upgradable", async () => {
     await closePanel(page, 2);
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts", /\/accounts$/);
     await page.getByRole("button", { name: "Create new account" }).click();
     await page.getByRole("menuitem", { name: "Deploy account" }).click();
     const dialog = page
@@ -103,7 +92,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
 
   await test.step("3. increment it once", async () => {
     await closePanel(page, 3);
-    await openAccount(page);
+    await openAccount(page, ACCOUNT_NAME);
     await page.getByRole("tab", { name: "Components" }).click();
     await expectNoHorizontalOverflow(page);
     await invokeAndSubmit(page, "increment_count", MOCK_SUBMIT);
@@ -127,7 +116,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
 
   await test.step("5. the account runs an older build", async () => {
     await closePanel(page, 5);
-    await openAccount(page);
+    await openAccount(page, ACCOUNT_NAME);
     const notice = page.getByRole("alert").filter({
       hasText: `This account runs an older build of ${SCRIPT_NAME}`,
     });

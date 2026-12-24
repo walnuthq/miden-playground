@@ -15,11 +15,11 @@ import {
   expectNewMockChainSandbox,
   failChainSaves,
   holdNextChainSave,
-  MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
   newMockChainSandbox,
+  openAccount,
   syncDuringImports,
   syncsDuringImports,
   watchImports,
@@ -52,15 +52,6 @@ import {
 // other they take 8 min, more than the rest of the run needs. Each has its own
 // sandbox.
 test.describe.configure({ mode: "parallel" });
-
-const openAccount = async (page: Page, name: string) => {
-  await page.goto("/accounts");
-  await page.getByRole("cell", { name, exact: true }).click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
-  await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(
-    new RegExp(`^Name\\s*${name}$`),
-  );
-};
 
 // The wallet's MDN amount, the last cell of its assets table's row. The row's
 // text runs its cells together ("MDN1,000"), so match the faucet's name.

@@ -1,8 +1,10 @@
 import { expect } from "@playwright/test";
 import {
   expectMockChainBadge,
+  goToPage,
   leaveAndResume,
   MOCK_TIMEOUT,
+  openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import {
@@ -11,9 +13,7 @@ import {
   consumeAllNotes,
   expectBalances,
   fillOrder,
-  goToPage,
   matchOrders,
-  openAccount,
   openOrderNote,
   orderStatus,
   placeOrder,

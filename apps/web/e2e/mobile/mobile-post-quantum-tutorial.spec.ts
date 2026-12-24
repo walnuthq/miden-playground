@@ -1,10 +1,11 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { compileAndWait, waitForEditorText } from "../editor";
 import {
   expectMockChainBadge,
-  MOCK_ACCOUNT_URL,
+  goToPage,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
+  openAccount,
 } from "../mock-chain";
 import { test } from "../mock-chain-start";
 import { submitDialog } from "../settled";
@@ -38,18 +39,6 @@ import {
 const WALLET = "Phone Wallet";
 const SCRIPT_NAME = "rotatable-auth";
 
-const openWallet = async (page: Page) => {
-  await page.goto("/accounts");
-  // The row's link is the account's ID.
-  await page
-    .getByRole("row")
-    .filter({ hasText: WALLET })
-    .getByRole("link")
-    .first()
-    .click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
-};
-
 test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async ({
   page,
 }) => {
@@ -75,7 +64,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
 
   await test.step("2. its page", async () => {
     await closePanel(page, 2);
-    await openWallet(page);
+    await openAccount(page, WALLET);
     await expect(signatureSchemeRow(page)).toContainText("ECDSA");
     await expectNoHorizontalOverflow(page);
     await page.getByRole("tab", { name: "Components" }).click();
@@ -87,7 +76,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
 
   await test.step("3. create the Rotatable Single Sig and compile it", async () => {
     await closePanel(page, 3);
-    await page.goto("/scripts");
+    await goToPage(page, "Scripts", /\/scripts$/);
     await page.getByRole("button", { name: "Create new script" }).click();
     const dialog = page
       .getByRole("dialog")
@@ -111,7 +100,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
 
   await test.step("4. upgrade the wallet to it", async () => {
     await closePanel(page, 4);
-    await openWallet(page);
+    await openAccount(page, WALLET);
     await page.getByRole("button", { name: "Upgrade", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
     await selectOption(page, "Auth Component", SCRIPT_NAME);
@@ -165,7 +154,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
 
   await test.step("6. the result", async () => {
     await closePanel(page, 6);
-    await openWallet(page);
+    await openAccount(page, WALLET);
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*3$/);
     const bar = page.getByRole("button", { name: "Open tutorial" });
     if (await bar.isVisible()) {

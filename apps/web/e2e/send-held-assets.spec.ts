@@ -4,6 +4,7 @@ import {
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
   newMockChainSandbox,
+  openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { submitDialog } from "./settled";
@@ -26,14 +27,6 @@ const createFaucet = async (page: Page) => {
   await dialog.getByLabel("Token symbol").fill("TOK");
   await dialog.getByLabel("Decimals").fill("2");
   await submitDialog(dialog, "Create", MOCK_SUBMIT);
-};
-
-const openAccount = async (page: Page, name: string) => {
-  await page.goto("/accounts");
-  await page.getByRole("cell", { name, exact: true }).click();
-  await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(
-    new RegExp(`^Name\\s*${name}$`),
-  );
 };
 
 const previewAndSubmit = async (page: Page, dialogName: RegExp) => {

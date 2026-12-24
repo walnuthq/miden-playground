@@ -13,7 +13,7 @@ import {
   expectWithinWidth,
 } from "./mobile/layout";
 import { test as mockChainTest } from "./mock-chain-start";
-import { clickProjectsItem } from "./projects-menu";
+import { clickProjectsItem, toggleSidebar } from "./projects-menu";
 import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -80,10 +80,7 @@ test("a project link opens the scripts as copies and imports the accounts", asyn
     // On a phone the switcher is in the sidebar's sheet, which closes for
     // the dialog.
     await atPhoneWidth(page, async () => {
-      await page
-        .locator("header")
-        .getByRole("button", { name: "Toggle Sidebar" })
-        .click();
+      await toggleSidebar(page);
       const sidebar = page.locator(
         '[data-sidebar="sidebar"][data-mobile="true"]',
       );
