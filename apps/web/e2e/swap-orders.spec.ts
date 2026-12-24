@@ -3,11 +3,11 @@ import {
   MOCK_CHAIN_BADGE,
   MOCK_TIMEOUT,
   newMockChainSandbox,
-  goToPage,
   openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { setTabHidden } from "./node-health";
+import { goToPage } from "./projects-menu";
 import { clickProjectsItem, openSynced, switcher } from "./projects-menu";
 import {
   cancelOrder,
@@ -172,7 +172,7 @@ test("swap orders: place, fill part, collect the payback, cancel the rest", asyn
     await expect(
       page.getByRole("button", { name: "Cancel order" }),
     ).toHaveCount(0);
-    await goToPage(page, "Notes", /\/notes$/);
+    await goToPage(page, "Notes");
     const orders = page.getByRole("row").filter({ hasText: "pswap" });
     await expect(orders).toHaveCount(1);
     await expect(orders).toContainText("Committed");

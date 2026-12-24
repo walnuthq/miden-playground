@@ -3,12 +3,12 @@ import { compileAndWait, waitForEditorText } from "../editor";
 import { componentRow, invoke, invokeAndSubmit } from "../example";
 import {
   expectMockChainBadge,
-  goToPage,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
   openAccount,
 } from "../mock-chain";
 import { test } from "../mock-chain-start";
+import { goToPage } from "../projects-menu";
 import { submitDialog } from "../settled";
 import {
   logBrowserErrors,
@@ -72,7 +72,7 @@ test("mobile: tutorial 13, upgrade a contract", async ({ page }) => {
 
   await test.step("2. deploy it upgradable", async () => {
     await closePanel(page, 2);
-    await goToPage(page, "Accounts", /\/accounts$/);
+    await goToPage(page, "Accounts");
     await page.getByRole("button", { name: "Create new account" }).click();
     await page.getByRole("menuitem", { name: "Deploy account" }).click();
     const dialog = page

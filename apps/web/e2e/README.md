@@ -51,7 +51,7 @@ It doesn't cover:
 
 The full run is still needed before merging a change to any of these, to what every transaction goes through, to the app's start, or to the version of the SDK or Bread Wallet.
 
-It isn't offline. It needs the web app and the API, local or those of `PLAYWRIGHT_BASE_URL`: scripts compile on the API, and a new MockChain sandbox gets its counter packages from it. The editor's loader and stylesheet come from a CDN: an outage fails the tests that open it. One test (`para-start.spec.ts`) waits for Para to answer.
+It isn't offline. It needs the web app and the API, local or those of `PLAYWRIGHT_BASE_URL`: scripts compile on the API, and a new MockChain sandbox gets its counter packages from it. The editor comes from a CDN: each run downloads it once and serves it to its other tests (`cdn-cache.ts`), so an outage fails the tests that open it only if it's there from the start. One test (`para-start.spec.ts`) waits for Para to answer.
 
 ## Where a test starts
 
@@ -103,9 +103,9 @@ A test that provokes a failure on purpose does it with its own waits, not these 
 
 ## Moving between pages
 
-A page load starts the Miden client again, which takes 4 to 7 s in a full run. Once the app is open, follow the sidebar's links: `goToPage`, or `openAccount` for an account's page (`mock-chain.ts`). Use `page.goto` or `page.reload` when the load is part of what the test checks.
+A page load starts the Miden client again, which takes 4 to 7 s in a full run. Once the app is open, follow the sidebar's links: `goToPage` (`projects-menu.ts`), or `openAccount` for a MockChain account's page (`mock-chain.ts`). Use `page.goto` or `page.reload` when the load is part of what the test checks.
 
-On a phone toasts show over the header and the top of the page, and a click there waits for them to go. `goToPage` and `toggleSidebar` (`projects-menu.ts`) let clicks through them.
+On a phone toasts show over the header and the top of the page, and a click there waits for them to go. `goToPage` and `toggleSidebar` let clicks through them, until the next page load. `mobile/`'s `navigateWithSidebar` doesn't, on purpose: it checks the button as a user finds it.
 
 ## Mobile
 

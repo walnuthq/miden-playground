@@ -7,6 +7,7 @@ import {
   openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
+import { goToPage } from "./projects-menu";
 import { submitDialog } from "./settled";
 import { logBrowserErrors } from "./tutorial";
 
@@ -63,7 +64,7 @@ const fundWallet = async (page: Page, wallet: string) => {
 };
 
 const deleteFaucet = async (page: Page) => {
-  await page.goto("/accounts");
+  await goToPage(page, "Accounts");
   const row = page.getByRole("row").filter({ hasText: "Token Faucet" });
   await row.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("menuitem", { name: "Delete account" }).click();

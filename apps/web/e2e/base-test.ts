@@ -1,4 +1,5 @@
 import { test as base, type BrowserContext } from "@playwright/test";
+import { cacheCdn } from "./cdn-cache";
 import { fullRunOnly } from "./quick";
 
 // The `test` every spec is built on, in place of Playwright's: directly for one
@@ -31,7 +32,11 @@ const blockPara = (context: BrowserContext) => {
 export const refusesPara = (context: BrowserContext) =>
   withoutPara.has(context);
 
-const testnetTest = base.extend<{ usesPara: boolean; paraBlock: void }>({
+const testnetTest = base.extend<{
+  usesPara: boolean;
+  paraBlock: void;
+  cdnCache: void;
+}>({
   // `test.use({ usesPara: true })` in a spec that needs Para.
   usesPara: [false, { option: true }],
   // Takes `context`, whichever fixture made it: Bread's is a browser of its
@@ -49,6 +54,19 @@ const testnetTest = base.extend<{ usesPara: boolean; paraBlock: void }>({
       browser?.on("context", blockPara);
       await use();
       browser?.off("context", blockPara);
+    },
+    { auto: true },
+  ],
+  // In the same contexts, for every test.
+  cdnCache: [
+    async ({ context }, use, testInfo) => {
+      const cache = (opened: BrowserContext) =>
+        cacheCdn(opened, testInfo.project.outputDir);
+      await cache(context);
+      const browser = context.browser();
+      browser?.on("context", cache);
+      await use();
+      browser?.off("context", cache);
     },
     { auto: true },
   ],

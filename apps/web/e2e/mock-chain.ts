@@ -1,10 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import {
-  networkBadge,
-  openSynced,
-  switcher,
-  toggleSidebar,
-} from "./projects-menu";
+import { goToPage, networkBadge, openSynced, switcher } from "./projects-menu";
 import { submitDialog } from "./settled";
 import {
   expectStep,
@@ -77,34 +72,8 @@ export const newMockChainSandbox = async (page: Page) => {
   await expectNewMockChainSandbox(page);
 };
 
-// Opens one of the sidebar's pages without a reload, which would start the
-// Miden client again (README.md, "Mobile": a couple of seconds locally, about
-// 30 s in WebKit against production). On a phone the sidebar is a sheet,
-// opened first; following a link closes it.
-export const goToPage = async (
-  page: Page,
-  title: "Accounts" | "Notes" | "Scripts",
-  url: RegExp,
-) => {
-  const link = page
-    .locator('[data-sidebar="sidebar"]')
-    .getByRole("link", { name: title, exact: true })
-    .filter({ visible: true });
-  // A toggle can land while the sheet animates: retried.
-  await expect(async () => {
-    if ((await link.count()) === 0) {
-      await toggleSidebar(page);
-    }
-    await link.first().click({ timeout: 5_000 });
-  }).toPass({ timeout: 60_000 });
-  await expect(page).toHaveURL(url);
-  await expect(
-    page.locator('[data-sidebar="sidebar"][data-mobile="true"]'),
-  ).toBeHidden();
-};
-
 export const openAccount = async (page: Page, name: string) => {
-  await goToPage(page, "Accounts", /\/accounts$/);
+  await goToPage(page, "Accounts");
   await page.getByRole("cell", { name, exact: true }).click();
   await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
   await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(

@@ -26,7 +26,7 @@ import {
 import { logBrowserErrors } from "./tutorial";
 
 // spec/dex-tutorial.md, PR C: matching two swap orders (PSWAP notes) on the
-// MockChain sandbox the test starts on, after creating two faucets and three
+// MockChain sandbox the test starts on, with two faucets and three
 // wallets (`openSwapAccounts`, e2e/swap-orders.ts). Apart from swap-orders.spec.ts
 // so that two workers share the four tests.
 

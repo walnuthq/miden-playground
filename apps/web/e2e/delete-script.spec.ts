@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./mock-chain-start";
+import { goToPage } from "./projects-menu";
 import {
   logBrowserErrors,
   selectOption,
@@ -21,7 +22,7 @@ test("deleting a script closes its dialog", async ({ page }) => {
     timeout: TRANSACTION_TIMEOUT,
   });
 
-  await page.goto("/scripts");
+  await goToPage(page, "Scripts");
   const row = page.getByRole("row", { name: new RegExp(name) });
   await row.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("menuitem", { name: "Delete script" }).click();

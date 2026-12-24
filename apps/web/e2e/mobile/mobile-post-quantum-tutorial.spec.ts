@@ -2,12 +2,12 @@ import { expect } from "@playwright/test";
 import { compileAndWait, waitForEditorText } from "../editor";
 import {
   expectMockChainBadge,
-  goToPage,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
   openAccount,
 } from "../mock-chain";
 import { test } from "../mock-chain-start";
+import { goToPage } from "../projects-menu";
 import { submitDialog } from "../settled";
 import {
   changeKeyButton,
@@ -76,7 +76,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
 
   await test.step("3. create the Rotatable Single Sig and compile it", async () => {
     await closePanel(page, 3);
-    await goToPage(page, "Scripts", /\/scripts$/);
+    await goToPage(page, "Scripts");
     await page.getByRole("button", { name: "Create new script" }).click();
     const dialog = page
       .getByRole("dialog")
@@ -101,6 +101,9 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
   await test.step("4. upgrade the wallet to it", async () => {
     await closePanel(page, 4);
     await openAccount(page, WALLET);
+    // On each phone engine, a chain the app saved there loads again.
+    await page.reload();
+    await expectMockChainBadge(page);
     await page.getByRole("button", { name: "Upgrade", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Upgrade Account" });
     await selectOption(page, "Auth Component", SCRIPT_NAME);

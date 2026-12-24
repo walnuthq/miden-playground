@@ -23,9 +23,9 @@ export default defineConfig({
   //     6 workers: 137 and 141 s. 8: 113 and 115 s. 10: 104 and 105 s.
   //   Full suite, on a good connection:
   //     8 workers: 10.0 and 11.1 min (14.2 at 6, recording as before).
-  //     10 workers: not known, its only run was on a bad connection.
+  //     10 workers: 11.2 min, so no faster than 8.
   // On a bad one, `maxFailures` stopped a run at 8 workers too: before suspecting
-  // the count, look for requests to unrelated hosts (Monaco's CDN) that time out.
+  // the count, look for requests to unrelated hosts that time out.
   // The API's rate limit (60 a minute, all workers together) refused nothing.
   fullyParallel: false,
   workers: 8,

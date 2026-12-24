@@ -3,12 +3,12 @@ import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   createWallet,
-  goToPage,
   MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
   openAccount,
 } from "./mock-chain";
+import { goToPage } from "./projects-menu";
 import { openSynced } from "./projects-menu";
 import { act, settled, submitDialog } from "./settled";
 
@@ -46,7 +46,7 @@ export const expectBalances = async (
 };
 
 const createFaucet = async (page: Page, name: string, symbol: string) => {
-  await goToPage(page, "Accounts", /\/accounts$/);
+  await goToPage(page, "Accounts");
   await page.getByRole("button", { name: "Create new account" }).click();
   await page
     .getByRole("menuitem", { name: "Create new fungible faucet" })
@@ -135,7 +135,7 @@ const setUpSwapAccounts = async (page: Page) => {
   await createFaucet(page, "MDN Faucet", "MDN");
   await createFaucet(page, "GLD Faucet", "GLD");
   for (const name of ["Wallet A", "Wallet B", "Wallet C"]) {
-    await goToPage(page, "Accounts", /\/accounts$/);
+    await goToPage(page, "Accounts");
     await createWallet(page, name);
   }
   await mint(page, {
@@ -169,28 +169,35 @@ const openSandbox = (page: Page) =>
 // on a phone, so the first test of a run saves it (the app's local storage, the
 // client's store and its chain) and the next ones start from it, on any engine.
 // Two tests that start together both build it. It's kept in the run's output
-// folder, which the next run empties, so it never outlives a build of the app
-// or a version of the SDK for long.
+// folder, which each run empties as it starts (but in Playwright's UI mode:
+// restart that after a change to the app's stored state).
 export const openSwapAccounts = async (page: Page) => {
-  const { outputDir } = test.info().project;
-  const saved = path.join(outputDir, "swap-accounts.json");
-  if (await stat(saved).catch(() => null)) {
-    await page.context().setStorageState(saved);
-    await openSandbox(page);
+  const context = page.context();
+  const saved = path.join(test.info().project.outputDir, "swap-accounts.json");
+  const isSaved = await stat(saved).then(
+    () => true,
+    () => false,
+  );
+  const partial = `${saved}.${test.info().testId}`;
+  if (isSaved) {
+    await context.setStorageState(saved);
   } else {
     await openSandbox(page);
     await setUpSwapAccounts(page);
     // Saved with the app closed, so that no sync is writing.
     await page.goto("about:blank");
-    const state = await page.context().storageState({ indexedDB: true });
-    // Renamed into place: another test never reads half a file.
-    const partial = `${saved}.${test.info().testId}`;
+    const state = await context.storageState({ indexedDB: true });
     await writeFile(partial, JSON.stringify(state));
-    await rename(partial, saved);
-    await openSandbox(page);
+    // As the next tests will find it.
+    await context.setStorageState(partial);
   }
+  await openSandbox(page);
   await expectBalances(page, "Wallet A", { "MDN Faucet": "1,000" });
   await expectBalances(page, "Wallet B", { "GLD Faucet": "1,000" });
+  if (!isSaved) {
+    // It works. Renamed into place: another test never reads half a file.
+    await rename(partial, saved);
+  }
 };
 
 // "New swap order" from the account's transaction menu.
@@ -234,7 +241,7 @@ export const placeOrder = async (
 // The note page of the account's open order: its row on the Notes page reads
 // the built-in script's name, and isn't consumed.
 export const openOrderNote = async (page: Page) => {
-  await goToPage(page, "Notes", /\/notes$/);
+  await goToPage(page, "Notes");
   const row = page
     .getByRole("row")
     .filter({ hasText: "pswap" })
@@ -301,7 +308,7 @@ export const openOrderNoteOf = async (
     count,
   }: { creator: string; offers: string; count: number },
 ) => {
-  await goToPage(page, "Notes", /\/notes$/);
+  await goToPage(page, "Notes");
   const rows = page
     .getByRole("row")
     .filter({ hasText: "pswap" })
@@ -319,7 +326,7 @@ export const openOrderNoteOf = async (
     ) {
       return;
     }
-    await goToPage(page, "Notes", /\/notes$/);
+    await goToPage(page, "Notes");
     await expect(rows).toHaveCount(count);
   }
   throw new Error(`No open order of ${creator} offers ${offers}.`);

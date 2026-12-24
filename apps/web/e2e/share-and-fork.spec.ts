@@ -6,6 +6,7 @@ import {
   expectWithinWidth,
 } from "./mobile/layout";
 import { blockRealNetworks, test } from "./mock-chain-start";
+import { goToPage } from "./projects-menu";
 import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -40,7 +41,7 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
 
   await test.step("and from the scripts table, once compiled", async () => {
     await compileAndWait(page);
-    await page.goto("/scripts");
+    await goToPage(page, "Scripts");
     await page
       .getByRole("row", { name: /counter-account/ })
       .getByRole("button", { name: "Open menu" })
