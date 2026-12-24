@@ -10,24 +10,24 @@ import { defineConfig, devices } from "@playwright/test";
 // scripts).
 export default defineConfig({
   testDir: "./e2e",
-  // Checks the Bread Wallet version (see e2e/global-setup.ts).
+  // Checks that the Playground answers, and the Bread Wallet version (see
+  // e2e/global-setup.ts).
   globalSetup: "./e2e/global-setup.ts",
   // Each test has its own browser store and creates its own accounts, so spec
   // files run in parallel. What they do share can't collide within a run:
   // tutorial 6's count check tolerates other increments.
   //
-  // Only tutorial 4 and a test of para-start.spec.ts reach Para
-  // (e2e/base-test.ts), whose rate limit held this at 4. The limit is now most
-  // likely the machine: the local API answered no 429 in any of these runs. Full
-  // suite on 12 cores, twice at each count, on a good connection (2026-12-19),
-  // with the median test's time against that at 4:
-  //   4 workers: 12.0 and 12.2 min, load 8.
-  //   6 workers: 9.1 and 10.4 min, load 16, 1.25x.
-  //   8 workers: 9.4 and 12.8 min, load 24 to 30, 1.6x.
-  // The longer run at 6 and at 8 each had a flaky test, whose second attempt is
-  // in its time. Against production, 6 workers took 11.2 min.
+  // Measured on 12 cores (2026-12-24), once passing tests recorded less (`trace`
+  // and `video` below). Before that, 8 workers were no faster than 6.
+  //   28 MockChain tests, twice at each count:
+  //     6 workers: 137 and 141 s. 8: 113 and 115 s. 10: 104 and 105 s.
+  //   Full suite, once at each count:
+  //     8 workers: 10.0 min, no failure (14.2 at 6, recording as before).
+  //     10 workers: stopped by `maxFailures`, mostly on testnet timeouts. Whether
+  //     the count or testnet caused them isn't known.
+  // The API's rate limit (60 a minute, all workers together) refused nothing.
   fullyParallel: false,
-  workers: 6,
+  workers: 8,
   forbidOnly: !!process.env.CI,
   // Tests that failed on their retry too. Past a few, the connection, testnet or
   // the branch is broken, and the rest of the run only waits for timeouts: on
@@ -57,10 +57,10 @@ export default defineConfig({
     // itself too (`browser.newContext()`, Bread Wallet's persistent one).
     // `openWhenReady` (e2e/settled.ts) loads the page once more.
     navigationTimeout: 60_000,
-    // What a passing test records is thrown away, but still costs its CPU. The
-    // trace's screenshots and the video took half of the run's (2026-12-24, see
-    // `workers`), so the trace has none (it keeps its actions, DOM snapshots,
-    // network and console), and only a retry is filmed.
+    // What a passing test records is thrown away, but still costs its CPU: the
+    // trace's screenshots and the video took half of the run's (450 s against
+    // 235 for 14 tests, 2026-12-24). So the trace has none (it keeps its
+    // actions, DOM snapshots, network and console), and only a retry is filmed.
     trace: { mode: "retain-on-failure", screenshots: false },
     screenshot: "only-on-failure",
     video: "on-first-retry",

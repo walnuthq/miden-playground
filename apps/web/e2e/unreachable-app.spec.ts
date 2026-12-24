@@ -1,57 +1,49 @@
-import { execFile } from "node:child_process";
-import { createServer } from "node:http";
-import { createRequire } from "node:module";
+import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
-import path from "node:path";
-import { promisify } from "node:util";
 import { expect } from "@playwright/test";
 import { test } from "./mock-chain-start";
+import { playwrightTest } from "./playwright-cli";
 
 // A run whose Playground doesn't answer ends before its first test
 // (./global-setup.ts), rather than after every test timed out and was retried.
 
-const webDir = path.resolve(import.meta.dirname, "..");
-const playwrightCli = createRequire(import.meta.url).resolve(
-  "@playwright/test/cli",
-);
-
-// What a run of one spec against `baseURL` prints when it fails. It has an
-// output folder of its own: a run empties its folder first, and the default one
-// is that of the run this test is part of.
-const failedRun = async (baseURL: string, output: string) => {
-  const run = promisify(execFile)(
-    process.execPath,
+// What a run of one spec against `baseURL` prints when it fails.
+const failedRun = (baseURL: string) =>
+  playwrightTest(
     [
-      playwrightCli,
-      "test",
       "e2e/delete-script.spec.ts",
       "--reporter=line",
-      `--output=${output}`,
+      `--output=${test.info().outputPath("run")}`,
     ],
-    {
-      cwd: webDir,
-      env: { ...process.env, PLAYWRIGHT_BASE_URL: baseURL },
-      timeout: 40_000,
-    },
-  );
-  return run.then(
+    { env: { ...process.env, PLAYWRIGHT_BASE_URL: baseURL }, timeout: 40_000 },
+  ).then(
     () => "",
     ({ stdout, stderr }: { stdout: string; stderr: string }) => stdout + stderr,
   );
+
+const servers: Record<string, RequestListener> = {
+  // Accepts connections and never answers, as a hung dev server does.
+  "doesn't answer": () => {},
+  "answers with a server error": (_request, response) => {
+    response.writeHead(503).end();
+  },
 };
 
-test("a run stops at once when the Playground doesn't answer", async () => {
-  // Accepts connections and never answers, as a hung dev server does.
-  const hung = createServer(() => {});
-  await new Promise<void>((resolve) => hung.listen(0, "localhost", resolve));
-  const { port } = hung.address() as AddressInfo;
-  try {
-    const url = `http://localhost:${port}`;
-    const printed = await failedRun(url, test.info().outputPath("hung"));
-    expect(printed).toContain(`The Playground doesn't answer at ${url}`);
-    expect(printed).not.toContain("delete-script.spec.ts");
-  } finally {
-    hung.closeAllConnections();
-    hung.close();
-  }
-});
+for (const [what, listener] of Object.entries(servers)) {
+  test(`a run stops at once when the Playground ${what}`, async () => {
+    const server = createServer(listener);
+    await new Promise<void>((resolve) =>
+      server.listen(0, "localhost", resolve),
+    );
+    const { port } = server.address() as AddressInfo;
+    try {
+      const url = `http://localhost:${port}`;
+      const printed = await failedRun(url);
+      expect(printed).toContain(`The Playground doesn't answer at ${url}`);
+      expect(printed).not.toContain("delete-script.spec.ts");
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+}

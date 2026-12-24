@@ -4,7 +4,7 @@ import type { TestType } from "@playwright/test";
 // and no others. A test is in it because of the `test` it's built from:
 // base-test.ts and bread.ts pass theirs through `fullRunOnly`,
 // mock-chain-start.ts doesn't.
-const QUICK_RUN = process.env.E2E_QUICK === "1";
+export const QUICK_RUN = process.env.E2E_QUICK === "1";
 
 const DECLARING_METHODS = new Set<PropertyKey>([
   "only",

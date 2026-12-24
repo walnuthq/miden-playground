@@ -1,16 +1,20 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { FullConfig } from "@playwright/test";
+import { QUICK_RUN } from "./quick";
 
 // How long a server has to answer: a deployment does in well under a second,
 // and so does a dev server that isn't hung.
 const ANSWER_TIMEOUT = 10_000;
 
-// Whether `url` answers, whatever its status.
+// Whether `url` answers, with anything but a server error: testnet's node
+// refuses a plain request, but it's up.
 const answers = async (url: string) => {
   try {
-    await fetch(url, { signal: AbortSignal.timeout(ANSWER_TIMEOUT) });
-    return true;
+    const { status } = await fetch(url, {
+      signal: AbortSignal.timeout(ANSWER_TIMEOUT),
+    });
+    return status < 500;
   } catch {
     return false;
   }
@@ -20,16 +24,16 @@ const answers = async (url: string) => {
 // then do so again on its retry. Only warns about testnet's node, as some tests
 // don't need it, and leaves it out of a quick run, where none does.
 const checkServers = async (baseURL: string) => {
-  const [app, testnet] = await Promise.all([
+  const [appAnswers, testnetAnswers] = await Promise.all([
     answers(baseURL),
-    process.env.E2E_QUICK === "1" || answers("https://rpc.testnet.miden.io/"),
+    QUICK_RUN ? null : answers("https://rpc.testnet.miden.io/"),
   ]);
-  if (!app) {
+  if (!appAnswers) {
     throw new Error(
       `The Playground doesn't answer at ${baseURL}: start it, or restart it if it's hung.`,
     );
   }
-  if (!testnet) {
+  if (testnetAnswers === false) {
     console.warn(
       "Testnet's node doesn't answer: the tests that need it will fail. `pnpm test:e2e:quick` runs the others.",
     );

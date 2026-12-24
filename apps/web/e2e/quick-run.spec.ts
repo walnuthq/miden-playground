@@ -1,10 +1,8 @@
-import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import path from "node:path";
-import { promisify } from "node:util";
 import { expect } from "@playwright/test";
 import { test } from "./mock-chain-start";
+import { playwrightTest } from "./playwright-cli";
 
 // The quick run (./quick.ts) against the full one, as Playwright lists them.
 
@@ -20,11 +18,6 @@ type Suite = {
 
 type Listed = { name: string; file: string; line: number };
 
-const webDir = path.resolve(import.meta.dirname, "..");
-const playwrightCli = createRequire(import.meta.url).resolve(
-  "@playwright/test/cli",
-);
-
 const listTests = async (quick: boolean): Promise<Listed[]> => {
   // Without the variables of the run this test is part of: its own selection,
   // and the file its JSON report goes to.
@@ -33,15 +26,9 @@ const listTests = async (quick: boolean): Promise<Listed[]> => {
       ([name]) => name !== "E2E_QUICK" && !name.startsWith("PLAYWRIGHT_JSON"),
     ),
   );
-  const { stdout } = await promisify(execFile)(
-    process.execPath,
-    [playwrightCli, "test", "--list", "--reporter=json"],
-    {
-      cwd: webDir,
-      env: quick ? { ...env, E2E_QUICK: "1" } : env,
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  );
+  const { stdout } = await playwrightTest(["--list", "--reporter=json"], {
+    env: quick ? { ...env, E2E_QUICK: "1" } : env,
+  });
   const listed: Listed[] = [];
   const collect = ({ suites = [], specs = [] }: Suite) => {
     suites.forEach(collect);
