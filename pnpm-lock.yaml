@@ -192,6 +192,7 @@ overrides:
   cross-spawn@7: ^7.1.0
   ws@8: ^8.23.0
   semver@7: ^7.8.6
+  es-toolkit: ^1.53.1
   minimatch: ^11.0.10
   glob: ^14.0.3
   '@miden-sdk/miden-wallet-adapter-miden>typescript:peer': ^5.0.0 || ^7.0.0
@@ -3920,8 +3921,8 @@ packages:
     resolution: {integrity: sha512-j6vWzfrGVfyXxge+O0x5sh6cvxAog0a/4Rdd2K36zCMV5eJ+/+tOAngRO8cODMNWbVRdVlmGZQL2YS3yR8bIUA==}
     engines: {node: '>= 0.4'}
 
-  es-toolkit@1.39.3:
-    resolution: {integrity: sha512-Qb/TCFCldgOy8lZ5uC7nLGdqJwSabkQiYQShmw4jyiPk1pZzaYWTwaYKYP7EgLccWYgZocMrtItrwh683voaww==}
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -8639,7 +8640,7 @@ snapshots:
       '@walletconnect/types': 2.22.4
       '@walletconnect/utils': 2.22.4(typescript@7.1.2)(zod@3.22.4)
       '@walletconnect/window-getters': 1.0.1
-      es-toolkit: 1.39.3
+      es-toolkit: 1.54.0
       events: 3.3.0
       uint8arrays: 3.1.1
     transitivePeerDependencies:
@@ -8683,7 +8684,7 @@ snapshots:
       '@walletconnect/types': 2.23.0
       '@walletconnect/utils': 2.23.0(typescript@7.1.2)(zod@3.22.4)
       '@walletconnect/window-getters': 1.0.1
-      es-toolkit: 1.39.3
+      es-toolkit: 1.54.0
       events: 3.3.0
       uint8arrays: 3.1.1
     transitivePeerDependencies:
@@ -8998,7 +8999,7 @@ snapshots:
       '@walletconnect/sign-client': 2.22.4(typescript@7.1.2)(zod@3.22.4)
       '@walletconnect/types': 2.22.4
       '@walletconnect/utils': 2.22.4(typescript@7.1.2)(zod@3.22.4)
-      es-toolkit: 1.39.3
+      es-toolkit: 1.54.0
       events: 3.3.0
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -9038,7 +9039,7 @@ snapshots:
       '@walletconnect/sign-client': 2.23.0(typescript@7.1.2)(zod@3.22.4)
       '@walletconnect/types': 2.23.0
       '@walletconnect/utils': 2.23.0(typescript@7.1.2)(zod@3.22.4)
-      es-toolkit: 1.39.3
+      es-toolkit: 1.54.0
       events: 3.3.0
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -9770,7 +9771,7 @@ snapshots:
       has-tostringtag: 1.0.2
       hasown: 2.0.4
 
-  es-toolkit@1.39.3: {}
+  es-toolkit@1.54.0: {}
 
   esbuild@0.28.2:
     optionalDependencies:
