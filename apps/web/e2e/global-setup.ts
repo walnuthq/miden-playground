@@ -1,5 +1,40 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import type { FullConfig } from "@playwright/test";
+
+// How long a server has to answer: a deployment does in well under a second,
+// and so does a dev server that isn't hung.
+const ANSWER_TIMEOUT = 10_000;
+
+// Whether `url` answers, whatever its status.
+const answers = async (url: string) => {
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(ANSWER_TIMEOUT) });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// Ends the run when the Playground doesn't answer: every test would time out,
+// then do so again on its retry. Only warns about testnet's node, as some tests
+// don't need it, and leaves it out of a quick run, where none does.
+const checkServers = async (baseURL: string) => {
+  const [app, testnet] = await Promise.all([
+    answers(baseURL),
+    process.env.E2E_QUICK === "1" || answers("https://rpc.testnet.miden.io/"),
+  ]);
+  if (!app) {
+    throw new Error(
+      `The Playground doesn't answer at ${baseURL}: start it, or restart it if it's hung.`,
+    );
+  }
+  if (!testnet) {
+    console.warn(
+      "Testnet's node doesn't answer: the tests that need it will fail. `pnpm test:e2e:quick` runs the others.",
+    );
+  }
+};
 
 // Warns when the Bread Wallet installed for e2e tests (see ./bread.ts) isn't
 // the version pinned in .bread-wallet/version, or when a newer release is out.
@@ -33,7 +68,9 @@ const latestVersion = async () => {
   }
 };
 
-export default async function globalSetup() {
+export default async function globalSetup(config: FullConfig) {
+  // The same for every project.
+  await checkServers(config.projects[0]!.use.baseURL!);
   // A custom extension is the caller's business.
   if (process.env.BREAD_EXTENSION_DIR) {
     return;

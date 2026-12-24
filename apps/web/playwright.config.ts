@@ -29,6 +29,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 6,
   forbidOnly: !!process.env.CI,
+  // Tests that failed on their retry too. Past a few, the connection, testnet or
+  // the branch is broken, and the rest of the run only waits for timeouts: on
+  // 2026-12-22 a bad connection made a run last 37 min, whose fifth failure came
+  // after about 7. `--max-failures=0` runs everything.
+  maxFailures: 5,
   // The last resort, as it replays the whole test: a step whose transaction
   // testnet failed is first retried in place (e2e/settled.ts, logged as
   // `[retry 1/2]`). This one is for what can't be: a wallet's approval, a
@@ -52,9 +57,13 @@ export default defineConfig({
     // itself too (`browser.newContext()`, Bread Wallet's persistent one).
     // `openWhenReady` (e2e/settled.ts) loads the page once more.
     navigationTimeout: 60_000,
-    trace: "retain-on-failure",
+    // What a passing test records is thrown away, but still costs its CPU. The
+    // trace's screenshots and the video took half of the run's (2026-12-24, see
+    // `workers`), so the trace has none (it keeps its actions, DOM snapshots,
+    // network and console), and only a retry is filmed.
+    trace: { mode: "retain-on-failure", screenshots: false },
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    video: "on-first-retry",
   },
   projects: [
     {

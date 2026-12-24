@@ -48,6 +48,11 @@ import {
   TRANSACTION_TIMEOUT,
 } from "./tutorial";
 
+// Alone among the files, its tests don't wait for each other: one after the
+// other they take 8 min, more than the rest of the run needs. Each has its own
+// sandbox.
+test.describe.configure({ mode: "parallel" });
+
 const openAccount = async (page: Page, name: string) => {
   await page.goto("/accounts");
   await page.getByRole("cell", { name, exact: true }).click();
