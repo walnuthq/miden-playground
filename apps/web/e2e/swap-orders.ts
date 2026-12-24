@@ -8,8 +8,7 @@ import {
   MOCK_TIMEOUT,
   openAccount,
 } from "./mock-chain";
-import { goToPage } from "./projects-menu";
-import { openSynced } from "./projects-menu";
+import { goToPage, openSynced } from "./projects-menu";
 import { act, settled, submitDialog } from "./settled";
 
 // Swap orders on a MockChain sandbox (spec/dex-tutorial.md): two 6-decimal

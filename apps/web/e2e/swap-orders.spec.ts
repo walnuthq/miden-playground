@@ -7,8 +7,12 @@ import {
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { setTabHidden } from "./node-health";
-import { goToPage } from "./projects-menu";
-import { clickProjectsItem, openSynced, switcher } from "./projects-menu";
+import {
+  clickProjectsItem,
+  goToPage,
+  openSynced,
+  switcher,
+} from "./projects-menu";
 import {
   cancelOrder,
   consumeAllNotes,

@@ -101,7 +101,7 @@ test("mobile: tutorial 14, upgrade a wallet to post-quantum signatures", async (
   await test.step("4. upgrade the wallet to it", async () => {
     await closePanel(page, 4);
     await openAccount(page, WALLET);
-    // On each phone engine, a chain the app saved there loads again.
+    // The chain this phone's engine saved loads again.
     await page.reload();
     await expectMockChainBadge(page);
     await page.getByRole("button", { name: "Upgrade", exact: true }).click();

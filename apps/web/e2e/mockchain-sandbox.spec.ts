@@ -679,7 +679,8 @@ test("MockChain sandbox: upgrade a wallet's authentication component", async ({
 
   await test.step("an Authentication Component script, from its example", async () => {
     await createAuthScript(page, AUTH);
-    // The script keeps its type: listed as one, not as an account component.
+    // The script keeps its type: listed as one after a load, not as an account
+    // component.
     await page.goto("/scripts");
     await expect(
       page.getByRole("row", { name: new RegExp(AUTH) }),
