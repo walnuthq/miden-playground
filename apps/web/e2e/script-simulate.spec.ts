@@ -13,6 +13,7 @@ import {
   newMockChainSandbox,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
+import { goToPage } from "./projects-menu";
 import { CLIENT_READY_TIMEOUT, openWhenReady } from "./settled";
 import { logBrowserErrors, selectOption } from "./tutorial";
 
@@ -1345,7 +1346,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("a transaction script runs against the counter", async () => {
-    await page.goto("/scripts");
+    await goToPage(page, "Scripts");
     await page.getByRole("button", { name: "Create new script" }).click();
     const create = page
       .getByRole("dialog")
@@ -1384,7 +1385,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
 
   await test.step("deploy a second account", async () => {
     // Another account a note can target.
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await deployCounter(page, {
       accountName: "Other Counter",
       submit: MOCK_SUBMIT,
@@ -1407,7 +1408,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("a note's storage is typed by its storage schema", async () => {
-    await page.goto("/scripts");
+    await goToPage(page, "Scripts");
     await page.getByRole("button", { name: "Create new script" }).click();
     const create = page
       .getByRole("dialog")
@@ -1528,7 +1529,9 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("nothing was submitted", async () => {
-    // The note's and the script's target is still at count 0.
+    // The note's and the script's target is still at count 0. A page load, so
+    // that the next step finds the Simulate tab empty: it keeps what the steps
+    // above typed until then (lib/simulation/simulation-state.ts).
     await page.goto("/accounts");
     await page
       .getByRole("cell", { name: "Counter Contract", exact: true })
@@ -1622,7 +1625,7 @@ test("script: simulate a note and a transaction script", async ({ page }) => {
   });
 
   await test.step("a plain wallet can't run the counter's script", async () => {
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await createWallet(page, "Plain Wallet");
     // It has neither `get_count` nor `increment_count`.
     await page.getByRole("link", { name: "counter-script" }).first().click();

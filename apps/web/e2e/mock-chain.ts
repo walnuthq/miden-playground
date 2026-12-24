@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { networkBadge, openSynced, switcher } from "./projects-menu";
+import { goToPage, networkBadge, openSynced, switcher } from "./projects-menu";
 import { submitDialog } from "./settled";
 import {
   expectStep,
@@ -70,6 +70,15 @@ export const newMockChainSandbox = async (page: Page) => {
   ).toBeVisible();
   await page.getByRole("menuitem", { name: "New MockChain sandbox" }).click();
   await expectNewMockChainSandbox(page);
+};
+
+export const openAccount = async (page: Page, name: string) => {
+  await goToPage(page, "Accounts");
+  await page.getByRole("cell", { name, exact: true }).click();
+  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
+  await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(
+    new RegExp(`^Name\\s*${name}$`),
+  );
 };
 
 // Creates a wallet from the accounts page, which is open.

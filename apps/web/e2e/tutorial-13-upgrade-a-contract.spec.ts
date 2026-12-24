@@ -7,6 +7,7 @@ import {
   MOCK_ACCOUNT_URL,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
+  openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import { submitDialog } from "./settled";
@@ -40,10 +41,8 @@ const expectCount = async (page: Page, count: number) => {
   }).toPass({ timeout: MOCK_TIMEOUT });
 };
 
-const openAccount = async (page: Page) => {
-  await page.goto("/accounts");
-  await page.getByRole("link", { name: ACCOUNT_NAME }).click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
+const openComponents = async (page: Page) => {
+  await openAccount(page, ACCOUNT_NAME);
   await page.getByRole("tab", { name: "Components" }).click();
 };
 
@@ -200,7 +199,7 @@ test("tutorial 13: upgrade a contract", async ({ page }) => {
         });
       },
     });
-    await openAccount(page);
+    await openComponents(page);
     await expect(
       page.getByText("Changed since deploy", { exact: true }),
     ).toHaveCount(0, { timeout: MOCK_TIMEOUT });

@@ -3,17 +3,17 @@ import {
   expectMockChainBadge,
   leaveAndResume,
   MOCK_TIMEOUT,
+  openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
+import { goToPage } from "./projects-menu";
 import {
   assetAmount,
   cancelOrder,
   consumeAllNotes,
   expectBalances,
   fillOrder,
-  goToPage,
   matchOrders,
-  openAccount,
   openOrderNote,
   orderStatus,
   placeOrder,
@@ -117,7 +117,7 @@ test("tutorial 15: trade assets with swap orders", async ({
     });
     // The state saved on leaving can predate the sync that listed the
     // remainder: the next sync lists it, and the order as consumed.
-    await goToPage(page, "Notes", /\/notes$/);
+    await goToPage(page, "Notes");
     await expect(
       page.getByRole("row").filter({ hasText: "pswap" }),
     ).toHaveCount(2, { timeout: MOCK_TIMEOUT });

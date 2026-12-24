@@ -1,10 +1,14 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { rename, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   createWallet,
-  MOCK_ACCOUNT_URL,
+  MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
+  openAccount,
 } from "./mock-chain";
+import { goToPage, openSynced } from "./projects-menu";
 import { act, settled, submitDialog } from "./settled";
 
 // Swap orders on a MockChain sandbox (spec/dex-tutorial.md): two 6-decimal
@@ -17,44 +21,6 @@ export const fieldButton = (dialog: Locator, label: string) =>
   dialog
     .getByText(label, { exact: true })
     .locator("xpath=following::button[1]");
-
-// Opens one of the sidebar's pages without a reload, which would start the
-// Miden client again (README.md, "Mobile": a couple of seconds locally, about
-// 30 s in WebKit against production). On a phone the sidebar is a sheet,
-// opened first; following a link closes it.
-export const goToPage = async (
-  page: Page,
-  title: "Accounts" | "Notes",
-  url: RegExp,
-) => {
-  const link = page
-    .locator('[data-sidebar="sidebar"]')
-    .getByRole("link", { name: title, exact: true })
-    .filter({ visible: true });
-  // A toggle can land while the sheet animates or a toast covers it: retried.
-  await expect(async () => {
-    if ((await link.count()) === 0) {
-      await page
-        .locator("header")
-        .getByRole("button", { name: "Toggle Sidebar" })
-        .click({ timeout: 5_000 });
-    }
-    await link.first().click({ timeout: 5_000 });
-  }).toPass({ timeout: 60_000 });
-  await expect(page).toHaveURL(url);
-  await expect(
-    page.locator('[data-sidebar="sidebar"][data-mobile="true"]'),
-  ).toBeHidden();
-};
-
-export const openAccount = async (page: Page, name: string) => {
-  await goToPage(page, "Accounts", /\/accounts$/);
-  await page.getByRole("cell", { name, exact: true }).click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
-  await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(
-    new RegExp(`^Name\\s*${name}$`),
-  );
-};
 
 // The open account's balance of the token whose faucet is `faucet`: the last
 // cell of its assets row, which reads "<symbol> (<faucet name>) … <amount>".
@@ -79,7 +45,7 @@ export const expectBalances = async (
 };
 
 const createFaucet = async (page: Page, name: string, symbol: string) => {
-  await goToPage(page, "Accounts", /\/accounts$/);
+  await goToPage(page, "Accounts");
   await page.getByRole("button", { name: "Create new account" }).click();
   await page
     .getByRole("menuitem", { name: "Create new fungible faucet" })
@@ -164,11 +130,11 @@ export const consumeAllNotes = async (
 };
 
 // The start-up state above, built through the UI.
-export const setUpSwapAccounts = async (page: Page) => {
+const setUpSwapAccounts = async (page: Page) => {
   await createFaucet(page, "MDN Faucet", "MDN");
   await createFaucet(page, "GLD Faucet", "GLD");
   for (const name of ["Wallet A", "Wallet B", "Wallet C"]) {
-    await goToPage(page, "Accounts", /\/accounts$/);
+    await goToPage(page, "Accounts");
     await createWallet(page, name);
   }
   await mint(page, {
@@ -193,6 +159,44 @@ export const setUpSwapAccounts = async (page: Page) => {
   }
   await expectBalances(page, "Wallet A", { "MDN Faucet": "1,000" });
   await expectBalances(page, "Wallet B", { "GLD Faucet": "1,000" });
+};
+
+const openSandbox = (page: Page) =>
+  openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
+
+// Opens the app on the start-up state above. The UI takes 15 s to build it, more
+// on a phone, so the first test of a run saves it (the app's local storage, the
+// client's store and its chain) and the next ones start from it, on any engine.
+// Two tests that start together both build it. It's kept in the run's output
+// folder, which each run empties as it starts (but in Playwright's UI mode:
+// restart that after a change to the app's stored state).
+export const openSwapAccounts = async (page: Page) => {
+  const context = page.context();
+  const saved = path.join(test.info().project.outputDir, "swap-accounts.json");
+  const isSaved = await stat(saved).then(
+    () => true,
+    () => false,
+  );
+  const partial = `${saved}.${test.info().testId}`;
+  if (isSaved) {
+    await context.setStorageState(saved);
+  } else {
+    await openSandbox(page);
+    await setUpSwapAccounts(page);
+    // Saved with the app closed, so that no sync is writing.
+    await page.goto("about:blank");
+    const state = await context.storageState({ indexedDB: true });
+    await writeFile(partial, JSON.stringify(state));
+    // As the next tests will find it.
+    await context.setStorageState(partial);
+  }
+  await openSandbox(page);
+  await expectBalances(page, "Wallet A", { "MDN Faucet": "1,000" });
+  await expectBalances(page, "Wallet B", { "GLD Faucet": "1,000" });
+  if (!isSaved) {
+    // It works. Renamed into place: another test never reads half a file.
+    await rename(partial, saved);
+  }
 };
 
 // "New swap order" from the account's transaction menu.
@@ -236,7 +240,7 @@ export const placeOrder = async (
 // The note page of the account's open order: its row on the Notes page reads
 // the built-in script's name, and isn't consumed.
 export const openOrderNote = async (page: Page) => {
-  await goToPage(page, "Notes", /\/notes$/);
+  await goToPage(page, "Notes");
   const row = page
     .getByRole("row")
     .filter({ hasText: "pswap" })
@@ -303,7 +307,7 @@ export const openOrderNoteOf = async (
     count,
   }: { creator: string; offers: string; count: number },
 ) => {
-  await goToPage(page, "Notes", /\/notes$/);
+  await goToPage(page, "Notes");
   const rows = page
     .getByRole("row")
     .filter({ hasText: "pswap" })
@@ -321,7 +325,7 @@ export const openOrderNoteOf = async (
     ) {
       return;
     }
-    await goToPage(page, "Notes", /\/notes$/);
+    await goToPage(page, "Notes");
     await expect(rows).toHaveCount(count);
   }
   throw new Error(`No open order of ${creator} offers ${offers}.`);

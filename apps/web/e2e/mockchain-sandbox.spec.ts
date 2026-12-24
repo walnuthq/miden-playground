@@ -15,17 +15,18 @@ import {
   expectNewMockChainSandbox,
   failChainSaves,
   holdNextChainSave,
-  MOCK_ACCOUNT_URL,
   MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
   MOCK_TIMEOUT,
   newMockChainSandbox,
+  openAccount,
   syncDuringImports,
   syncsDuringImports,
   watchImports,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import {
+  goToPage,
   clickProjectsItem,
   networkBadge,
   openSynced,
@@ -48,14 +49,10 @@ import {
   TRANSACTION_TIMEOUT,
 } from "./tutorial";
 
-const openAccount = async (page: Page, name: string) => {
-  await page.goto("/accounts");
-  await page.getByRole("cell", { name, exact: true }).click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
-  await expect(page.getByRole("row", { name: /^Name/ })).toHaveText(
-    new RegExp(`^Name\\s*${name}$`),
-  );
-};
+// Alone among the files, its tests don't wait for each other: one after the
+// other they take 8 min, more than the rest of the run needs. Each has its own
+// sandbox.
+test.describe.configure({ mode: "parallel" });
 
 // The wallet's MDN amount, the last cell of its assets table's row. The row's
 // text runs its cells together ("MDN1,000"), so match the faucet's name.
@@ -108,7 +105,7 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
     // The empty transaction that puts it on chain.
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
     // The mock RPC can't import an account its chain doesn't hold.
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await page.getByRole("button", { name: "Create new account" }).click();
     await expect(
       page.getByRole("menuitem", { name: "Deploy account" }),
@@ -337,7 +334,7 @@ test("MockChain sandbox: an upgradable ECDSA wallet signs its transactions", asy
   });
 
   await test.step("it consumes a note: the ECDSA key signs", async () => {
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await page.getByRole("button", { name: "Create new account" }).click();
     await page
       .getByRole("menuitem", { name: "Create new fungible faucet" })
@@ -369,7 +366,7 @@ test("MockChain sandbox: an upgradable ECDSA wallet signs its transactions", asy
   });
 
   await test.step("a Falcon wallet can be upgradable too", async () => {
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await createWalletWith(page, {
       name: "Falcon Upgradable",
       scheme: "Falcon",
@@ -387,7 +384,7 @@ test("MockChain sandbox: an upgradable ECDSA wallet signs its transactions", asy
   });
 
   await test.step("an ECDSA wallet without the box has no Upgrade Manager", async () => {
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await createWalletWith(page, {
       name: "ECDSA Plain",
       scheme: "ECDSA",
@@ -403,7 +400,7 @@ test("MockChain sandbox: an upgradable ECDSA wallet signs its transactions", asy
   });
 
   await test.step("the default wallet is the SDK's: Falcon, not upgradable", async () => {
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await createWallet(page, "Wallet E");
     await openAccount(page, "Wallet E");
     await expectComponents(page, ["Basic Wallet", "Single Sig"]);
@@ -682,7 +679,8 @@ test("MockChain sandbox: upgrade a wallet's authentication component", async ({
 
   await test.step("an Authentication Component script, from its example", async () => {
     await createAuthScript(page, AUTH);
-    // The script keeps its type: listed as one, not as an account component.
+    // The script keeps its type: listed as one after a load, not as an account
+    // component.
     await page.goto("/scripts");
     await expect(
       page.getByRole("row", { name: new RegExp(AUTH) }),
@@ -1109,7 +1107,7 @@ const targetDropdown = (page: Page) =>
     .getByRole("button");
 
 const openScript = async (page: Page, name: string) => {
-  await page.goto("/scripts");
+  await goToPage(page, "Scripts");
   await page.getByRole("link", { name }).first().click();
   await expect(page).toHaveURL(/\/scripts\//);
   await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
@@ -1236,7 +1234,7 @@ test("MockChain sandbox: the Simulate tab runs on simulated and sandbox accounts
   });
 
   await test.step("the sandbox still transacts, and nothing was executed for real", async () => {
-    await page.goto("/accounts");
+    await goToPage(page, "Accounts");
     await expectSandboxTransacts(page, "Wallet A");
     await openAccount(page, "Mock Counter");
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*1$/);
@@ -1277,7 +1275,7 @@ testnetTest(
       await expect(page).toHaveURL(/\/scripts\//);
       await editorConsole(page).getByRole("tab", { name: "Simulate" }).click();
       await simulateIncrement(page);
-      await page.goto("/accounts");
+      await goToPage(page, "Accounts");
       await expectSandboxTransacts(page, "Wallet D");
     });
   },

@@ -9,6 +9,49 @@ export const switcher = (page: Page) =>
     .locator('[data-sidebar="sidebar"]')
     .getByRole("button", { name: /Miden Playground/ });
 
+// Opens the sidebar where it's a sheet: on a phone, or a narrow window. Toasts
+// show at the top there, over the header and the top of the page, and one under
+// the mouse stays, which rests where it last clicked. From here on clicks and
+// the mouse go through them, until the next page load: a click would wait for
+// each to go (3 s), or time out. They can still be read.
+export const toggleSidebar = async (
+  page: Page,
+  options?: { timeout: number },
+) => {
+  await page.addStyleTag({
+    content:
+      "[data-sonner-toaster], [data-sonner-toaster] * { pointer-events: none !important }",
+  });
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Toggle Sidebar" })
+    .click(options);
+};
+
+// Opens one of the sidebar's pages without a reload, which would start the
+// Miden client again (README.md, "Moving between pages"). On a phone the sidebar
+// is a sheet, opened first; following a link closes it.
+export const goToPage = async (
+  page: Page,
+  title: "Accounts" | "Notes" | "Scripts",
+) => {
+  const link = page
+    .locator('[data-sidebar="sidebar"]')
+    .getByRole("link", { name: title, exact: true })
+    .filter({ visible: true });
+  // A toggle can land while the sheet animates: retried.
+  await expect(async () => {
+    if ((await link.count()) === 0) {
+      await toggleSidebar(page, { timeout: 5_000 });
+    }
+    await link.first().click({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  await expect(page).toHaveURL(new RegExp(`/${title.toLowerCase()}$`));
+  await expect(
+    page.locator('[data-sidebar="sidebar"][data-mobile="true"]'),
+  ).toBeHidden();
+};
+
 export const networkBadge = (page: Page) =>
   page.locator('header [data-slot="badge"]');
 // The badge on Testnet: what to wait for after a switch to it, since the

@@ -2,7 +2,8 @@
 
 Status: first pass shipped in PR #760 (merged and deployed 2026-11-05); items
 1 and 2 of "Left out" (the shell before the WASM, #764; the precompressed
-WASM, #768) shipped on 2026-11-05 too. Left: items 3 and 4.
+WASM, #768) shipped on 2026-11-05 too. Left: items 3, 4
+and 5.
 
 The playground was built for desktop. A pass at iPhone 14 size (390 px) on
 2026-11-04 listed fixes, scored by priority and effort. The conventions the
@@ -165,6 +166,24 @@ rejects a challenge 30 s after issuing it (the playground gives up on a
 challenge after 20 s). Under load, a phone could fail to get funds. Splitting
 the search across `navigator.hardwareConcurrency` workers would speed it up on
 multi-core phones and keep the UI responsive. Not picked in the first pass.
+
+### 5. Toasts cover the header
+
+Noticed on 2026-12-24 while working on the e2e suite (#991). Below 768 px
+toasts show at the top center (`AppToaster` in
+`apps/web/components/lib/root-layout.tsx`), because the tutorial panel holds the
+bottom. After a transaction they cover the header, its sidebar button and the
+top of the page for several seconds, and take the taps meant for them. A toast
+under a resting pointer never expires: seen with Playwright's mouse, not checked
+with a finger on a real phone.
+
+Not designed yet. Options: offset the toasts below the header (they would still
+cover the top of the page), let taps through them (their buttons, if any, must
+keep working), or show fewer or shorter ones on a phone.
+
+The e2e helper `toggleSidebar` (`apps/web/e2e/projects-menu.ts`) lets clicks
+through the toasts to get around this. Once it's fixed, remove that workaround,
+so that the phone specs check the fix.
 
 ### Dropped: submitting the previewed transaction
 

@@ -4,6 +4,7 @@ import {
   leaveAndResume,
   MOCK_ACCOUNT_URL,
   MOCK_TIMEOUT,
+  openAccount,
 } from "./mock-chain";
 import { test } from "./mock-chain-start";
 import {
@@ -35,12 +36,6 @@ import {
 const TITLE = "Upgrade a wallet to post-quantum signatures";
 const WALLET = "My Wallet";
 const SCRIPT_NAME = "rotatable-auth";
-
-const openWallet = async (page: Page) => {
-  await page.goto("/accounts");
-  await page.getByRole("cell", { name: WALLET, exact: true }).click();
-  await expect(page).toHaveURL(MOCK_ACCOUNT_URL);
-};
 
 // Opens the Upgrade Account dialog on the wallet's page with the script as
 // its auth component, once the new code passes the layout check.
@@ -133,7 +128,7 @@ test("tutorial 14: upgrade a wallet to post-quantum signatures", async ({
         );
       },
     });
-    await openWallet(page);
+    await openAccount(page, WALLET);
     await expect(nonceRow(page)).toHaveText(/^Nonce\s*2$/, {
       timeout: MOCK_TIMEOUT,
     });

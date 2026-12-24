@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { createCounterScript } from "./editor";
 import { test } from "./mock-chain-start";
+import { goToPage } from "./projects-menu";
 import { openWhenReady } from "./settled";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -59,7 +60,7 @@ test("delete script: recovers when the request fails", async ({ page }) => {
   await page.route(/\/scripts\/[0-9a-f-]{36}$/, (route) =>
     route.request().method() === "DELETE" ? route.abort() : route.fallback(),
   );
-  await page.goto("/scripts");
+  await goToPage(page, "Scripts");
   const row = page.getByRole("row", { name: /counter-account/ });
   await row.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("menuitem", { name: "Delete script" }).click();

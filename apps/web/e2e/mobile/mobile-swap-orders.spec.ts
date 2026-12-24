@@ -1,7 +1,5 @@
 import { expect } from "@playwright/test";
-import { MOCK_CHAIN_BADGE } from "../mock-chain";
 import { test } from "../mock-chain-start";
-import { openSynced } from "../projects-menu";
 import {
   fieldButton,
   openFillForm,
@@ -9,10 +7,10 @@ import {
   openOrderNote,
   openOrderNoteOf,
   openPreview,
+  openSwapAccounts,
   openSwapOrderForm,
   orderStatus,
   placeOrder,
-  setUpSwapAccounts,
 } from "../swap-orders";
 import { logBrowserErrors } from "../tutorial";
 import {
@@ -26,9 +24,7 @@ import {
 // (up to 20 digits) and the creator's address are the long values.
 test("mobile: swap orders fit the screen", async ({ page }) => {
   logBrowserErrors(page);
-  // The empty sandbox the test starts on: no counter packages needed.
-  await openSynced(page, "/accounts", MOCK_CHAIN_BADGE);
-  await setUpSwapAccounts(page);
+  await openSwapAccounts(page);
 
   await test.step("the swap form fits", async () => {
     const dialog = await openSwapOrderForm(page, "Wallet A");
