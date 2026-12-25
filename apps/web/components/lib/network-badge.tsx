@@ -97,9 +97,11 @@ const NetworkBadge = () => {
   // A transaction's notes and its account's consumable ones reach the app
   // state by a sync. The interval above starts over when a transaction ends,
   // and each time the client syncs: left to it, a note shows 2.5 to 5 s after
-  // the transaction that made it. On the MockChain, where the block is proven
-  // at once, that wait was most of a transaction. So one sync is owed after
-  // each transaction, and runs as soon as the loop may.
+  // the transaction that made it, which on the MockChain, where the block is
+  // proven at once, is longer than the transaction. So one sync is owed after
+  // each `submittingTransaction` period (a transaction the app submits, a
+  // deploy, a guardian call), and runs as soon as the loop may. On a real
+  // network it comes before the block, and costs one tick's work.
   const syncOwed = useRef(false);
   useEffect(() => {
     if (submittingTransaction) {

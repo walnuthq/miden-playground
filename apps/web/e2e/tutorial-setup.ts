@@ -117,9 +117,11 @@ export const expectSyncHeldBack = async (page: Page, save: number) => {
     );
     return waits ? "waits for the save" : "not asked for";
   };
-  // The client syncs by itself every 5 s, and when the tab shows again: ask
-  // that way, not by waiting for the next one. Should the app miss the tab
-  // being hidden (it reads it in an effect), the next auto-sync still comes.
+  // The client syncs by itself every 5 s, and the app syncs it when the tab
+  // shows again after it paused it for a hidden one (PauseSyncWhenHidden): ask
+  // that way, not by waiting for the next one. Should the app not pause (it
+  // reads the tab in an effect, and leaves another's pause alone), the next
+  // auto-sync still comes.
   await setTabHidden(page, true);
   await page.waitForTimeout(100);
   await setTabHidden(page, false);
