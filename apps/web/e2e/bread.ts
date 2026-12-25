@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout } from "node:timers/promises";
 import {
   type BrowserContext,
   type BrowserType,
@@ -19,6 +20,7 @@ import {
   unlockWallet,
 } from "./bread-wallet";
 import { fullRunOnly } from "./quick";
+import { isSaved } from "./run-files";
 import { act } from "./settled";
 import { TRANSACTION_TIMEOUT } from "./tutorial";
 
@@ -201,8 +203,8 @@ const presetTestnet = async (context: BrowserContext) => {
   await walletPage.getByTestId("dev-endpoint-preset-testnet").click();
   await walletPage.getByTestId("dev-endpoints-save").click();
   await expect(button("Get started")).toBeVisible({ timeout: POPUP_TIMEOUT });
-  // Saving reloads the service worker's client, within 4 s: an account
-  // created before that would be lost with the discarded client.
+  // Saving reloads the service worker's client, within 4 s: let it, before the
+  // browser is closed and its profile copied.
   await walletPage.waitForTimeout(5_000);
 };
 
@@ -299,47 +301,52 @@ const withProfileDir = async (
   );
 };
 
-const exists = (file: string) =>
-  stat(file).then(
-    () => true,
-    () => false,
-  );
+// How long a test waits for another one's Testnet profile, which takes 7 s to
+// make, 20 or so on a busy machine.
+const TESTNET_PROFILE_TIMEOUT = 40_000;
 
 // Copies into `userDataDir` a profile where Bread is installed and set to
-// Testnet, without a wallet. That takes the same 7 s for every wallet: the first
-// test of a run does it, in the run's output folder, and those that start
-// meanwhile wait for it. If it fails, the next one tries.
+// Testnet, without a wallet. Making it is the same for every wallet: the first
+// test of a run does it and saves it in the run's output folder, and those that
+// start meanwhile wait for it. One that waits too long makes its own: the first
+// can have failed, or been stopped. (Playwright's UI mode keeps the folder:
+// restart it after a Bread update.)
 const copyTestnetProfile = async (
   chromium: BrowserType,
   userDataDir: string,
   extensionDir: string,
+  testInfo: TestInfo,
 ) => {
-  const saved = path.join(test.info().project.outputDir, "bread-testnet");
-  const lock = `${saved}.lock`;
-  const partial = `${saved}.partial`;
-  await mkdir(path.dirname(saved), { recursive: true });
-  await expect(async () => {
-    if (await exists(saved)) {
-      return;
+  const saved = path.join(testInfo.project.outputDir, "bread-testnet");
+  await mkdir(testInfo.project.outputDir, { recursive: true });
+  // Only the first test can create it. Nobody deletes it: it says that a test
+  // started, not that one is at work.
+  const isFirst = await mkdir(`${saved}.started`).then(
+    () => true,
+    () => false,
+  );
+  if (!isFirst) {
+    const deadline = Date.now() + TESTNET_PROFILE_TIMEOUT;
+    while (!(await isSaved(saved)) && Date.now() < deadline) {
+      await setTimeout(250);
     }
-    // Throws while another test holds it.
-    await mkdir(lock);
-    try {
-      // It can have been saved since the look above.
-      if (await exists(saved)) {
-        return;
+  }
+  if (!(await isSaved(saved))) {
+    const own = await mkdtemp(`${saved}.`);
+    const context = await launch(chromium, own, extensionDir, {});
+    await withCleanup(
+      () => presetTestnet(context),
+      () => context.close(),
+    );
+    // Renamed into place: another test never copies half a profile. It fails if
+    // another test saved its own meanwhile, which then serves this one too.
+    await rename(own, saved).catch(async (error: unknown) => {
+      if (!(await isSaved(saved))) {
+        throw error;
       }
-      await rm(partial, { recursive: true, force: true });
-      const context = await launch(chromium, partial, extensionDir, {});
-      await withCleanup(
-        () => presetTestnet(context),
-        () => context.close(),
-      );
-      await rename(partial, saved);
-    } finally {
-      await rm(lock, { recursive: true, force: true });
-    }
-  }).toPass({ timeout: 3 * POPUP_TIMEOUT, intervals: [250] });
+      await rm(own, { recursive: true, force: true });
+    });
+  }
   await cp(saved, userDataDir, { recursive: true, filter: notALock });
 };
 
@@ -350,8 +357,9 @@ const onboardProfile = async (
   chromium: BrowserType,
   userDataDir: string,
   extensionDir: string,
+  testInfo: TestInfo,
 ) => {
-  await copyTestnetProfile(chromium, userDataDir, extensionDir);
+  await copyTestnetProfile(chromium, userDataDir, extensionDir, testInfo);
   const context = await launch(chromium, userDataDir, extensionDir, {});
   // Closed even when onboarding fails: the running browser would keep writing
   // to the profile, and its removal fail.
@@ -400,6 +408,7 @@ const breadTest = base.extend<{
           playwright.chromium,
           userDataDir,
           extensionDir,
+          testInfo,
         );
         await use({ userDataDir, password });
       }
@@ -412,6 +421,7 @@ const breadTest = base.extend<{
         playwright.chromium,
         userDataDir,
         extensionDir,
+        testInfo,
       );
       const context = await launch(
         playwright.chromium,

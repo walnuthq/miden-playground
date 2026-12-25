@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { LOCAL_API } from "./api-client";
 import { test } from "./mock-chain-start";
 
 // The API allows a client 60 requests a minute (apps/api/lib/rate-limit.ts).
@@ -8,15 +9,13 @@ const REQUESTS = 40;
 // A route behind the limit that reads nothing: no package has this name.
 const statuses = (page: Page) =>
   page.evaluate(
-    (count) =>
+    ({ url, count }) =>
       Promise.all(
         Array.from({ length: count }, () =>
-          fetch("http://localhost:3001/scripts/dependencies/none").then(
-            ({ status }) => status,
-          ),
+          fetch(url).then(({ status }) => status),
         ),
       ),
-    REQUESTS,
+    { url: `${LOCAL_API}/scripts/dependencies/none`, count: REQUESTS },
   );
 
 test("each browser context is a client of its own for the local API's rate limit", async ({

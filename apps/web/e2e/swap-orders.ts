@@ -1,4 +1,4 @@
-import { rename, stat, writeFile } from "node:fs/promises";
+import { rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
@@ -9,6 +9,7 @@ import {
   openAccount,
 } from "./mock-chain";
 import { goToPage, openSynced } from "./projects-menu";
+import { isSaved } from "./run-files";
 import { act, settled, submitDialog } from "./settled";
 
 // Swap orders on a MockChain sandbox (spec/dex-tutorial.md): two 6-decimal
@@ -173,12 +174,9 @@ const openSandbox = (page: Page) =>
 export const openSwapAccounts = async (page: Page) => {
   const context = page.context();
   const saved = path.join(test.info().project.outputDir, "swap-accounts.json");
-  const isSaved = await stat(saved).then(
-    () => true,
-    () => false,
-  );
+  const wasSaved = await isSaved(saved);
   const partial = `${saved}.${test.info().testId}`;
-  if (isSaved) {
+  if (wasSaved) {
     await context.setStorageState(saved);
   } else {
     await openSandbox(page);
@@ -193,7 +191,7 @@ export const openSwapAccounts = async (page: Page) => {
   await openSandbox(page);
   await expectBalances(page, "Wallet A", { "MDN Faucet": "1,000" });
   await expectBalances(page, "Wallet B", { "GLD Faucet": "1,000" });
-  if (!isSaved) {
+  if (!wasSaved) {
     // It works. Renamed into place: another test never reads half a file.
     await rename(partial, saved);
   }

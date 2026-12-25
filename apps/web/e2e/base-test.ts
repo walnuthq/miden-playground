@@ -5,10 +5,9 @@ import { fullRunOnly } from "./quick";
 
 // The `test` every spec is built on, in place of Playwright's: directly for one
 // that starts on Testnet, through ./mock-chain-start.ts or ./bread.ts for the
-// others. It keeps Para out of the tests that don't use it,
-// serves them all the editor's CDN files from the run's copy
-// (./cdn-cache.ts), and makes each a client of its own for the local API
-// (./api-client.ts).
+// others. It keeps Para out of the tests that don't use it, serves them all the
+// editor's CDN files from the run's copy (./cdn-cache.ts), and makes each of
+// their contexts a client of its own for the local API (./api-client.ts).
 //
 // Para's provider is mounted for the whole app, and loads its portal, its
 // worker and its session on every page: over 100 requests per load, which

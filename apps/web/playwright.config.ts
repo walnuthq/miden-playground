@@ -22,8 +22,8 @@ export default defineConfig({
   // test takes longer (4,638 s of tests in all at 10, against 3,498 at 8).
   // On a bad one, `maxFailures` stopped a run at 8 workers too: before suspecting
   // the count, look for requests to unrelated hosts that time out.
-  // The API's rate limit doesn't count: each test is a client of its own for the
-  // local one (e2e/api-client.ts).
+  // The API's rate limit doesn't count: each browser context is a client of its
+  // own for the local one (e2e/api-client.ts).
   fullyParallel: false,
   workers: 8,
   forbidOnly: !!process.env.CI,

@@ -84,7 +84,7 @@ Para's provider is mounted for the whole app and loads its portal, its worker an
 
 ## The API's rate limit
 
-The API allows a client 60 requests a minute, by its address. `base-test.ts` gives each browser context an address of its own on the local API (`api-client.ts`), so tests don't share one budget. A deployed API counts the machine's real address: all the tests together are one client there.
+The API allows a client 60 requests a minute, by its address. `base-test.ts` gives each browser context an address of its own on the local API (`api-client.ts`), so tests don't share one budget. What a test sends without the page (`page.request`), or from a `page.route` of its own, still counts against the machine's address. A deployed API counts the machine's real address: all the tests together are one client there.
 
 ## Failures and retries
 

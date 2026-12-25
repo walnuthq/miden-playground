@@ -267,7 +267,6 @@ mockChainTest(
     await openSynced(page, "/", MOCK_CHAIN_BADGE);
     await saveAs(page, "Mine");
     await createCounterScript(page);
-    // The script page's header has a badge of its own.
     await page.getByRole("link", { name: "Accounts" }).first().click();
     await expect(page).toHaveURL(/\/accounts$/);
     const imports: string[] = [];
@@ -317,6 +316,8 @@ test("a failed example deploy doesn't retry by itself", async ({ page }) => {
   // faucet first, and the prover only some 10 s later. Not a hard bound:
   // nothing in the app bounds a retry.
   const askedBefore = faucetRequests;
+  // The deploy's own: they are seen.
+  expect(askedBefore).toBeGreaterThan(0);
   await page.waitForTimeout(10_000);
   expect(faucetRequests).toBe(askedBefore);
   console.info("Deploy attempts:", attempts);
