@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { MOCK_CHAIN_STORE, MOCK_TIMEOUT } from "./mock-chain";
+import { setTabHidden } from "./node-health";
 import { networkBadge, openSubmenu } from "./projects-menu";
 
 // What tutorial-setup.spec.ts and tutorial-15-setup.spec.ts share: holding a
@@ -116,6 +117,12 @@ export const expectSyncHeldBack = async (page: Page, save: number) => {
     );
     return waits ? "waits for the save" : "not asked for";
   };
+  // The client syncs by itself every 5 s, and when the tab shows again: ask
+  // that way, not by waiting for the next one. Should the app miss the tab
+  // being hidden (it reads it in an effect), the next auto-sync still comes.
+  await setTabHidden(page, true);
+  await page.waitForTimeout(100);
+  await setTabHidden(page, false);
   let status = "";
   await expect
     .poll(async () => (status = await syncStatus()), { timeout: MOCK_TIMEOUT })

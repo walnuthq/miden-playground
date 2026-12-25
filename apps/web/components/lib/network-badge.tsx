@@ -1,5 +1,5 @@
 import { useSyncState } from "@miden-sdk/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useInterval } from "usehooks-ts";
 import useGlobalContext from "@/components/global-context/hook";
@@ -94,6 +94,24 @@ const NetworkBadge = () => {
     },
     useIntervalTriggered ? 2500 : null,
   );
+  // A transaction's notes and its account's consumable ones reach the app
+  // state by a sync. The interval above starts over when a transaction ends,
+  // and each time the client syncs: left to it, a note shows 2.5 to 5 s after
+  // the transaction that made it. On the MockChain, where the block is proven
+  // at once, that wait was most of a transaction. So one sync is owed after
+  // each transaction, and runs as soon as the loop may.
+  const syncOwed = useRef(false);
+  useEffect(() => {
+    if (submittingTransaction) {
+      syncOwed.current = true;
+    }
+  }, [submittingTransaction]);
+  useEffect(() => {
+    if (useIntervalTriggered && syncOwed.current) {
+      syncOwed.current = false;
+      syncState();
+    }
+  });
   useEffect(() => {
     const callPopState = async () => {
       callingPopState = true;

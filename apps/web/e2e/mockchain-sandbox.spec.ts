@@ -14,6 +14,7 @@ import {
   expectChainSaveHeld,
   expectNewMockChainSandbox,
   failChainSaves,
+  holdableTicks,
   holdNextChainSave,
   MOCK_CHAIN_BADGE,
   MOCK_SUBMIT,
@@ -89,6 +90,7 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
   page,
 }) => {
   logBrowserErrors(page);
+  await holdableTicks(page);
   await newMockChainSandbox(page);
   await expect(page.getByRole("row", { name: /USDCx/ })).toHaveCount(0);
 
@@ -128,15 +130,23 @@ test("MockChain sandbox: wallets, faucet, mint, consume, send", async ({
     await dialog.getByRole("button", { name: "Select account" }).click();
     await page.getByRole("menuitemradio", { name: "Wallet A" }).click();
     await dialog.getByRole("spinbutton", { name: "Amount" }).fill("1000");
+    // No tick of the app's sync loop from here: the note below is listed by
+    // the sync that follows the transaction, not seconds later by the next
+    // tick.
+    await page.evaluate(() => {
+      window.ticksHeld = true;
+    });
     await previewAndSubmit(page, /mint transaction$/);
   });
 
   await test.step("consume the note with Wallet A", async () => {
     await openAccount(page, "Wallet A");
-    // Listed once the app's sync loop has stored the note.
     await expect(
       page.getByRole("row").filter({ hasText: "(Faucet A)" }),
     ).toBeVisible({ timeout: MOCK_TIMEOUT });
+    await page.evaluate(() => {
+      window.ticksHeld = false;
+    });
     await page.getByRole("button", { name: "Consume all notes" }).click();
     const dialog = page.getByRole("dialog", { name: /consume transaction$/ });
     await expect(dialog.getByText(/1 note will be consumed/)).toBeVisible({

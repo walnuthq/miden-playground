@@ -258,3 +258,29 @@ export const failChainSaves = (page: Page) =>
       return put.apply(this, args);
     };
   });
+
+declare global {
+  interface Window {
+    ticksHeld?: boolean;
+  }
+}
+
+// Lets a test stop what the page does on a timer, a second or more apart: the
+// app's sync loop and the SDK's auto-sync. While `window.ticksHeld` is set,
+// none of them runs, so what still shows up came without waiting for one. Call
+// it before the page loads.
+export const holdableTicks = (page: Page) =>
+  page.addInitScript(() => {
+    const set = window.setInterval;
+    window.setInterval = ((handler: TimerHandler, delay?: number) =>
+      set(
+        typeof handler === "function" && (delay ?? 0) >= 1_000
+          ? () => {
+              if (!window.ticksHeld) {
+                handler();
+              }
+            }
+          : handler,
+        delay,
+      )) as typeof window.setInterval;
+  });
