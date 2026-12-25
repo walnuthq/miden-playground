@@ -64,17 +64,21 @@ export const walletAddress = async (walletPage: Page) => {
   return address;
 };
 
-// The USDCX balance to four decimals, from Bread's Send screen, or null while it
-// isn't shown: the home page shows only two from 0.01 up. Ends on the home page.
+// The exact USDCX balance, from Bread's Send screen, or null while it isn't
+// shown: the home page shows only two decimals from 0.01 up. Ends on the home
+// page.
 export const availableUsdcx = async (walletPage: Page) => {
   await button(walletPage, "Send").click({ timeout: 30_000 });
-  const text = await walletPage
+  // "99.9996 USDCX available" since 1.19.8, whose title is the exact amount: the
+  // text is cut to four decimals, and counts up or down when the balance changes.
+  const amount = await walletPage
     .getByRole("dialog", { name: "Send" })
-    .getByRole("button", { name: /^USDCX Available \d/ })
-    .innerText({ timeout: 10_000 })
+    .getByTestId("send-amount-available")
+    .filter({ hasText: /\d USDCX available$/ })
+    .locator("[title]")
+    .getAttribute("title", { timeout: 10_000 })
     .catch(() => null);
   await openHome(walletPage);
-  const amount = text?.match(/Available\s+(\d[\d,]*(?:\.\d+)?)/)?.[1];
   return amount ? Number(amount.replaceAll(",", "")) : null;
 };
 
@@ -100,7 +104,15 @@ export const sendAllUsdcx = async (walletPage: Page, to: string) => {
     throw new Error("Nothing to send");
   }
   await review.click({ timeout });
-  await dialog.getByText(to, { exact: true }).waitFor({ timeout });
+  // Shortened on the review screen since 1.19.8: a click opens the full address
+  // in a bubble, and another closes it. By test id, as the bubble is modal: while
+  // it's open, the screen under it has no roles.
+  const recipient = walletPage.getByTestId("review-recipient-address");
+  const bubble = walletPage.getByTestId("review-recipient-address-bubble");
+  await recipient.click({ timeout });
+  await bubble.getByText(to, { exact: true }).waitFor({ timeout });
+  await recipient.click({ timeout });
+  await bubble.waitFor({ state: "hidden", timeout });
   await dialog
     .getByText(`${amount} USDCX`, { exact: true })
     .waitFor({ timeout });

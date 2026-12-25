@@ -205,8 +205,7 @@ const fund = async (burnerArg: string | undefined) => {
   } finally {
     await context.close();
   }
-  // The whole payment, not just any increase: the burner is deleted next. Bread
-  // cuts the balances it shows, to four decimals here.
+  // The whole payment, not just any increase: the burner is deleted next.
   const after = await withQaWallet((page) =>
     waitForBalance(page, (balance) => balance > before + sent - 0.001, {
       read: availableUsdcx,
