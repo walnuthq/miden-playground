@@ -258,3 +258,40 @@ export const failChainSaves = (page: Page) =>
       return put.apply(this, args);
     };
   });
+
+declare global {
+  interface Window {
+    ticksHeld?: boolean;
+  }
+}
+
+// Lets `holdTicks` stop what the page does on an interval of a second or more:
+// the app's sync loop and the SDK's auto-sync. Shorter intervals and timeouts
+// run on. Call it before the page loads.
+export const watchTicks = (page: Page) =>
+  page.addInitScript(() => {
+    const setInterval = window.setInterval;
+    window.setInterval = ((
+      handler: TimerHandler,
+      delay?: number,
+      ...args: unknown[]
+    ) =>
+      setInterval(
+        typeof handler === "function" && (delay ?? 0) >= 1_000
+          ? (...passed: unknown[]) => {
+              if (!window.ticksHeld) {
+                handler(...passed);
+              }
+            }
+          : handler,
+        delay,
+        ...args,
+      )) as typeof window.setInterval;
+  });
+
+// Holds those intervals' ticks, or lets them run again (`watchTicks`). While
+// they're held, what shows up on the page came without waiting for one.
+export const holdTicks = (page: Page, held: boolean) =>
+  page.evaluate((hold) => {
+    window.ticksHeld = hold;
+  }, held);
