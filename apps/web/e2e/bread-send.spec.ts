@@ -37,6 +37,8 @@ test("a wallet sends its whole USDCX balance to another wallet", async ({
       timeout: TRANSACTION_TIMEOUT,
     })
     .toBeLessThan(0.01);
+  // The margin is for the fee of the transaction that claims the payment, and
+  // what Bread keeps back for the next ones.
   await expect
     .poll(() => availableUsdcx(otherWalletPage), {
       timeout: TRANSACTION_TIMEOUT,
