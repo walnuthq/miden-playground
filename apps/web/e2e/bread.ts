@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -136,6 +136,10 @@ const breadConfig = () => {
     : { extensionDir, profile: null };
 };
 
+// Chromium's lock files would make a profile's copy look in use.
+const notALock = (source: string) =>
+  !path.basename(source).startsWith("Singleton");
+
 const launch = (
   chromium: BrowserType,
   userDataDir: string,
@@ -174,13 +178,13 @@ const openWalletPage = async (context: BrowserContext) => {
   return page;
 };
 
-// Creates a wallet with a Guardian-backed private account (the default) and
-// returns its password.
-const onboard = async (context: BrowserContext) => {
+const walletButton = (walletPage: Page) => (name: string | RegExp) =>
+  walletPage.getByRole("button", { name, exact: typeof name === "string" });
+
+// Sets a new install to Testnet, before it has a wallet.
+const presetTestnet = async (context: BrowserContext) => {
   const walletPage = await openWalletPage(context);
-  const button = (name: string | RegExp) =>
-    walletPage.getByRole("button", { name, exact: typeof name === "string" });
-  const password = `e2e-${randomBytes(12).toString("hex")}-1`;
+  const button = walletButton(walletPage);
   // Since 1.17.7, a new install onboards on Mainnet, which is invite-only,
   // unless a network was saved in Developer Settings before setup
   // (0xMiden/wallet#1813). The Testnet build presets Testnet: save it.
@@ -200,7 +204,15 @@ const onboard = async (context: BrowserContext) => {
   // Saving reloads the service worker's client, within 4 s: an account
   // created before that would be lost with the discarded client.
   await walletPage.waitForTimeout(5_000);
-  await button("Get started").click();
+};
+
+// Creates a wallet with a Guardian-backed private account (the default), on an
+// install set to Testnet, and returns its password.
+const onboard = async (context: BrowserContext) => {
+  const walletPage = await openWalletPage(context);
+  const button = walletButton(walletPage);
+  const password = `e2e-${randomBytes(12).toString("hex")}-1`;
+  await button("Get started").click({ timeout: POPUP_TIMEOUT });
   // Testnet warning.
   await button("I understand").click();
   await walletPage
@@ -287,6 +299,50 @@ const withProfileDir = async (
   );
 };
 
+const exists = (file: string) =>
+  stat(file).then(
+    () => true,
+    () => false,
+  );
+
+// Copies into `userDataDir` a profile where Bread is installed and set to
+// Testnet, without a wallet. That takes the same 7 s for every wallet: the first
+// test of a run does it, in the run's output folder, and those that start
+// meanwhile wait for it. If it fails, the next one tries.
+const copyTestnetProfile = async (
+  chromium: BrowserType,
+  userDataDir: string,
+  extensionDir: string,
+) => {
+  const saved = path.join(test.info().project.outputDir, "bread-testnet");
+  const lock = `${saved}.lock`;
+  const partial = `${saved}.partial`;
+  await mkdir(path.dirname(saved), { recursive: true });
+  await expect(async () => {
+    if (await exists(saved)) {
+      return;
+    }
+    // Throws while another test holds it.
+    await mkdir(lock);
+    try {
+      // It can have been saved since the look above.
+      if (await exists(saved)) {
+        return;
+      }
+      await rm(partial, { recursive: true, force: true });
+      const context = await launch(chromium, partial, extensionDir, {});
+      await withCleanup(
+        () => presetTestnet(context),
+        () => context.close(),
+      );
+      await rename(partial, saved);
+    } finally {
+      await rm(lock, { recursive: true, force: true });
+    }
+  }).toPass({ timeout: 3 * POPUP_TIMEOUT, intervals: [250] });
+  await cp(saved, userDataDir, { recursive: true, filter: notALock });
+};
+
 // Creates a wallet in `userDataDir` and returns its password. Dapp requests made
 // in the browser session that onboarded the wallet are never answered: it's
 // onboarded in a browser of its own, and used in the next one.
@@ -295,6 +351,7 @@ const onboardProfile = async (
   userDataDir: string,
   extensionDir: string,
 ) => {
+  await copyTestnetProfile(chromium, userDataDir, extensionDir);
   const context = await launch(chromium, userDataDir, extensionDir, {});
   // Closed even when onboarding fails: the running browser would keep writing
   // to the profile, and its removal fail.
@@ -334,8 +391,7 @@ const breadTest = base.extend<{
       if (profile) {
         await cp(profile.dir, userDataDir, {
           recursive: true,
-          // Chromium's lock files would make the copy look in use.
-          filter: (source) => !path.basename(source).startsWith("Singleton"),
+          filter: notALock,
         });
         await dropCachedWorker(userDataDir);
         await use({ userDataDir, password: profile.password });

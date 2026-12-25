@@ -17,16 +17,13 @@ export default defineConfig({
   // files run in parallel. What they do share can't collide within a run:
   // tutorial 6's count check tolerates other increments.
   //
-  // Measured on 12 cores (2026-12-24), once passing tests recorded less (`trace`
-  // and `video` below). Before that, 8 workers were no faster than 6.
-  //   28 MockChain tests, twice at each count:
-  //     6 workers: 137 and 141 s. 8: 113 and 115 s. 10: 104 and 105 s.
-  //   Full suite, on a good connection:
-  //     8 workers: 10.0 and 11.1 min (14.2 at 6, recording as before).
-  //     10 workers: 11.2 min, so no faster than 8.
+  // Measured on 12 cores (2026-12-25), the full suite on a good connection, one
+  // run each: 7.8 min at 8 workers, 8.3 at 10, 8.1 at 12. With more workers each
+  // test takes longer (4,638 s of tests in all at 10, against 3,498 at 8).
   // On a bad one, `maxFailures` stopped a run at 8 workers too: before suspecting
   // the count, look for requests to unrelated hosts that time out.
-  // The API's rate limit (60 a minute, all workers together) refused nothing.
+  // The API's rate limit doesn't count: each test is a client of its own for the
+  // local one (e2e/api-client.ts).
   fullyParallel: false,
   workers: 8,
   forbidOnly: !!process.env.CI,

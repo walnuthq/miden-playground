@@ -5,7 +5,9 @@ import {
   replaceInEditor,
   scriptHeader,
 } from "./editor";
+import { MOCK_CHAIN_BADGE } from "./mock-chain";
 import { test } from "./mock-chain-start";
+import { networkBadge } from "./projects-menu";
 import { logBrowserErrors, TRANSACTION_TIMEOUT } from "./tutorial";
 
 test("script: name, dirty state and status in the header", async ({ page }) => {
@@ -18,6 +20,8 @@ test("script: name, dirty state and status in the header", async ({ page }) => {
     await expect(header.name).toHaveText("auth-no-auth");
     await expect(header.status).toHaveText("Compiled");
     await expect(header.dirty).toHaveCount(0);
+    // Next to the status, which is a badge of the header too.
+    await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE);
   });
 
   await test.step("a user's script: its name, not its UUID", async () => {
