@@ -205,7 +205,8 @@ const fund = async (burnerArg: string | undefined) => {
   } finally {
     await context.close();
   }
-  // The whole payment, not just any increase: the burner is deleted next.
+  // The whole payment, not just any increase: the burner is deleted next. The
+  // margin is for the fee of the transaction that claims it.
   const after = await withQaWallet((page) =>
     waitForBalance(page, (balance) => balance > before + sent - 0.001, {
       read: availableUsdcx,

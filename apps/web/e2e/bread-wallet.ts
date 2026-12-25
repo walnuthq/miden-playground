@@ -64,13 +64,14 @@ export const walletAddress = async (walletPage: Page) => {
   return address;
 };
 
-// The exact USDCX balance, from Bread's Send screen, or null while it isn't
-// shown: the home page shows only two decimals from 0.01 up. Ends on the home
-// page.
+// The exact USDCX balance the wallet can send (Bread keeps a little back for
+// fees), from its Send screen, or null while it isn't shown: the home page shows
+// only two decimals from 0.01 up. Ends on the home page.
 export const availableUsdcx = async (walletPage: Page) => {
   await button(walletPage, "Send").click({ timeout: 30_000 });
-  // "99.9996 USDCX available" since 1.19.8, whose title is the exact amount: the
-  // text is cut to four decimals, and counts up or down when the balance changes.
+  // Since 1.19.8, a line reading "99.9996 USDCX available". Its title has the
+  // exact amount: the text is cut to four decimals, and counts up or down when
+  // the balance changes.
   const amount = await walletPage
     .getByRole("dialog", { name: "Send" })
     .getByTestId("send-amount-available")
