@@ -9,6 +9,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import AppShell from "@/components/lib/app-shell";
 import { ParaWalletContext } from "@/components/providers/para-wallet-context";
 import useNetwork from "@/hooks/use-network";
 import { createParaClient, type ParaClient } from "@/lib/para-client";
@@ -110,6 +111,10 @@ const ParaProvider = ({ children }: { children: ReactNode }) => {
         // the page needs it before a wallet is picked, and its modal opens
         // once it's there.
         waitForReady: false,
+        // Still shown for the first frames, until Para has created its client
+        // object: the app shell, as MidenClientGate shows next, not an empty
+        // page between the two.
+        fallback: <AppShell />,
       }}
     >
       <SignerSlot />

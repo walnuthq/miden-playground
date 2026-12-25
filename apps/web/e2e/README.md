@@ -80,7 +80,7 @@ Para's provider is mounted for the whole app and loads its portal, its worker an
 
 - A test that needs Para says so: `test.use({ usesPara: true })`. Tutorial 4 does, and so does "the app starts with Para reachable" (`para-start.spec.ts`), which catches a Para start that breaks the page, and the test next to it that Para's errors are then logged. "the app starts before Para has answered" holds Para's answers back, on Testnet: the page must be usable meanwhile, and the Para Wallet picked in tutorial 4 opens once they arrive.
 - The rest of `getpara.com` isn't refused: `miden-guardian.beta.getpara.com` is a Miden Guardian that Bread Wallet can pick for a new wallet.
-- Refuse Para, don't stub it: its SDK takes an empty answer for an invalid API key, and the page never renders.
+- Refuse Para, don't stub it: its SDK takes an empty answer for an invalid API key, an error of its own that a refusal doesn't raise.
 
 ## The API's rate limit
 

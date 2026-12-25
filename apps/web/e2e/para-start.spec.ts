@@ -4,8 +4,8 @@ import { expect, type Page } from "@playwright/test";
 import { PARA_HOSTS, test as testnetTest } from "./base-test";
 import { MOCK_CHAIN_BADGE } from "./mock-chain";
 import { test } from "./mock-chain-start";
+import { PARA_TIMEOUT } from "./para";
 import { networkBadge, openSynced, TESTNET_BADGE } from "./projects-menu";
-import { CLIENT_READY_TIMEOUT } from "./settled";
 import { logBrowserErrors, startTutorial } from "./tutorial";
 
 // What Para's SDK calls on each page load, in both its environments.
@@ -87,7 +87,7 @@ test.describe("with Para", () => {
     expect(await printedParaErrors(page)).not.toEqual([]);
   });
 
-  // The one start outside tutorial 4 with Para reachable.
+  // A start outside tutorial 4 with Para reachable.
   test("the app starts with Para reachable", async ({ page }) => {
     const answered = page.waitForResponse(
       (response) => PARA_HOSTS.test(response.url()) && response.ok(),
@@ -115,10 +115,7 @@ testnetTest.describe("with Para slow to answer", () => {
       await released;
       await route.continue().catch(() => {});
     });
-    await page.goto("/");
-    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
-      timeout: CLIENT_READY_TIMEOUT,
-    });
+    await openSynced(page, "/", TESTNET_BADGE);
 
     // Tutorial 4 is the one page that offers Para.
     await startTutorial(page, "Private transfers");
@@ -127,7 +124,7 @@ testnetTest.describe("with Para slow to answer", () => {
     release();
     await expect(
       page.getByRole("dialog", { name: /Authentication Modal/ }),
-    ).toBeVisible({ timeout: CLIENT_READY_TIMEOUT });
+    ).toBeVisible({ timeout: PARA_TIMEOUT });
   });
 });
 

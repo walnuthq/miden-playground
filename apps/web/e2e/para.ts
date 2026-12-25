@@ -18,7 +18,7 @@ export const PARA_EMAIL =
   process.env.PARA_EMAIL ?? "playground-e2e@test.getpara.com";
 const PARA_TEST_CODE = "123456";
 
-const PARA_TIMEOUT = 60_000;
+export const PARA_TIMEOUT = 60_000;
 
 // Para preloads its portal in an iframe, whose host tells the environment.
 export const skipUnlessParaBeta = async (page: Page) => {

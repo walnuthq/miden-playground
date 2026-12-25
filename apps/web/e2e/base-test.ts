@@ -25,7 +25,7 @@ const withoutPara = new WeakSet<BrowserContext>();
 
 // Refused, not stubbed: the app starts without Para, whose SDK tries again in
 // the background and shows nothing. An empty answer reads as an invalid API
-// key, and the SDK then never renders the page.
+// key, an error of its own.
 const blockPara = (context: BrowserContext) => {
   withoutPara.add(context);
   return context.route(PARA_HOSTS, (route) => route.abort());
