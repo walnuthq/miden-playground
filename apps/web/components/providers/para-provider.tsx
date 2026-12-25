@@ -9,7 +9,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import AppShell from "@/components/lib/app-shell";
 import { ParaWalletContext } from "@/components/providers/para-wallet-context";
 import useNetwork from "@/hooks/use-network";
 import { createParaClient, type ParaClient } from "@/lib/para-client";
@@ -105,11 +104,12 @@ const ParaProvider = ({ children }: { children: ReactNode }) => {
         // wallets are turned off; with no partner list Para would load every
         // connector.
         externalWalletConfig: { wallets: [] },
-        // Para holds its children back until its client is ready
-        // (`waitForReady`): show the app shell meanwhile, as MidenClientGate
-        // does while the Miden client initializes (both in parallel), not an
-        // empty page between the two.
-        fallback: <AppShell />,
+        // Para would hold its children back until its client is ready, which
+        // takes as long as its API does to answer: about a second on each
+        // load, and with no end when Para is slow or out of reach. Nothing on
+        // the page needs it before a wallet is picked, and its modal opens
+        // once it's there.
+        waitForReady: false,
       }}
     >
       <SignerSlot />

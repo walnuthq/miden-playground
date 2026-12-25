@@ -1,11 +1,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { PARA_HOSTS } from "./base-test";
+import { PARA_HOSTS, test as testnetTest } from "./base-test";
 import { MOCK_CHAIN_BADGE } from "./mock-chain";
 import { test } from "./mock-chain-start";
-import { networkBadge, openSynced } from "./projects-menu";
-import { logBrowserErrors } from "./tutorial";
+import { networkBadge, openSynced, TESTNET_BADGE } from "./projects-menu";
+import { CLIENT_READY_TIMEOUT } from "./settled";
+import { logBrowserErrors, startTutorial } from "./tutorial";
 
 // What Para's SDK calls on each page load, in both its environments.
 const PARA_URLS = [
@@ -95,6 +96,38 @@ test.describe("with Para", () => {
     await answered;
     await expect(networkBadge(page)).toContainText(MOCK_CHAIN_BADGE);
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+  });
+});
+
+// On Testnet, where tutorial 4 runs.
+testnetTest.describe("with Para slow to answer", () => {
+  testnetTest.use({ usesPara: true });
+
+  // Para's provider can hold the page back until its client is ready, which
+  // made the app's start as long as Para's answers. The page mustn't wait, and
+  // a wallet picked before Para is ready opens once it is.
+  testnetTest("the app starts before Para has answered", async ({ page }) => {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(PARA_HOSTS, async (route) => {
+      await released;
+      await route.continue().catch(() => {});
+    });
+    await page.goto("/");
+    await expect(networkBadge(page)).toContainText(TESTNET_BADGE, {
+      timeout: CLIENT_READY_TIMEOUT,
+    });
+
+    // Tutorial 4 is the one page that offers Para.
+    await startTutorial(page, "Private transfers");
+    await page.getByRole("button", { name: "Select Wallet" }).click();
+    await page.getByRole("menuitem", { name: "Para Wallet" }).click();
+    release();
+    await expect(
+      page.getByRole("dialog", { name: /Authentication Modal/ }),
+    ).toBeVisible({ timeout: CLIENT_READY_TIMEOUT });
   });
 });
 
