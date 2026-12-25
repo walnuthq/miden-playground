@@ -20,9 +20,10 @@ import useNetwork from "@/hooks/use-network";
 // in a row on a first visit, with the same markup each time, so nothing
 // flashes: as the root route's HydrateFallback (routes.tsx) before the SDK's
 // chunks and WASM load, then, under the SDK-bound providers, as Para's
-// `fallback` until Para's client is ready and as MidenClientGate's stand-in
-// for the page until the Miden client is (both initialize in parallel). The
-// gate shows it again on every network switch, which re-initializes the
+// `fallback` for the few frames it takes to create its client object (not
+// until that client is ready: `waitForReady: false`, para-provider.tsx) and
+// as MidenClientGate's stand-in for the page until the Miden client is
+// ready. The gate shows it again on every network switch, which re-initializes the
 // client. So: no state in here that has to survive a remount.
 //
 // It renders outside the SDK's context, and before the SDK exists at all, so

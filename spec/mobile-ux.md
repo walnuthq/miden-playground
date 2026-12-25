@@ -148,8 +148,9 @@ inherited from `@simpleanalytics/next`: the worker's fetch doesn't send them.
 Para's provider is mounted inside `MidenProvider`. As an ancestor it would
 become the Miden client's external keystore. So Para starts initializing only
 once the Miden client is ready, and the app becomes usable ~280 ms later
-than it could. The shell now covers that wait: it's Para's `fallback`, which
-fixed a flash. Para's provider accepts a prebuilt client, so creating it
+than it could. Para's provider no longer holds the page back until its client
+is ready (`waitForReady: false`), so the page doesn't pay for this any more:
+what's left of this item is how soon a Para wallet can connect. Para's provider accepts a prebuilt client, so creating it
 early, outside `MidenProvider`, could overlap the two. But
 `@miden-sdk/para-react`'s `ParaSignerProvider` builds the client config itself,
 and its types don't allow passing one. That needs an override, or an SDK

@@ -105,10 +105,15 @@ const ParaProvider = ({ children }: { children: ReactNode }) => {
         // wallets are turned off; with no partner list Para would load every
         // connector.
         externalWalletConfig: { wallets: [] },
-        // Para holds its children back until its client is ready
-        // (`waitForReady`): show the app shell meanwhile, as MidenClientGate
-        // does while the Miden client initializes (both in parallel), not an
-        // empty page between the two.
+        // Para would hold its children back until its client is ready, which
+        // takes as long as its API does to answer: about a second on each
+        // load, and with no end when Para is slow or out of reach. Nothing on
+        // the page needs it before a wallet is picked, and its modal opens
+        // once it's there.
+        waitForReady: false,
+        // Still shown for the first frames, until Para has created its client
+        // object: the app shell, as MidenClientGate shows next, not an empty
+        // page between the two.
         fallback: <AppShell />,
       }}
     >
