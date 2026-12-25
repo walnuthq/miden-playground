@@ -1,12 +1,13 @@
 import { test as base, type BrowserContext } from "@playwright/test";
+import { ownApiClient } from "./api-client";
 import { cacheCdn } from "./cdn-cache";
 import { fullRunOnly } from "./quick";
 
 // The `test` every spec is built on, in place of Playwright's: directly for one
 // that starts on Testnet, through ./mock-chain-start.ts or ./bread.ts for the
-// others. It keeps Para out of the tests that don't use it,
-// and serves them all the editor's CDN files from the run's copy
-// (./cdn-cache.ts).
+// others. It keeps Para out of the tests that don't use it, serves them all the
+// editor's CDN files from the run's copy (./cdn-cache.ts), and makes each of
+// their contexts a client of its own for the local API (./api-client.ts).
 //
 // Para's provider is mounted for the whole app, and loads its portal, its
 // worker and its session on every page: over 100 requests per load, which
@@ -52,6 +53,7 @@ const testnetTest = base.extend<{
   usesPara: boolean;
   paraBlock: void;
   cdnCache: void;
+  apiClient: void;
 }>({
   // `test.use({ usesPara: true })` in a spec that needs Para.
   usesPara: [false, { option: true }],
@@ -74,6 +76,10 @@ const testnetTest = base.extend<{
         (opened) => cacheCdn(opened, testInfo.project.outputDir),
         use,
       ),
+    { auto: true },
+  ],
+  apiClient: [
+    ({ context }, use) => inEachContext(context, ownApiClient, use),
     { auto: true },
   ],
 });

@@ -52,8 +52,10 @@ export const goToPage = async (
   ).toBeHidden();
 };
 
+// By its title too: the script page's header has a badge of its own, which stays
+// a moment after leaving the page.
 export const networkBadge = (page: Page) =>
-  page.locator('header [data-slot="badge"]');
+  page.locator('header [data-slot="badge"][title]');
 // The badge on Testnet: what to wait for after a switch to it, since the
 // previous network's badge has a block number too.
 export const TESTNET_BADGE = /Testnet\s*\|\s*#\d+/;

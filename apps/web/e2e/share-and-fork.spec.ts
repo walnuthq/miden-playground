@@ -89,8 +89,9 @@ test("a shared script opens read-only, and a fork is the visitor's own", async (
       Authorization: (await request.allHeaders()).authorization ?? "",
     };
     expect(headers.Authorization).toMatch(/^Bearer [0-9a-f]{64}$/);
-    // The compile route is rate-limited before it looks at the owner: a
-    // local run on several workers can get a 429 first.
+    // The compile route is rate-limited before it looks at the owner, and this
+    // request counts against the machine's address: on a deployed API, which
+    // has all the run's requests on it, it can get a 429 first.
     await expect
       .poll(
         async () => {

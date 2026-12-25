@@ -267,7 +267,6 @@ mockChainTest(
     await openSynced(page, "/", MOCK_CHAIN_BADGE);
     await saveAs(page, "Mine");
     await createCounterScript(page);
-    // The script page's header has a badge of its own.
     await page.getByRole("link", { name: "Accounts" }).first().click();
     await expect(page).toHaveURL(/\/accounts$/);
     const imports: string[] = [];
@@ -301,15 +300,26 @@ test("a failed example deploy doesn't retry by itself", async ({ page }) => {
     attempts++;
     return route.abort();
   });
+  let faucetRequests = 0;
+  page.on("request", (request) => {
+    if (/faucet-api\.testnet\.miden\.io/.test(request.url())) {
+      faucetRequests++;
+    }
+  });
   await startExample(page);
   const failed = page.getByText("Counter Contract couldn't be deployed.");
   await expect(failed.first()).toBeVisible({ timeout: TRANSACTION_TIMEOUT });
   // Waits for a retry that must not happen. A retry would come from the
   // deploy effect in components/lib/network-badge.tsx re-running past its
   // `deployingWorkspaceRun` guard; the likeliest trigger is the sync loop,
-  // which ticks every 2.5 s, so 45 s covers about 18 ticks. Not a hard bound:
+  // which ticks every 2.5 s, so 10 s covers about 4 ticks. It would ask the
+  // faucet first, and the prover only some 10 s later. Not a hard bound:
   // nothing in the app bounds a retry.
-  await page.waitForTimeout(45_000);
+  const askedBefore = faucetRequests;
+  // The deploy's own: they are seen.
+  expect(askedBefore).toBeGreaterThan(0);
+  await page.waitForTimeout(10_000);
+  expect(faucetRequests).toBe(askedBefore);
   console.info("Deploy attempts:", attempts);
   expect(attempts).toBe(1);
 
