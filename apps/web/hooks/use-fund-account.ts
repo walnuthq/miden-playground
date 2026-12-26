@@ -84,6 +84,7 @@ const useFundAccount = () => {
     refuseIfLeft();
     return waitForConsumableFeeNote({
       client,
+      sync,
       accountId: account.id(),
       expectedFaucet: feeFaucetId,
     });
@@ -101,6 +102,7 @@ const useFundAccount = () => {
     ]);
     return waitForFundingNote({
       client,
+      sync,
       networkId,
       noteId,
       expectedFaucet: feeFaucetId,

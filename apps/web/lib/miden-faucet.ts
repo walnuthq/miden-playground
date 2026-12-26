@@ -197,21 +197,35 @@ export const requestFundingNote = ({
 
 // The funding service batches requests into its next funding transaction, so the note
 // can take a while to be committed: wait up to 5 minutes like the faucet frontend does.
-const FUNDING_NOTE_POLL_ATTEMPTS = 150;
-const FUNDING_NOTE_POLL_INTERVAL_MS = 2000;
+// A funding note is looked for once a second, for 5 minutes. Each look syncs
+// first, as the SDK's `waitForCommit` does: left to the client's auto-sync,
+// every 5 s, a note already on chain would wait up to that long to be seen.
+const FUNDING_NOTE_POLL_ATTEMPTS = 300;
+const FUNDING_NOTE_POLL_INTERVAL_MS = 1000;
+
+// A sync that fails (the node didn't answer) isn't the funding's failure: the
+// next look syncs again.
+const syncForFundingNote = (sync: () => Promise<unknown>) =>
+  sync().catch((error: unknown) => {
+    console.warn("Sync failed while waiting for a funding note", error);
+  });
 
 export const waitForFundingNote = async ({
   client,
+  sync,
   networkId,
   noteId,
   expectedFaucet,
 }: {
   client: WebClientType;
+  // Syncs the client with the node.
+  sync: () => Promise<unknown>;
   networkId: NetworkId;
   noteId: string;
   expectedFaucet: WasmAccountId;
 }) => {
   for (let attempt = 0; attempt < FUNDING_NOTE_POLL_ATTEMPTS; attempt += 1) {
+    await syncForFundingNote(sync);
     const notes = await clientGetAllInputNotes({ client, networkId });
     const note = notes.find((n) => n.id()?.toString() === noteId);
     if (note?.inclusionProof()) {
@@ -244,20 +258,24 @@ export const waitForFundingNote = async ({
 
 // Waits for a committed note to the account carrying the chain's native fee
 // asset, for funding that doesn't come with a note id (mainnet: a P2ID sent
-// from Bread Wallet). The client's auto-sync brings it in. Only a P2ID or P2IDE
+// from Bread Wallet). Only a P2ID or P2IDE
 // note counts: `getConsumableNotes` also lists any note the account could
 // consume, such as another trader's public PSWAP order offering the fee asset,
 // and consuming that one would fill the order from this account's vault.
 export const waitForConsumableFeeNote = async ({
   client,
+  sync,
   accountId,
   expectedFaucet,
 }: {
   client: WebClientType;
+  // Syncs the client with the node.
+  sync: () => Promise<unknown>;
   accountId: WasmAccountId;
   expectedFaucet: WasmAccountId;
 }) => {
   for (let attempt = 0; attempt < FUNDING_NOTE_POLL_ATTEMPTS; attempt += 1) {
+    await syncForFundingNote(sync);
     const consumableNotes = await client.getConsumableNotes(accountId);
     const note = consumableNotes
       .filter((consumableNote) => isStandardPayment(consumableNote))
