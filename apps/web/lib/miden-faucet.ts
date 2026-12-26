@@ -7,6 +7,7 @@ import { midenFaucetApiUrl } from "@/lib/constants";
 import { solveFaucetPow } from "@/lib/faucet-pow";
 import type { NetworkId } from "@/lib/types/network";
 import { fromHex } from "@/lib/utils";
+import { syncedPoll } from "@/lib/utils/synced-poll";
 import { clientGetAllInputNotes } from "@/lib/web-client";
 
 // The faucet rejects a challenge 30s after issuing it: give up on a challenge after 20s
@@ -197,91 +198,98 @@ export const requestFundingNote = ({
 
 // The funding service batches requests into its next funding transaction, so the note
 // can take a while to be committed: wait up to 5 minutes like the faucet frontend does.
-const FUNDING_NOTE_POLL_ATTEMPTS = 150;
+// Each look syncs first: left to the client's auto-sync, every 5 s, a note
+// already on chain would wait up to that long to be seen.
+const FUNDING_NOTE_TIMEOUT_MS = 300_000;
 const FUNDING_NOTE_POLL_INTERVAL_MS = 2000;
 
 export const waitForFundingNote = async ({
   client,
+  sync,
   networkId,
   noteId,
   expectedFaucet,
 }: {
   client: WebClientType;
+  // Syncs the client with the node.
+  sync: () => Promise<unknown>;
   networkId: NetworkId;
   noteId: string;
   expectedFaucet: WasmAccountId;
 }) => {
-  for (let attempt = 0; attempt < FUNDING_NOTE_POLL_ATTEMPTS; attempt += 1) {
-    const notes = await clientGetAllInputNotes({ client, networkId });
-    const note = notes.find((n) => n.id()?.toString() === noteId);
-    if (note?.inclusionProof()) {
-      // The faucet metadata no longer names the issuing faucet, so check the note
-      // actually carries the chain's native fee asset.
-      const carriesFeeAsset = note
-        .details()
-        .assets()
-        .fungibleAssets()
-        .some(
-          (asset) => asset.faucetId().toString() === expectedFaucet.toString(),
-        );
-      if (!carriesFeeAsset) {
-        throw new Error(
-          `Fee-funding note ${noteId} does not carry ${networkId}'s native fee asset ${expectedFaucet}`,
-        );
-      }
-      return note;
-    }
-    if (attempt < FUNDING_NOTE_POLL_ATTEMPTS - 1) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, FUNDING_NOTE_POLL_INTERVAL_MS),
-      );
-    }
+  const note = await syncedPoll({
+    sync,
+    look: async () => {
+      const notes = await clientGetAllInputNotes({ client, networkId });
+      const found = notes.find((n) => n.id()?.toString() === noteId);
+      return found?.inclusionProof() ? found : undefined;
+    },
+    intervalMs: FUNDING_NOTE_POLL_INTERVAL_MS,
+    timeoutMs: FUNDING_NOTE_TIMEOUT_MS,
+  });
+  if (!note) {
+    throw new Error(
+      `Fee-funding note ${noteId} was not found after ${FUNDING_NOTE_TIMEOUT_MS / 60_000} minutes`,
+    );
   }
-  throw new Error(
-    `Fee-funding note ${noteId} was not found after ${FUNDING_NOTE_POLL_ATTEMPTS} sync attempts`,
-  );
+  // The faucet metadata no longer names the issuing faucet, so check the note
+  // actually carries the chain's native fee asset.
+  const carriesFeeAsset = note
+    .details()
+    .assets()
+    .fungibleAssets()
+    .some((asset) => asset.faucetId().toString() === expectedFaucet.toString());
+  if (!carriesFeeAsset) {
+    throw new Error(
+      `Fee-funding note ${noteId} does not carry ${networkId}'s native fee asset ${expectedFaucet}`,
+    );
+  }
+  return note;
 };
 
 // Waits for a committed note to the account carrying the chain's native fee
 // asset, for funding that doesn't come with a note id (mainnet: a P2ID sent
-// from Bread Wallet). The client's auto-sync brings it in. Only a P2ID or P2IDE
-// note counts: `getConsumableNotes` also lists any note the account could
-// consume, such as another trader's public PSWAP order offering the fee asset,
-// and consuming that one would fill the order from this account's vault.
+// from Bread Wallet). Only a P2ID or P2IDE note counts: `getConsumableNotes`
+// also lists any note the account could consume, such as another trader's
+// public PSWAP order offering the fee asset, and consuming that one would fill
+// the order from this account's vault.
 export const waitForConsumableFeeNote = async ({
   client,
+  sync,
   accountId,
   expectedFaucet,
 }: {
   client: WebClientType;
+  // Syncs the client with the node.
+  sync: () => Promise<unknown>;
   accountId: WasmAccountId;
   expectedFaucet: WasmAccountId;
 }) => {
-  for (let attempt = 0; attempt < FUNDING_NOTE_POLL_ATTEMPTS; attempt += 1) {
-    const consumableNotes = await client.getConsumableNotes(accountId);
-    const note = consumableNotes
-      .filter((consumableNote) => isStandardPayment(consumableNote))
-      .map((consumableNote) => consumableNote.inputNoteRecord())
-      .find((inputNote) =>
-        inputNote
-          .details()
-          .assets()
-          .fungibleAssets()
-          .some(
-            (asset) =>
-              asset.faucetId().toString() === expectedFaucet.toString(),
-          ),
-      );
-    if (note) {
-      return note;
-    }
-    if (attempt < FUNDING_NOTE_POLL_ATTEMPTS - 1) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, FUNDING_NOTE_POLL_INTERVAL_MS),
-      );
-    }
+  const note = await syncedPoll({
+    sync,
+    look: async () => {
+      const consumableNotes = await client.getConsumableNotes(accountId);
+      return consumableNotes
+        .filter((consumableNote) => isStandardPayment(consumableNote))
+        .map((consumableNote) => consumableNote.inputNoteRecord())
+        .find((inputNote) =>
+          inputNote
+            .details()
+            .assets()
+            .fungibleAssets()
+            .some(
+              (asset) =>
+                asset.faucetId().toString() === expectedFaucet.toString(),
+            ),
+        );
+    },
+    intervalMs: FUNDING_NOTE_POLL_INTERVAL_MS,
+    timeoutMs: FUNDING_NOTE_TIMEOUT_MS,
+  });
+  if (!note) {
+    throw new Error(
+      `No funding note for ${accountId} was found after ${FUNDING_NOTE_TIMEOUT_MS / 60_000} minutes`,
+    );
   }
-  throw new Error(
-    `No funding note for ${accountId} was found after ${FUNDING_NOTE_POLL_ATTEMPTS} sync attempts`,
-  );
+  return note;
 };

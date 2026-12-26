@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./base-test";
 import { waitForEditorText } from "./editor";
 import { previewDialog } from "./example";
+import { holdTicks, watchTicks } from "./mock-chain";
 import { act, settled, submitDialog } from "./settled";
 import {
   logBrowserErrors,
@@ -30,6 +31,7 @@ const procedureRow = (page: Page, procedure: string) =>
 test("tutorial 10: foreign procedure invocation", async ({ page }) => {
   logBrowserErrors(page);
   const panel = tutorialPanel(page);
+  await watchTicks(page);
   await startTutorial(page, "Foreign procedure invocation");
 
   await test.step("1. introduction", async () => {
@@ -106,7 +108,11 @@ test("tutorial 10: foreign procedure invocation", async ({ page }) => {
     await expect(dialog.getByRole("combobox").nth(1)).toContainText("No Auth");
     await selectOption(page, "Account Component", "count-reader");
     await expect(dialog.getByText(COUNT_READER_SLOT)).toBeVisible();
+    // The deploy asks the node for its funding note itself: it doesn't wait
+    // for the client's auto-sync, held here, to bring the note in.
+    await holdTicks(page, true);
     await submitDialog(dialog, "Deploy", { repeatable: true });
+    await holdTicks(page, false);
     await panel.openLink("click its name", /\/accounts\/mtst1[0-9a-z]+$/);
     await nextStep(page);
   });
