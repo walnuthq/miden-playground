@@ -32,9 +32,8 @@ const note = script({ id: "n", name: "note", type: "note" });
 const scripts = [...defaultScripts, counter, draft, failed, auth, note];
 
 describe("account components", () => {
-  test("the built-ins, the retired counter's copy included", () => {
+  test("the built-ins", () => {
     assert.equal(isBuiltInScript({ id: "basic-wallet" }), true);
-    assert.equal(isBuiltInScript({ id: "counter-contract" }), true);
     assert.equal(isBuiltInScript({ id: "upgrade-manager" }), true);
     assert.equal(isBuiltInScript(counter), false);
   });

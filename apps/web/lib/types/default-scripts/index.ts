@@ -28,15 +28,6 @@ const defaultScripts = [
   upgradeManager,
 ];
 
-// The MASM counter was a built-in until every tutorial compiled real packages.
-// A state persisted before then still holds its copy, whose id keeps counting
-// as a built-in's: the copy stays out of the user's scripts, and isn't taken
-// for the script a tutorial has them create.
-const retiredScriptIds = ["counter-contract"];
-
-export const defaultScriptIds = [
-  ...defaultScripts.map(({ id }) => id),
-  ...retiredScriptIds,
-];
+export const defaultScriptIds = defaultScripts.map(({ id }) => id);
 
 export default defaultScripts;

@@ -16,7 +16,7 @@ The Components pages (`/components`, `/components/:id`), the `Component` entity 
 
 ## The legacy `components` key
 
-States persisted before the change (the active workspace, saved projects, tutorial snapshots) carry a `components` key. `stateDeserializer` migrates them once, only when the key is present (the serializer never writes it, so it can't run twice; now `migrateLegacyComponents`, `lib/utils/legacy-components.ts`, covered by `e2e/legacy-components.spec.ts`):
+States persisted before the change (the active workspace, saved projects, tutorial snapshots) carry a `components` key. `stateDeserializer` migrates them once, only when the key is present (the serializer never writes it, so it can't run twice; now `migrateLegacyComponents`, `lib/utils/legacy-components.ts`, covered by `e2e/legacy-components.spec.ts`; migration and spec removed on 2026-12-27 (user): such a state now loads unmigrated):
 
 1. Each `accounts[].components` entry is rewritten from the legacy component id to its `scriptId`; unknown ids are left alone.
 2. A non-built-in legacy component whose script has no `metadata.storage` gives that script a schema from its slots (value slots as words, defaults through `wordTextToHex`; map slots as word to word). First component per script wins; the next compile replaces it.
