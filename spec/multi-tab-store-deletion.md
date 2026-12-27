@@ -18,7 +18,7 @@ The bug, as checked on 2026-12-03 on `feat/simulation-store` and on `main`: tab 
 
 What makes it happen, read in the code:
 
-- `popState` (`apps/web/hooks/use-app-state.ts:431`) runs `clearMidenStorage()`, then `importWorkspaceStore`. Every switch goes through it: `resetState`, `use-examples.ts`, `use-saved-projects.ts`, `use-tutorials.ts`, `use-project-link.ts`, and the Rust reset queued by `NetworkBadge`. Each of them calls `pushState` first (`use-app-state.ts:389`), the one place they share before the store is touched.
+- `popState` (`apps/web/hooks/use-app-state.ts:431`) runs `clearMidenStorage()`, then `importWorkspaceStore`. Every switch goes through it: `resetState`, `use-examples.ts`, `use-saved-projects.ts`, `use-tutorials.ts`, `use-project-link.ts`, and, until its removal on 2026-12-27, the Rust reset queued by `NetworkBadge`. Each of them calls `pushState` first (`use-app-state.ts:389`), the one place they share before the store is touched.
 - `clearMidenStorage` (`@miden-sdk/react/dist/index.mjs:5853`, 0.19.0) deletes every database whose name starts with `MidenClientDB_`, on every network. A blocked delete only warns.
 - The SDK's store is Dexie 4.4.2. On `versionchange` it closes its connection ("Another connection wants to delete database … Closing db now to resume the delete request"), so the delete is never blocked by another tab.
 - The app state is one `localStorage` key (`STATE_STORAGE_KEY`, written by `usePersistedReducer` in `components/global-context/provider.tsx:63`), and the network is another (`miden-playground:networkId`, `components/providers/network-provider.tsx`). Both are shared by every tab, last writer wins. The state doesn't say which network it belongs to, and `nextState` isn't persisted.
