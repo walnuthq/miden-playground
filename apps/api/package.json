@@ -20,7 +20,7 @@
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.6",
     "fflate": "0.8.4",
-    "hono": "5.0.5",
+    "hono": "5.0.6",
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
