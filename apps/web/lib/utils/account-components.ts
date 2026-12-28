@@ -23,8 +23,7 @@ const builtInComponentTitles: Record<string, string> = {
 
 const builtInOrder = Object.keys(builtInComponentTitles);
 
-// A script the code defines (lib/types/default-scripts), or a retired one's
-// persisted copy.
+// A script the code defines (lib/types/default-scripts).
 export const isBuiltInScript = ({ id }: Pick<Script, "id">) =>
   defaultScriptIds.includes(id);
 

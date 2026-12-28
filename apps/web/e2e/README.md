@@ -47,8 +47,7 @@ It doesn't cover:
 - the tutorials and examples that run on testnet, and deploys there;
 - Bread Wallet, and signing with Para;
 - the first visit, which opens a Testnet sandbox, the node's health, and the header of a tutorial that needs a wallet;
-- most of saved projects (`projects`), opening a project's link (`project-link`), and two tabs on one workspace (`multi-tab-workspace`). It has a MockChain sandbox's projects, and most of `workspace-switch`;
-- the state left by an earlier version, but for `legacy-components` and `retired-built-ins`.
+- most of saved projects (`projects`), opening a project's link (`project-link`), and two tabs on one workspace (`multi-tab-workspace`). It has a MockChain sandbox's projects, and most of `workspace-switch`.
 
 The full run is still needed before merging a change to any of these, to what every transaction goes through, to the app's start, or to the version of the SDK or Bread Wallet.
 
@@ -59,7 +58,7 @@ It isn't offline. It needs the web app and the API, local or those of `PLAYWRIGH
 A first visit opens a Testnet sandbox, and the app isn't usable until the testnet node has answered. So a spec picks its start by where it takes `test` from, never from `@playwright/test` (`para-start.spec.ts` fails if one does, see [Para](#para)):
 
 - `./mock-chain-start`: the app starts on the MockChain, on an empty sandbox. For every test that needs no real network once the page is loaded: the editor, menus and dialogs, saved projects, and the tutorials that run on the MockChain. It passes with testnet down.
-- `./base-test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, the faucet, the registry), and for one about the first visit, the default sandbox, the node's health or a state an earlier version left on Testnet (`node-health`, `mobile-shell`, `rust-state-reset`). A state of an earlier version that no network reads (`legacy-components`, `retired-built-ins`) starts on the MockChain.
+- `./base-test`: the app starts as for a first visit, on Testnet. For a test that uses a real network (a tutorial, an example or a deploy there, the faucet, the registry), and for one about the first visit, the default sandbox or the node's health (`node-health`, `mobile-shell`).
 - `./bread`: the same start, in a browser of its own with Bread Wallet installed and onboarded. Each test creates its own wallet, on a copy of a profile that the first one of the run set to Testnet.
 
 A test that only needs an account to work with deploys it on the MockChain: `counterWorkspace(page, { submit: MOCK_SUBMIT })`, or `deployCounter` in a sandbox from `newMockChainSandbox` when it needs the increment note too. A testnet deploy is a faucet note, a remote proof and a commit, each of which can time out. When the test must stay on Testnet, `importAccount` (`example.ts`) gets it a public account for one read from the node, and `startExample` an example without waiting for its account.

@@ -565,7 +565,6 @@ const useAppState = () => {
     pushState,
     popState,
     freshSandboxState,
-    sandboxStarter,
     resetState,
   };
 };
