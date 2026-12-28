@@ -113,7 +113,7 @@ On a phone toasts show over the header and the top of the page, and a click ther
 
 ## Mobile
 
-The specs in `mobile/` run in two phone projects: `mobile-safari` (iPhone 14, WebKit, 390 px wide) and `mobile-chrome` (Pixel 7, Chromium, 412 px). `mobile-small` (Galaxy S9+, Chromium, 320 px) runs eight of them (`mobile-sandbox`, `mobile-header`, `mobile-node-health`, `mobile-tutorial-script`, `mobile-upgrade-tutorial`, `mobile-post-quantum-tutorial`, `mobile-swap-orders` and `mobile-swap-tutorial`), for the narrowest phones. The `chromium` project, at 1440×900, skips them. They check:
+The specs in `mobile/` run in `mobile-safari` (iPhone 14, WebKit, 390 px wide). On Chromium each runs once: eight of them (`mobile-sandbox`, `mobile-header`, `mobile-node-health`, `mobile-tutorial-script`, `mobile-upgrade-tutorial`, `mobile-post-quantum-tutorial`, `mobile-swap-orders` and `mobile-swap-tutorial`) in `mobile-small` (Galaxy S9+, 320 px), for the narrowest phones, and the others in `mobile-chrome` (Pixel 7, 412 px). The list is `NARROWEST_PHONE_SPECS` in `playwright.config.ts`: a spec added to it leaves `mobile-chrome`. The `chromium` project, at 1440×900, skips them. They check:
 
 - that pages don't overflow the screen's width (a phone would zoom the whole page out);
 - that controls a wider layout pushes off-screen stay on it: the header's buttons, the tables' row menus, the procedures' Invoke buttons;

@@ -8,6 +8,14 @@ import { defineConfig, devices } from "@playwright/test";
 // PLAYWRIGHT_BASE_URL selects the deployment (default: local dev server, which
 // must already be running, along with apps/api for tutorials that compile
 // scripts).
+// The phone specs that run at 320 px (`mobile-small`): every page of a sandbox,
+// a tutorial's read-only script page, the header of a wallet tutorial (its
+// widest), the badge of an unreachable node, the two upgrade tutorials, and
+// the swap order dialogs and an order's note page must fit the narrowest
+// phones too.
+const NARROWEST_PHONE_SPECS =
+  /mobile\/mobile-(sandbox|header|node-health|tutorial-script|upgrade-tutorial|post-quantum-tutorial|swap-orders|swap-tutorial)\.spec\.ts/;
+
 export default defineConfig({
   testDir: "./e2e",
   // Checks that the Playground answers, and the Bread Wallet version (see
@@ -78,6 +86,9 @@ export default defineConfig({
     },
     // The phone layout (e2e/mobile), on both phone engines: Safari's WebKit
     // (much slower to start the client headless) and Chrome for Android.
+    // Chrome skips the specs it runs at 320 px below: on a wider screen
+    // (412 px) the same engine only repeated them, and Safari still runs them
+    // at 390 px.
     {
       name: "mobile-safari",
       testMatch: /mobile\/.*\.spec\.ts/,
@@ -86,16 +97,13 @@ export default defineConfig({
     {
       name: "mobile-chrome",
       testMatch: /mobile\/.*\.spec\.ts/,
+      testIgnore: NARROWEST_PHONE_SPECS,
       use: { ...devices["Pixel 7"] },
     },
-    // The narrowest phones (320 px): every page of a sandbox, a tutorial's
-    // read-only script page, the header of a wallet tutorial (its widest),
-    // the badge of an unreachable node, the two upgrade tutorials, and the
-    // swap order dialogs and an order's note page must fit there too.
+    // The narrowest phones (320 px).
     {
       name: "mobile-small",
-      testMatch:
-        /mobile\/mobile-(sandbox|header|node-health|tutorial-script|upgrade-tutorial|post-quantum-tutorial|swap-orders|swap-tutorial)\.spec\.ts/,
+      testMatch: NARROWEST_PHONE_SPECS,
       use: { ...devices["Galaxy S9+"] },
     },
   ],
