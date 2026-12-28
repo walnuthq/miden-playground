@@ -10,6 +10,13 @@ import { TRANSACTION_TIMEOUT } from "./tutorial";
 // The steps `pnpm qa-wallet fund` (scripts/mainnet-qa-wallet.ts) goes through
 // with real funds, here between two new Testnet wallets: it only runs when the
 // Mainnet QA wallet needs a top-up, so a Bread redesign breaks it unnoticed.
+// Opt-in: it tests Bread's own Send screens, never the Playground, so it only
+// fails when Bread changes. Run it after a Bread Wallet bump and before a
+// top-up.
+test.skip(
+  process.env.E2E_BREAD_SEND !== "1",
+  "Opt-in: set E2E_BREAD_SEND=1 (after a Bread Wallet bump, before a QA wallet top-up)",
+);
 test.skip(
   !!process.env.BREAD_PROFILE_DIR,
   "It sends the wallet's whole balance: never from a configured profile",

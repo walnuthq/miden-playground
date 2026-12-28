@@ -8,6 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
 // PLAYWRIGHT_BASE_URL selects the deployment (default: local dev server, which
 // must already be running, along with apps/api for tutorials that compile
 // scripts).
+
 // The phone specs that run at 320 px (`mobile-small`): every page of a sandbox,
 // a tutorial's read-only script page, the header of a wallet tutorial (its
 // widest), the badge of an unreachable node, the two upgrade tutorials, and
@@ -86,9 +87,9 @@ export default defineConfig({
     },
     // The phone layout (e2e/mobile), on both phone engines: Safari's WebKit
     // (much slower to start the client headless) and Chrome for Android.
-    // Chrome skips the specs it runs at 320 px below: on a wider screen
-    // (412 px) the same engine only repeated them, and Safari still runs them
-    // at 390 px.
+    // `mobile-chrome` skips the specs `mobile-small` runs at 320 px below: on
+    // a wider screen (412 px) the same engine only repeated them, and
+    // `mobile-safari` still runs them at 390 px.
     {
       name: "mobile-safari",
       testMatch: /mobile\/.*\.spec\.ts/,
