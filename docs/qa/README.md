@@ -11,7 +11,7 @@ How to QA the Playground tutorials end to end with a headless browser, Bread Wal
 
 ### Bread Wallet extension
 
-- Install it from the repo root with `pnpm bread-wallet`. It downloads the version pinned in `.bread-wallet/version` (the `MidenWallet.<version>.Testnet.zip` asset of the [0xMiden/wallet releases](https://github.com/0xMiden/wallet/releases)) to `.bread-wallet/extension`. `pnpm bread-wallet check` compares the installed, pinned and latest versions. `pnpm bread-wallet latest` upgrades and pins the newest release: commit `.bread-wallet/version`.
+- Install it from the repo root with `pnpm bread-wallet`. It downloads the version pinned in `.bread-wallet/version` (the `MidenWallet.<version>.Testnet.zip` asset of the [0xMiden/wallet releases](https://github.com/0xMiden/wallet/releases)) to `.bread-wallet/extension`. `pnpm bread-wallet check` compares the installed, pinned and latest versions. `pnpm bread-wallet latest` upgrades and pins the newest release: commit `.bread-wallet/version` once the Bread e2e specs pass, the opt-in one included (`E2E_BREAD_SEND=1 pnpm test:e2e e2e/bread-send.spec.ts` in apps/web).
 - Everything in `.bread-wallet` except `update.mjs` and `version` is gitignored, so QA profiles and their passwords live there too: `.bread-wallet/profiles/<name>/` and `.bread-wallet/profiles/<name>.password` (testnet only, never a real seed).
 - Launch with a persistent profile so the wallet survives between sessions:
   `agent-browser --session qa --extension .bread-wallet/extension --profile .bread-wallet/profiles/qa open <url>`

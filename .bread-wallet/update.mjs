@@ -108,7 +108,9 @@ const main = async (arg) => {
   }
   if (version !== (await pinnedVersion())) {
     await writeFile(versionFile, `${version}\n`);
-    console.log(`Pinned ${version} in ${versionFile}: commit it.`);
+    console.log(
+      `Pinned ${version} in ${versionFile}: commit it, after the Bread specs and the opt-in one (E2E_BREAD_SEND=1 pnpm test:e2e e2e/bread-send.spec.ts, in apps/web) have passed.`,
+    );
   }
   console.log(`Extension ID: ${EXTENSION_ID}`);
 };
