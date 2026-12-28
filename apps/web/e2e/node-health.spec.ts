@@ -28,7 +28,7 @@ test("a node that doesn't answer at start-up offers a retry, not a reset", async
   await expectStartupRetry(page);
 });
 
-test("a start-up that fails while the node answers still offers the reset", async ({
+test("a start-up that fails while the node answers offers a retry, then the reset", async ({
   page,
 }) => {
   logBrowserErrors(page);

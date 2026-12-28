@@ -111,8 +111,9 @@ export const expectStartupRetry = async (
   );
 };
 
-// A start that fails while the node answers its status isn't the node's
-// failure: the reset stays offered.
+// A start that fails while the node answers its status isn't told apart from
+// one the stored data explains (a node that was slow and is back fails it the
+// same way): the reset stays offered, after a retry.
 export const expectStartupResetWhileNodeAnswers = async (page: Page) => {
   await page
     .context()
@@ -126,5 +127,12 @@ export const expectStartupResetWhileNodeAnswers = async (page: Page) => {
     page.getByRole("button", { name: "Reset local data" }),
   ).toBeVisible({ timeout: 120_000 });
   await expect(page.getByText("Can't reach Testnet's node")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+
+  await page.context().unroute(TESTNET_RPC);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(networkBadge(page)).toHaveAttribute(
+    "title",
+    /^Testnet \| #\d+$/,
+    { timeout: 120_000 },
+  );
 };

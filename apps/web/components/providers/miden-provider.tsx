@@ -111,39 +111,58 @@ const WorkspaceReplaced = () => (
   </Empty>
 );
 
-// Whether the network's node answers, asked once when the client fails to
-// start: "checking" until its status call settles (10 s at most, the SDK's
-// deadline). Not asked for a failure the stored data explains, nor on the
-// MockChain, which has no node.
-type NodeAnswer = "checking" | "answers" | "silent";
+// Whether the network's node can be reached, asked once when the client fails
+// to start: "checking" until its status call settles. Not asked for a failure
+// the stored data explains, nor on the MockChain, which has no node.
+type NodeCheck = "checking" | "ok" | "unreachable";
 
-const asksNode = (error: Error, networkId: NetworkId) =>
+// The status call's own deadline is the SDK's (10 s); this one is for a call
+// that never settles, so the page isn't left on the shell.
+const NODE_CHECK_TIMEOUT = 15_000;
+
+const checksNode = (error: Error, networkId: NetworkId) =>
   networkId !== "mmck" && !isNewerStoreError(error) && !isMockChainError(error);
 
-const useNodeAnswer = (error: Error): NodeAnswer => {
-  const { networkId } = useNetwork();
-  const asked = asksNode(error, networkId);
-  const [answer, setAnswer] = useState<NodeAnswer>("checking");
+const useNodeCheck = (error: Error, networkId: NetworkId): NodeCheck => {
+  const checked = checksNode(error, networkId);
+  // Kept with its network: the answer of another network's node isn't shown
+  // while this one's is awaited.
+  const [result, setResult] = useState<{
+    networkId: NetworkId;
+    check: NodeCheck;
+  } | null>(null);
   useEffect(() => {
-    if (!asked) {
+    if (!checked) {
       return;
     }
     let current = true;
-    clientPingNode(networkId).then(
-      () => current && setAnswer("answers"),
-      () => current && setAnswer("silent"),
-    );
+    const settle = (check: NodeCheck) => {
+      if (current) {
+        setResult({ networkId, check });
+      }
+    };
+    const timeout = setTimeout(() => settle("unreachable"), NODE_CHECK_TIMEOUT);
+    clientPingNode(networkId)
+      .then(
+        () => settle("ok"),
+        () => settle("unreachable"),
+      )
+      .finally(() => clearTimeout(timeout));
     return () => {
       current = false;
+      clearTimeout(timeout);
     };
-  }, [asked, networkId]);
-  return asked ? answer : "answers";
+  }, [checked, networkId]);
+  if (!checked) {
+    return "ok";
+  }
+  return result?.networkId === networkId ? result.check : "checking";
 };
 
 // The client can't start while its network's node doesn't answer (its first
 // request, for the genesis block, fails or times out). Nothing is wrong with
 // the stored data: no reset is offered, which would delete it.
-const NodeSilent = ({
+const NodeUnreachable = ({
   error,
   networkId,
 }: {
@@ -173,18 +192,35 @@ const NodeSilent = ({
 const InitializationError = ({ error }: { error: Error }) => {
   const [loading, setLoading] = useState(false);
   const { networkId } = useNetwork();
-  const nodeAnswer = useNodeAnswer(error);
+  const nodeCheck = useNodeCheck(error, networkId);
   if (isMockChainBusyError(error)) {
     return <MockChainBusy error={error} />;
   }
   // The shell, as while the client starts: the reset isn't offered before the
   // node has been heard.
-  if (nodeAnswer === "checking") {
+  if (nodeCheck === "checking") {
     return <AppShell />;
   }
-  if (nodeAnswer === "silent") {
-    return <NodeSilent error={error} networkId={networkId} />;
+  if (nodeCheck === "unreachable") {
+    return <NodeUnreachable error={error} networkId={networkId} />;
   }
+  // What the stored data doesn't explain for sure can be a passing failure (a
+  // node that was slow to answer and is back): a retry comes first, and the
+  // reset, which deletes that data, second.
+  const storedDataExplains =
+    isNewerStoreError(error) || isMockChainError(error);
+  const reset = (
+    <Button
+      variant={storedDataExplains ? "default" : "outline"}
+      disabled={loading}
+      onClick={() => {
+        setLoading(true);
+        resetLocalData();
+      }}
+    >
+      {loading ? "Resetting…" : "Reset local data"}
+    </Button>
+  );
   return (
     <Empty className="h-screen">
       <EmptyHeader>
@@ -197,21 +233,22 @@ const InitializationError = ({ error }: { error: Error }) => {
             ? "The data this browser stores for the playground was written by a newer version, which this one cannot read."
             : isMockChainError(error)
               ? "The MockChain this browser stores and the accounts of its sandbox no longer match."
-              : "The data this browser stores for the playground may have been written by an older version."}{" "}
+              : "Retry first. If it fails again, the data this browser stores for the playground may have been written by an older version."}{" "}
           Resetting it deletes the local accounts, notes and transactions, and
           the saved tutorial progress, then reloads the page.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button
-          disabled={loading}
-          onClick={() => {
-            setLoading(true);
-            resetLocalData();
-          }}
-        >
-          {loading ? "Resetting…" : "Reset local data"}
-        </Button>
+        {storedDataExplains ? (
+          reset
+        ) : (
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button disabled={loading} onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+            {reset}
+          </div>
+        )}
       </EmptyContent>
     </Empty>
   );
