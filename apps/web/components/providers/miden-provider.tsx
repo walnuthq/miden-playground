@@ -31,7 +31,7 @@ import {
   MOCK_CHAIN_BUSY_MESSAGE,
   onMockClientCrash,
 } from "@/lib/mock-chain";
-import type { NetworkId } from "@/lib/types/network";
+import { type NetworkId, networks as networkNames } from "@/lib/types/network";
 import { deleteProjects } from "@/lib/utils/project";
 import { defaultState, STATE_STORAGE_KEY } from "@/lib/utils/state";
 import {
@@ -39,6 +39,7 @@ import {
   deleteOutdatedMidenStores,
   storeName,
 } from "@/lib/utils/store";
+import { clientPingNode } from "@/lib/web-client";
 import { claimWorkspace, useWorkspaceReplaced } from "@/lib/workspace-claim";
 
 const resetLocalData = async () => {
@@ -110,10 +111,79 @@ const WorkspaceReplaced = () => (
   </Empty>
 );
 
+// Whether the network's node answers, asked once when the client fails to
+// start: "checking" until its status call settles (10 s at most, the SDK's
+// deadline). Not asked for a failure the stored data explains, nor on the
+// MockChain, which has no node.
+type NodeAnswer = "checking" | "answers" | "silent";
+
+const asksNode = (error: Error, networkId: NetworkId) =>
+  networkId !== "mmck" && !isNewerStoreError(error) && !isMockChainError(error);
+
+const useNodeAnswer = (error: Error): NodeAnswer => {
+  const { networkId } = useNetwork();
+  const asked = asksNode(error, networkId);
+  const [answer, setAnswer] = useState<NodeAnswer>("checking");
+  useEffect(() => {
+    if (!asked) {
+      return;
+    }
+    let current = true;
+    clientPingNode(networkId).then(
+      () => current && setAnswer("answers"),
+      () => current && setAnswer("silent"),
+    );
+    return () => {
+      current = false;
+    };
+  }, [asked, networkId]);
+  return asked ? answer : "answers";
+};
+
+// The client can't start while its network's node doesn't answer (its first
+// request, for the genesis block, fails or times out). Nothing is wrong with
+// the stored data: no reset is offered, which would delete it.
+const NodeSilent = ({
+  error,
+  networkId,
+}: {
+  error: Error;
+  networkId: NetworkId;
+}) => (
+  <Empty className="h-screen">
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <Logo className="size-8" />
+      </EmptyMedia>
+      <EmptyTitle>Can't reach {networkNames[networkId]}'s node</EmptyTitle>
+      <EmptyDescription className="max-w-md text-pretty">
+        The playground couldn't start because the node didn't answer. The data
+        this browser stores is untouched: retry in a moment.
+      </EmptyDescription>
+      <EmptyDescription className="max-w-md text-xs text-pretty">
+        {error.message}
+      </EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+      <Button onClick={() => window.location.reload()}>Retry</Button>
+    </EmptyContent>
+  </Empty>
+);
+
 const InitializationError = ({ error }: { error: Error }) => {
   const [loading, setLoading] = useState(false);
+  const { networkId } = useNetwork();
+  const nodeAnswer = useNodeAnswer(error);
   if (isMockChainBusyError(error)) {
     return <MockChainBusy error={error} />;
+  }
+  // The shell, as while the client starts: the reset isn't offered before the
+  // node has been heard.
+  if (nodeAnswer === "checking") {
+    return <AppShell />;
+  }
+  if (nodeAnswer === "silent") {
+    return <NodeSilent error={error} networkId={networkId} />;
   }
   return (
     <Empty className="h-screen">

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { networkBadge, openSynced } from "./projects-menu";
 
 // Testnet's node: the client's gRPC-web requests. The prover and the note
@@ -82,4 +82,49 @@ export const expectNoBadgeForFailedSync = async (page: Page) => {
   await expect.poll(() => answered).toBeGreaterThanOrEqual(2);
   await expect(badge.getByText(UNREACHABLE)).toHaveCount(0);
   await expect(badge).toHaveAttribute("title", /^Testnet \| #\d+$/);
+};
+
+// The client can't start while the node doesn't answer. The page says so and
+// offers to retry: nothing is wrong with the stored data, so no reset is
+// offered, which would delete it.
+export const expectStartupRetry = async (
+  page: Page,
+  // What else to check of the page that offers the retry.
+  check: (retry: Locator) => Promise<void> = async () => {},
+) => {
+  await page.context().route(TESTNET_RPC, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByText("Can't reach Testnet's node")).toBeVisible({
+    timeout: 120_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Reset local data" }),
+  ).toHaveCount(0);
+  await check(page.getByRole("button", { name: "Retry" }));
+
+  await page.context().unroute(TESTNET_RPC);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(networkBadge(page)).toHaveAttribute(
+    "title",
+    /^Testnet \| #\d+$/,
+    { timeout: 120_000 },
+  );
+};
+
+// A start that fails while the node answers its status isn't the node's
+// failure: the reset stays offered.
+export const expectStartupResetWhileNodeAnswers = async (page: Page) => {
+  await page
+    .context()
+    .route(TESTNET_RPC, (route) =>
+      STATUS_CALL.test(route.request().url())
+        ? route.continue()
+        : route.abort(),
+    );
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Reset local data" }),
+  ).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText("Can't reach Testnet's node")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
 };
