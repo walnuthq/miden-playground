@@ -31,7 +31,7 @@ Taken with the user on 2026-11-24. "Recommended" marks where the choice followed
 10. **A script is one MASM file** plus the generated `miden-project.toml`. (Recommended.) Several modules can come later; the manifest format allows it.
 11. **The Playground assembles on the server, through api-compile.** (Recommended.) Option A above.
 12. **Rollout: both paths in api-compile, then drop cargo.** (Recommended.) No compile outage; tutorials 6 to 12 were marked `unavailable` ("Being rewritten for Miden Assembly") until each was rewritten.
-13. **A persisted state that holds a Rust script is reset whole.** Not the recommendation (drop the scripts, keep the rest). Covers the active workspace, saved projects and resumable tutorials (user, 2026-11-25): scripts, accounts, notes and transactions go. A state with no Rust script is untouched. No toast (user, 2026-11-25). A script is Rust when its `files` hold a `*.rs` file or a `Cargo.toml`; built-ins never are.
+13. **A persisted state that holds a Rust script is reset whole.** Not the recommendation (drop the scripts, keep the rest). Covers the active workspace, saved projects and resumable tutorials (user, 2026-11-25): scripts, accounts, notes and transactions go. A state with no Rust script is untouched. No toast (user, 2026-11-25). A script is Rust when its `files` hold a `*.rs` file or a `Cargo.toml`; built-ins never are. **Removed on 2026-12-27 (user): the reset, its sweep of saved projects and its tests are gone; such a state now loads as it is.**
 
 ## How it shipped
 

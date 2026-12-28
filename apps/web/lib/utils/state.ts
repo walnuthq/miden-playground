@@ -6,10 +6,6 @@ import type { State } from "@/lib/types/state";
 import type { Transaction } from "@/lib/types/transaction";
 import type { TutorialId } from "@/lib/types/tutorial";
 import { randomLowercaseId } from "@/lib/utils";
-import {
-  type LegacyComponent,
-  migrateLegacyComponents,
-} from "@/lib/utils/legacy-components";
 
 // The local storage key holding the serialized app state. Exported so the
 // Miden provider can drop it when the client store it describes is deleted.
@@ -158,10 +154,9 @@ export const stateSerializer = ({
 
 // Scripts persisted before the package `digest` was renamed `commitment` still
 // carry the old field, on themselves and on their dependencies (saved
-// projects and tutorial snapshots too, which load through here). A state
-// holding a Rust script never gets here: it's reset first
-// (lib/utils/rust-state.ts). Transaction scripts persisted before the playground used Miden's canonical
-// kind name are typed "tx-script", themselves and as dependencies.
+// projects and tutorial snapshots too, which load through here). Transaction
+// scripts persisted before the playground used Miden's canonical kind name
+// are typed "tx-script", themselves and as dependencies.
 type LegacyScriptType = ScriptType | "tx-script";
 
 const migrateScriptType = (type: LegacyScriptType): ScriptType =>
@@ -194,8 +189,7 @@ const migrateScript = ({ digest, files, ...script }: LegacyScript): Script => ({
 // procedures' `readOnly` flags): built-ins can't be edited, so the code's
 // version replaces it. One added since is missing: add it, as built-ins
 // recognize standard notes (e.g. fee-sponsorship) by their script root. One
-// removed since stays as it was persisted, and needs its id in
-// retiredScriptIds (lib/types/default-scripts) to stay out of the user's.
+// removed since stays as it was persisted, as one of the user's scripts.
 const withDefaultScripts = (scripts: Script[]) => [
   ...scripts.map(
     (script) => defaultScripts.find(({ id }) => id === script.id) ?? script,
@@ -226,31 +220,27 @@ export const stateDeserializer = (value: string): State => {
       projectLinkAccounts,
       projectId,
       projectName,
-    } = migrateLegacyComponents(
-      JSON.parse(value) as {
-        blockNum?: number;
-        serializedMockChain?: string;
-        accounts?: Account[];
-        transactions?: Transaction[];
-        inputNotes?: InputNote[];
-        scripts?: LegacyScript[];
-        // Written until components were removed (spec/remove-components.md).
-        components?: LegacyComponent[];
-        tutorialId?: TutorialId;
-        tutorialStep?: number;
-        tutorialMaxStep?: number;
-        tutorialStartBlockNum?: number;
-        tutorialRunId?: string;
-        tutorialOpen?: boolean;
-        nextTutorialStepDisabled?: boolean;
-        completedTutorials?: string[];
-        tutorialProgress?: State["tutorialProgress"];
-        exampleId?: string;
-        projectLinkAccounts?: State["projectLinkAccounts"];
-        projectId?: string;
-        projectName?: string;
-      },
-    );
+    } = JSON.parse(value) as {
+      blockNum?: number;
+      serializedMockChain?: string;
+      accounts?: Account[];
+      transactions?: Transaction[];
+      inputNotes?: InputNote[];
+      scripts?: LegacyScript[];
+      tutorialId?: TutorialId;
+      tutorialStep?: number;
+      tutorialMaxStep?: number;
+      tutorialStartBlockNum?: number;
+      tutorialRunId?: string;
+      tutorialOpen?: boolean;
+      nextTutorialStepDisabled?: boolean;
+      completedTutorials?: string[];
+      tutorialProgress?: State["tutorialProgress"];
+      exampleId?: string;
+      projectLinkAccounts?: State["projectLinkAccounts"];
+      projectId?: string;
+      projectName?: string;
+    };
     const initialState = defaultState();
     return {
       ...initialState,
