@@ -5,10 +5,20 @@ import { startTutorial } from "./tutorial";
 // `bread.fund` (./bread.ts) when the faucet refuses: Bread asks it for tokens
 // from its full page, whose requests can be routed. The faucet refuses this way
 // when it's rate-limited, over its cap or down (a 4xx, or a 503).
-const refuseFunding = (walletPage: Page) =>
-  walletPage.route(/\/get_tokens\?/, (route) =>
+//
+// Bread first solves the faucet's proof of work, by trying random nonces: about
+// 2 million hashes on average for Testnet's target, with 30 s to find one. A
+// busy machine can run out of time, and Bread then reports that rather than the
+// refusal. So the challenge is routed too: a hash wins when its first 8 bytes
+// are under the target, and all are under 2 ** 64.
+const refuseFunding = async (walletPage: Page) => {
+  await walletPage.route(/\/pow\?/, (route) =>
+    route.fulfill({ json: { challenge: "00".repeat(32), target: 2 ** 64 } }),
+  );
+  await walletPage.route(/\/get_tokens\?/, (route) =>
     route.fulfill({ status: 400, body: "refused by the e2e test" }),
   );
+};
 
 const REFUSED =
   "Faucet token request failed with status 400: refused by the e2e test";
