@@ -35,7 +35,7 @@
     "@monaco-editor/react": "4.7.0",
     "@opentelemetry/api": "1.9.1",
     "@openzeppelin/miden-multisig-client": "0.22.0",
-    "@tanstack/react-query": "5.108.11",
+    "@tanstack/react-query": "5.109.0",
     "@tanstack/react-table": "9.3.8",
     "@wagmi/core": "3.6.10",
     "@workspace/ui": "workspace:*",
@@ -43,12 +43,12 @@
     "next-themes": "0.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-resizable-panels": "4.28.1",
+    "react-resizable-panels": "4.28.2",
     "react-router": "8.5.5",
     "smol-toml": "1.9.1",
     "sonner": "2.0.8",
     "usehooks-ts": "3.1.1",
-    "viem": "2.58.15",
+    "viem": "2.58.16",
     "wagmi": "3.7.12"
   },
   "devDependencies": {
