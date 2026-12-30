@@ -64,9 +64,10 @@ const POPUP_TIMEOUT = 60_000;
 // 3. Bread consumes it by itself (4 to 12 s), and the balance shows.
 // Nothing is asked again: once the token request is out, Bread warns that
 // asking again "could fund your wallet twice", and a second note landing later
-// would skew a balance check. A failure before it (metadata, proof of work)
-// could be asked again, but a faucet that fails these is down for longer than
-// a test.
+// would skew a balance check. A failure before it could be asked again, but a
+// faucet that fails to give its metadata is down for longer than a test, and a
+// proof of work that ran out of time (bad luck, on a busy machine) is left to
+// the test's retry.
 const FAUCET_TOKENS = /\/get_tokens\?/;
 const FUNDING = "Your funds will be available shortly";
 const UNRESOLVED = "An earlier request may still arrive.";
